@@ -6,7 +6,7 @@ const cols = [
   { title: "Product", links: [["Features", "/features"], ["Use cases", "/use-cases"], ["Compare", "/compare"], ["Templates", "/templates"], ["How it works", "/#how"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]] },
   { title: "Company", links: [["About", "/about"], ["Merger", "/about#merger"], ["Team", "/about#team"]] },
   { title: "Legal", links: [["Security", "/security"], ["Trust", "/trust"], ["DPA", "/dpa"], ["Subprocessors", "/subprocessors"], ["Terms of Service", "/terms"], ["Privacy Policy", "/privacy"]] },
-  { title: "Account", links: [["Log in", "/auth"], ["Start free", "/auth"]] },
+  { title: "Account", links: [["Log in", "/auth"], ["Start free", "/auth?mode=signup"]] },
 ];
 
 export default function Footer() {
@@ -31,7 +31,7 @@ export default function Footer() {
           </div>
           {cols.map((c) => (
             <div key={c.title}>
-              <p className="lp-label text-white/45">{c.title}</p>
+              <p className="lp-label text-white/60">{c.title}</p>
               <ul className="mt-5 space-y-3 text-sm">
                 {c.links.map(([label, href]) => (
                   <li key={label}>

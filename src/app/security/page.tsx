@@ -67,12 +67,12 @@ export default function SecurityPage() {
 
         <h2 className="mt-12 text-2xl font-semibold">Service providers</h2>
         <p className="mt-3 text-[#1b1017]/75">
-          The processors that handle data on our behalf are on the <Link href="/subprocessors" className="text-[#c2370d] underline-offset-4 hover:underline">subprocessor list</Link>. Our <Link href="/dpa" className="text-[#c2370d] underline-offset-4 hover:underline">Data Processing Agreement</Link> and SOC 2 roadmap are on the <Link href="/trust" className="text-[#c2370d] underline-offset-4 hover:underline">Trust page</Link>.
+          The processors that handle data on our behalf are on the <Link href="/subprocessors" className="text-[#c2370d] underline underline-offset-4">subprocessor list</Link>. Our <Link href="/dpa" className="text-[#c2370d] underline underline-offset-4">Data Processing Agreement</Link> and SOC 2 roadmap are on the <Link href="/trust" className="text-[#c2370d] underline underline-offset-4">Trust page</Link>.
         </p>
 
         <h2 className="mt-12 text-2xl font-semibold">Report a vulnerability</h2>
         <p className="mt-3 text-[#1b1017]/75">
-          Email <a href="mailto:hello@northfoundry.co?subject=Security%20report" className="text-[#c2370d] underline-offset-4 hover:underline">hello@northfoundry.co</a> with the details and steps to reproduce. Please do not access other people&rsquo;s data or disrupt the service while testing. A machine-readable contact is published at <a href={`${SITE_URL}/.well-known/security.txt`} className="text-[#c2370d] underline-offset-4 hover:underline">/.well-known/security.txt</a>.
+          Email <a href="mailto:hello@northfoundry.co?subject=Security%20report" className="text-[#c2370d] underline underline-offset-4">hello@northfoundry.co</a> with the details and steps to reproduce. Please do not access other people&rsquo;s data or disrupt the service while testing. A machine-readable contact is published at <a href={`${SITE_URL}/.well-known/security.txt`} className="text-[#c2370d] underline underline-offset-4">/.well-known/security.txt</a>.
         </p>
       </main>
     </div>

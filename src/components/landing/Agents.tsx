@@ -57,7 +57,7 @@ const agents = [
           <div className="ml-4 border-l border-white/10 pl-4">
             <Line face={<AgentFace />} name="WebflowX Agent" agent>
               The 18th. The team agreed to keep it and ship the checkout fix first.
-              <span className="mt-1 block text-[11px] text-white/45">From: Weekly product sync (meeting, Oct 28)</span>
+              <span className="mt-1 block text-[11px] text-white/60">From: Weekly product sync (meeting, Oct 28)</span>
             </Line>
           </div>
         </div>
@@ -70,7 +70,7 @@ const agents = [
     b: <Say t={"After a call, the follow-up agent turns the action items into tasks for the right people, with due dates when they were said, and posts a short recap."} p={"When a meeting ends, a helper writes down each job that was agreed, gives it to the right person with a deadline if one was mentioned, and shares a short summary."} />,
     pane: (
       <Pane>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-white/45">Weekly launch sync · 3 tasks</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">Weekly launch sync · 3 tasks</p>
         <ul className="lp-seq mt-2.5 space-y-1.5">
           <Task t="Send the launch email" who="Dev" due="Fri" />
           <Task t="Publish the pricing page" who="Ava" due="Thu" />

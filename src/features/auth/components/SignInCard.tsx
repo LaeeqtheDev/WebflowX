@@ -68,7 +68,7 @@ export const SignInCard = ({ setState, onEmail }: SignInCardProps) => {
           <AuthField label="Email" disabled={pending} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" type="email" required />
           <AuthField label="Password" disabled={pending} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" type="password" required />
         <div className="-mt-1 text-right">
-          <button type="button" onClick={() => { onEmail(email); setState("resetPassword"); }} className="cursor-pointer text-sm font-medium text-brand underline-offset-4 hover:underline">
+          <button type="button" onClick={() => { onEmail(email); setState("resetPassword"); }} className="cursor-pointer text-sm font-medium text-[#c2370d] underline-offset-4 hover:underline">
             Forgot password?
           </button>
         </div>
@@ -124,7 +124,7 @@ export const SignInCard = ({ setState, onEmail }: SignInCardProps) => {
         <button
           type="button"
           onClick={() => setState("signUp")}
-          className="cursor-pointer font-semibold text-brand underline-offset-4 hover:underline"
+          className="cursor-pointer font-semibold text-[#c2370d] underline-offset-4 hover:underline"
         >
           Sign up
         </button>

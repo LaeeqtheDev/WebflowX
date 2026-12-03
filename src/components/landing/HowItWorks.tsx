@@ -22,8 +22,9 @@ export default function HowItWorks() {
         </Reveal>
         <ol className="mt-10 grid md:mt-14 gap-4 md:grid-cols-3">
           {steps.map(({ icon: Icon, n, t, b }, i) => (
-            <Reveal key={n} delay={i * 140} variant="scale" className="h-full">
-              <li className="lp-lift relative h-full rounded-3xl border border-[#381d2a]/12 bg-white p-7">
+            <li key={n} className="h-full">
+              <Reveal delay={i * 140} variant="scale" className="h-full">
+              <div className="lp-lift relative h-full rounded-3xl border border-[#381d2a]/12 bg-white p-7">
                 {/* arrow to the next step on wide screens */}
                 {i < steps.length - 1 && (
                   <span aria-hidden="true" className="absolute -right-[13px] top-1/2 z-10 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-[#381d2a]/12 bg-[#f7f2ee] text-[#ff5018] md:flex">
@@ -32,12 +33,13 @@ export default function HowItWorks() {
                 )}
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ff5018]/10 text-[#ff5018]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                  <span className="lp-h text-3xl text-[#381d2a]/25">{n}</span>
+                  <span className="lp-h text-3xl text-[#381d2a]/60">{n}</span>
                 </div>
                 <h3 className="lp-h mt-6 text-2xl text-[#1b1017]">{t}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-[#1b1017]/70">{b}</p>
-              </li>
-            </Reveal>
+              </div>
+              </Reveal>
+            </li>
           ))}
         </ol>
         <Reveal>

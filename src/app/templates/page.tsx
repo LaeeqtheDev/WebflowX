@@ -32,13 +32,13 @@ export default function TemplatesPage() {
               <h2 className="text-xl font-semibold">{t.name}</h2>
               <p className="mt-1 text-sm text-[#1b1017]/60">{t.audience}</p>
               <p className="mt-3 text-[15px] text-[#1b1017]/75">{t.description}</p>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#1b1017]/55">Channels</p>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#1b1017]/70">Channels</p>
               <p className="mt-1 text-sm">{t.channels.map((c) => `#${c}`).join("  ")}</p>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#1b1017]/55">Starter tasks</p>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#1b1017]/70">Starter tasks</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
                 {t.tasks.map((x) => <li key={x.title}>{x.title}</li>)}
               </ul>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#1b1017]/55">Note</p>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#1b1017]/70">Note</p>
               <p className="mt-1 text-sm">{t.note.title}</p>
               <div className="mt-5 flex flex-wrap items-center gap-4 text-sm">
                 <Link href={`/auth?mode=signup&next=${encodeURIComponent(`/dashboard?template=${t.key}`)}`} className="rounded-full bg-[#381d2a] px-4 py-1.5 font-medium text-white hover:bg-[#ff5018]">Use this template</Link>

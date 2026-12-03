@@ -64,7 +64,7 @@ const PricingSection = () => (
               <Reveal key={p.name} delay={i * 110} variant="scale" className={`h-full ${hot ? "order-first sm:order-none" : ""}`}>
               <div className={`relative flex h-full flex-col rounded-3xl p-7 ${hot ? "lp-shine " : "lp-lift "}${hot ? "bg-[#381d2a] text-white shadow-2xl shadow-[#381d2a]/30" : "border border-[#381d2a]/12 bg-white text-[#1b1017]"}`}>
                 {hot && <span className="absolute -top-3 left-7 rounded-full bg-[#ff5018] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">Most popular</span>}
-                <p className={`lp-label ${hot ? "text-white/65" : "text-[#381d2a]/60"}`}>{p.name}</p>
+                <p className={`lp-label ${hot ? "text-white/65" : "text-[#381d2a]/75"}`}>{p.name}</p>
                 <p className="lp-h mt-4 text-5xl">{p.price}</p>
                 <p className={`mt-1 text-sm ${hot ? "text-white/65" : "text-[#1b1017]/65"}`}>per month, for the whole team</p>
                 <p className={`mt-2 min-h-[2.5rem] text-sm ${hot ? "text-white/75" : "text-[#1b1017]/70"}`}>{p.for}</p>
@@ -109,7 +109,7 @@ const PricingSection = () => (
         <div className="overflow-x-auto border-t border-[#381d2a]/10 px-6 pb-6">
           <table className="mt-4 w-full min-w-[640px] text-left text-sm">
             <thead>
-              <tr className="text-[#381d2a]/60">
+              <tr className="text-[#381d2a]/75">
                 <th className="py-3 font-medium">Limit</th>
                 {plans.map((p) => <th key={p.name} className="py-3 font-semibold text-[#1b1017]">{p.name} <span className="font-normal text-[#1b1017]/60">{p.price}</span></th>)}
               </tr>

@@ -261,7 +261,7 @@ export function WebflowXTimeline() {
               <span className="tl-node absolute left-0 top-2 h-6 w-6 rounded-full border-2 border-[#381d2a]/25 bg-[#efe8e3]" />
               <div>
                 <p className="lp-label mb-2 text-[#381d2a]/65">0{idx + 1} / 0{steps.length}</p>
-                <p className="tl-year lp-h sticky top-28 text-3xl text-[#381d2a]/35 md:text-4xl lg:text-5xl">{s.when}</p>
+                <p className="tl-year lp-h sticky top-28 text-3xl text-[#381d2a]/65 md:text-4xl lg:text-5xl">{s.when}</p>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="tl-copy">

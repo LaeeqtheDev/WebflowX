@@ -51,7 +51,7 @@ const Join = ({ token }: { token: string }) => {
           </>
         ) : (
           <>
-            <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-[#1b1017]/55">{info.workspace} invited you to</p>
+            <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-[#1b1017]/70">{info.workspace} invited you to</p>
             <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#1b1017]">{info.title}</h1>
             {info.status === "ended" && <p className="mt-3 text-sm text-[#1b1017]/65">This meeting has ended.</p>}
             {info.status === "early" && (
@@ -69,7 +69,7 @@ const Join = ({ token }: { token: string }) => {
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#ff5018] text-[15px] font-semibold text-white transition-colors hover:bg-[#e6430f] disabled:opacity-60">
                   {joining ? <Loader className="size-4 animate-spin" /> : <Video className="size-4" />} Join meeting
                 </button>
-                <p className="text-xs text-[#1b1017]/55">Others in the call will see your name with &ldquo;(guest)&rdquo;. Your browser will ask to use your camera and microphone.</p>
+                <p className="text-xs text-[#1b1017]/70">Others in the call will see your name with &ldquo;(guest)&rdquo;. Your browser will ask to use your camera and microphone.</p>
               </form>
             )}
           </>
