@@ -5,13 +5,13 @@ import { auth } from "./auth"
 import type { Id } from "./_generated/dataModel"
 import { internal } from "./_generated/api"
 import type { Hit } from "./knowledge"
+import { complete, hasAi, NO_KEY } from "./aiProviders"
 
 // The agents' loop: the model reads a meeting (follow-up agent) or new channel messages (triage agent),
 // looks people up, and proposes tasks (and a recap) through tool calls. Nothing it proposes touches the workspace here; agents.finishRun checks every
 // proposal again and either carries it out or holds it for approval.
 
 const MAX_STEPS = 8
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 type Source = { n: number; kind: Hit["kind"]; refId: string; channelId?: string; title: string }
 type Msg =
@@ -154,49 +154,33 @@ const tools = (hasRecap: boolean, triage = false) => [
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const weekday = (ms: number) => new Date(ms).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })
 
-// Models get retired from time to time: try the configured one, then others that support tool calls.
-const MODELS = () => [process.env.GROQ_AGENT_MODEL, "openai/gpt-oss-120b", "llama-3.3-70b-versatile"]
-    .filter((m, i, all): m is string => !!m && all.indexOf(m) === i)
-
-// US dollars per million tokens [input, output]. Estimates for the agents' cost meter:
-// gpt-oss-120b from Groq's published rates (Oct 2026); llama-3.3-70b is sales-priced now, so its last list price.
+// US dollars per million tokens [input, output]: what these runs would cost on paid tiers, for the cost meter
 export const PRICES: Record<string, [number, number]> = {
-    "llama-3.1-8b-instant": [0.05, 0.08],
-    "openai/gpt-oss-20b": [0.075, 0.3],
-    "openai/gpt-oss-120b": [0.15, 0.6],
-    "llama-3.3-70b-versatile": [0.59, 0.79],
+    "openai/gpt-oss-20b": [0.17, 0.36],
+    "openai/gpt-oss-120b": [0.33, 0.71],
+    "qwen/qwen3.8-27b": [0.8, 4],
+    "@cf/openai/gpt-oss-20b": [0.2, 0.3],
+    "@cf/openai/gpt-oss-120b": [0.35, 0.75],
 }
 export const costOf = (model: string, tokensIn: number, tokensOut: number) => {
-    const [i, o] = PRICES[model] ?? PRICES["llama-3.3-70b-versatile"]
+    const [i, o] = PRICES[model] ?? PRICES["openai/gpt-oss-120b"]
     return (tokensIn * i + tokensOut * o) / 1_000_000
 }
 
-type Usage = { model: string | null; tokensIn: number; tokensOut: number }
+// one run can move between models (a rate limit, say), so usage is kept per model
+type Usage = { model: string | null; tokensIn: number; tokensOut: number; byModel?: Record<string, [number, number]> }
+export const usageRows = (usage: Usage) => Object.entries(usage.byModel ?? {}).map(([model, [tokensIn, tokensOut]]) => ({ model, tokensIn, tokensOut, costUsd: costOf(model, tokensIn, tokensOut) }))
 
 // "large" for answers people read; "small" (a fast model with its own free quota) for sorting and extracting.
-const SMALL_MODELS = () => [process.env.GROQ_SMALL_MODEL, "llama-3.1-8b-instant", "openai/gpt-oss-20b"]
-export const chat = async (key: string, messages: Msg[], toolList: unknown[], usage: Usage, tier: "large" | "small" = "large") => {
-    let last = ""
-    const list = (tier === "small" ? SMALL_MODELS() : MODELS()).filter((m): m is string => !!m)
-    for (const model of [...new Set(list)]) {
-        const res = await fetch(GROQ_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-            // an empty tool list is rejected by the API, so plain completions send none
-            body: JSON.stringify({ model, messages, ...(toolList.length ? { tools: toolList, tool_choice: "auto" } : {}), temperature: 0.2, max_tokens: 1_200 }),
-        })
-        if (res.ok) {
-            const data = await res.json()
-            usage.model = model
-            usage.tokensIn += Number(data.usage?.prompt_tokens) || 0
-            usage.tokensOut += Number(data.usage?.completion_tokens) || 0
-            return data.choices?.[0]?.message as { content: string | null; tool_calls?: ToolCall[] } | undefined
-        }
-        last = `${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`
-        // only a retired / unknown model is worth trying the next one for
-        if (res.status !== 400 && res.status !== 404) break
-    }
-    throw new Error(last.startsWith("401") ? "The AI key was refused" : last.startsWith("429") ? "The AI service is busy, try again in a minute" : `The AI service answered ${last}`)
+export const chat = async (messages: Msg[], toolList: unknown[], usage: Usage, tier: "large" | "small" = "large") => {
+    const reply = await complete({ tier, messages, tools: toolList })
+    usage.model = reply.model
+    usage.tokensIn += reply.tokensIn
+    usage.tokensOut += reply.tokensOut
+    const row = ((usage.byModel ??= {})[reply.model] ??= [0, 0])
+    row[0] += reply.tokensIn
+    row[1] += reply.tokensOut
+    return reply.message
 }
 
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16)
@@ -331,16 +315,11 @@ export const run = internalAction({
         const usage: Usage = { model: null, tokensIn: 0, tokensOut: 0 }
         // whatever happens, what the AI was used for is written down for the cost meter
         const record = async () => {
-            if (!usage.model) return
-            await ctx.runMutation(internal.agents.recordUsage, {
-                runId: args.runId, model: usage.model, tokensIn: usage.tokensIn, tokensOut: usage.tokensOut,
-                costUsd: costOf(usage.model, usage.tokensIn, usage.tokensOut),
-            })
+            for (const row of usageRows(usage)) await ctx.runMutation(internal.agents.recordUsage, { runId: args.runId, ...row })
         }
         const fail = async (error: string): Promise<null> => { await record(); await ctx.runMutation(internal.agents.failRun, { runId: args.runId, error }); return null }
         try {
-            const key = process.env.GROQ_API_KEY
-            if (!key) return await fail("The AI key isn't set up for agents yet (GROQ_API_KEY on the Convex deployment).")
+            if (!hasAi()) return await fail(NO_KEY)
             const c: Context | null = await ctx.runQuery(internal.agents.context, { runId: args.runId })
             if (!c) return await fail("What it was asked to look at is gone.")
             if (c.kind === "triage" && c.messages.length === 0) return await fail("The messages were deleted.")
@@ -349,7 +328,7 @@ export const run = internalAction({
                 await ctx.runMutation(internal.agents.finishRun, { runId: args.runId, proposals: [], note: "Nothing happened in the last day, so no standup was posted.", steps: 0 })
                 return null
             }
-            // Groq free tier: check today's shared budget first, and fall back to the plain versions when it's spent
+            // Free tiers: check today's shared budget first, and fall back to the plain versions when it's spent
             const tier = c.kind === "triage" ? "small" as const : "large" as const
             const budget: number = await ctx.runQuery(internal.aiBudget.left, { tier })
             if (budget < 6_000) {
@@ -385,7 +364,7 @@ export const run = internalAction({
             let note: string | undefined
             let steps = 0
             for (; steps < MAX_STEPS && note === undefined; steps++) {
-                const reply = await chat(key, messages, toolList, usage, tier)
+                const reply = await chat(messages, toolList, usage, tier)
                 if (!reply) throw new Error("The AI gave no answer")
                 const calls = reply.tool_calls ?? []
                 messages.push({ role: "assistant", content: reply.content ?? null, tool_calls: calls.length ? calls : undefined })
@@ -518,8 +497,7 @@ export const catchUp = action({
     handler: async (ctx, args): Promise<{ summary: string; count: number }> => {
         const userId = await auth.getUserId(ctx)
         if (!userId) throw new ConvexError("Please sign in")
-        const key = process.env.GROQ_API_KEY
-        if (!key) throw new ConvexError("The AI isn't set up yet (GROQ_API_KEY on the Convex deployment).")
+        if (!hasAi()) throw new ConvexError(NO_KEY)
         const got: { runId: Id<"agentRuns">; channel: string; me: string; since: number | null; lines: { at: number; name: string; text: string; reply: boolean }[] } =
             await ctx.runMutation(internal.agents.startCatchUp, { channelId: args.channelId, userId })
         if (got.lines.length === 0) {
@@ -532,7 +510,7 @@ export const catchUp = action({
             throw new ConvexError("Today's AI allowance is used up. Catch me up works again tomorrow.")
         }
         try {
-            const reply = await chat(key, [
+            const reply = await chat([
                 {
                     role: "system",
                     content: [
@@ -543,10 +521,10 @@ export const catchUp = action({
                         "Name who said what. Never invent anything. Keep it under 14 lines.",
                     ].join("\n"),
                 },
-                { role: "user", content: got.lines.map((l) => `[${clock(l.at)}]${l.reply ? " (thread reply)" : ""} ${l.name}: ${l.text}`).join("\n").slice(0, 24_000) },
+                { role: "user", content: got.lines.map((l) => `[${clock(l.at)}]${l.reply ? " (thread reply)" : ""} ${l.name}: ${l.text}`).join("\n").slice(-18_000) }, // the newest messages, if there are too many
             ], [], usage)
             const summary = reply?.content?.trim() || "I couldn't summarise that just now."
-            if (usage.model) await ctx.runMutation(internal.agents.recordUsage, { runId: got.runId, model: usage.model, tokensIn: usage.tokensIn, tokensOut: usage.tokensOut, costUsd: costOf(usage.model, usage.tokensIn, usage.tokensOut) })
+            for (const row of usageRows(usage)) await ctx.runMutation(internal.agents.recordUsage, { runId: got.runId, ...row })
             await ctx.runMutation(internal.agents.finishCatchUp, { runId: got.runId, note: `Caught someone up on ${got.lines.length} messages in #${got.channel}.` })
             return { summary, count: got.lines.length }
         } catch (e) {

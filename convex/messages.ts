@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { reindex } from "./knowledge";
 import { mutation, query } from "./_generated/server";
 import { auth } from "./auth";
 import { Id, Doc } from "./_generated/dataModel";
@@ -373,6 +374,8 @@ export const update = mutation({
         assertDeltaBody(args.body);
         await throttle(ctx, userId, "msg-edit", 30, 60_000, "editing messages");
         await ctx.db.patch(args.id, { body: args.body, updatedAt: Date.now() });
+        // the agents must not keep quoting the old wording
+        await reindex(ctx, "message", args.id);
 
         // people newly @mentioned by this edit get notified (not the ones already mentioned before)
         await notifyMentions(ctx, {

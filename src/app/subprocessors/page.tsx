@@ -14,7 +14,8 @@ const rows: [string, string, string, string][] = [
   ["Vercel", "Web hosting and delivery", "Request logs, page and API traffic", "Set by Vercel"],
   ["LiveKit", "Real-time audio and video for meetings", "Live audio and video, participant names", "Set by LiveKit"],
   ["Deepgram", "Live meeting transcription", "Meeting audio sent for transcription", "Set by Deepgram"],
-  ["Groq", "AI summaries and writing assistance", "Text you send to an AI action, meeting transcripts you summarise", "Set by Groq"],
+  ["Groq", "AI summaries, writing assistance and agents", "Text you send to an AI action, meeting transcripts, and the workspace content an agent reads to do its job", "Set by Groq"],
+  ["Cloudflare", "Backup AI provider (Workers AI) for the same features", "The same as Groq, when a request is handled by Cloudflare", "Set by Cloudflare"],
   ["Liveblocks", "Real-time document collaboration", "Document content and cursor presence", "Set by Liveblocks"],
   ["Resend", "Transactional and newsletter email", "Recipient email address, message content", "Set by Resend"],
   ["Stripe", "Payments for paid plans", "Billing contact and payment details (held by Stripe, not by us)", "Set by Stripe"],
@@ -23,7 +24,7 @@ const rows: [string, string, string, string][] = [
 
 export default function SubprocessorsPage() {
   return (
-    <LegalPage title="Subprocessors" updated="October 10, 2026">
+    <LegalPage title="Subprocessors" updated="December 4, 2026">
       <section>
         <p>These providers process customer data on behalf of WebflowX, operated by North Foundry. They handle it only to provide their service to us. The same list sits behind the <Link href="/privacy">Privacy Policy</Link> and the <Link href="/dpa">DPA</Link>.</p>
       </section>

@@ -2,7 +2,8 @@ import { v } from "convex/values"
 import { internalAction, internalMutation, internalQuery, query } from "./_generated/server"
 import { internal } from "./_generated/api"
 import { signedInMember } from "./agents"
-import { chat } from "./agentRunner"
+import { chat, usageRows } from "./agentRunner"
+import { hasAi } from "./aiProviders"
 import { putDecision } from "./knowledge"
 
 // The Decisions log: after a meeting summary is saved, the small model pulls out what was decided (one cheap call),
@@ -22,8 +23,7 @@ export const source = internalQuery({
 export const extract = internalAction({
     args: { meetingId: v.id("meetings") },
     handler: async (ctx, args): Promise<null> => {
-        const key = process.env.GROQ_API_KEY
-        if (!key) return null
+        if (!hasAi()) return null
         const m = await ctx.runQuery(internal.decisions.source, { meetingId: args.meetingId })
         if (!m) return null
         const left: number = await ctx.runQuery(internal.aiBudget.left, { tier: "small" })
@@ -31,7 +31,7 @@ export const extract = internalAction({
         const usage = { model: null as string | null, tokensIn: 0, tokensOut: 0 }
         let lines: string[] = []
         try {
-            const reply = await chat(key, [
+            const reply = await chat([
                 { role: "system", content: "List the decisions made in this meeting summary: things the team agreed or chose, not tasks or discussion. One per line, starting with \"- \", each a short complete sentence. If there were none, reply with just: NONE" },
                 { role: "user", content: `Meeting: ${m.title}\n\n${m.summary}` },
             ], [], usage, "small")
@@ -40,7 +40,7 @@ export const extract = internalAction({
         } catch (e) {
             console.error("decision extraction failed", e)
         }
-        if (usage.model) await ctx.runMutation(internal.aiBudget.add, { model: usage.model, tokens: usage.tokensIn + usage.tokensOut })
+        for (const row of usageRows(usage)) await ctx.runMutation(internal.aiBudget.add, { model: row.model, tokens: row.tokensIn + row.tokensOut })
         await ctx.runMutation(internal.decisions.save, { meetingId: args.meetingId, items: lines.slice(0, MAX_DECISIONS) })
         return null
     },

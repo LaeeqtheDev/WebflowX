@@ -43,6 +43,8 @@ crons.hourly("automations: reminders", { minuteUTC: 7 }, internal.automations.ho
 crons.interval("automations: meeting prep", { minutes: 15 }, internal.automations.prepTick, {})
 crons.weekly("automations: weekly digest", { dayOfWeek: "monday", hourUTC: 8, minuteUTC: 13 }, internal.automations.digestTick, {})
 
-crons.interval("agent knowledge index", { minutes: 5 }, internal.knowledge.indexTick, {})
+for (const kind of ["message", "meeting", "task", "doc"] as const) {
+    crons.interval(`agent knowledge index: ${kind}s`, { minutes: 5 }, internal.knowledge.indexTick, { kind })
+}
 
 export default crons

@@ -30,6 +30,7 @@ import type * as decisions from "../decisions.js";
 import type * as automations from "../automations.js";
 import type * as ask from "../ask.js";
 import type * as aiBudget from "../aiBudget.js";
+import type * as aiProviders from "../aiProviders.js";
 import type * as knowledge from "../knowledge.js";
 import type * as demoFix from "../demoFix.js";
 import type * as demoReset from "../demoReset.js";
@@ -106,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   automations: typeof automations;
   ask: typeof ask;
   aiBudget: typeof aiBudget;
+  aiProviders: typeof aiProviders;
   knowledge: typeof knowledge;
   demoFix: typeof demoFix;
   demoReset: typeof demoReset;

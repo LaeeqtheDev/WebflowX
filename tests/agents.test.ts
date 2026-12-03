@@ -177,7 +177,7 @@ describe("follow-up agent", () => {
     expect(run.actions.every((a) => (a.type === "task" ? !!a.taskId : a.type === "recap" ? !!a.messageId : a.type === "update" ? !!a.applied : true))).toBe(true)
     // 3 model calls at 1,000 tokens in and 100 out each, priced as gpt-oss-120b
     expect(run).toMatchObject({ model: "openai/gpt-oss-120b", tokensIn: 3_000, tokensOut: 300 })
-    expect(run.costUsd).toBeCloseTo((3_000 * 0.15 + 300 * 0.6) / 1e6, 8)
+    expect(run.costUsd).toBeCloseTo((3_000 * 0.33 + 300 * 0.71) / 1e6, 8)
     const o = await asUser(ctx.t, ctx.ids.owner).query(api.agents.overview, { workspaceId: ctx.ids.ws })
     expect(o?.usage.tokens).toBe(3_300)
     // the cost meter is for admins only
@@ -719,9 +719,20 @@ describe("memory, daily budget, Ask panel and automations", () => {
     expect(await t.query(internal.knowledge.textSearch, { memberId: ids.outsiderM, query: "invoice" })).toEqual([])
   })
 
+  it("stops quoting a message's old wording as soon as it's edited", async () => {
+    const { t, ids } = ctx
+    const messageId = await post(ids.ava, "Invoice deadline is Friday")
+    await index()
+    await asUser(t, ids.ava).mutation(api.messages.update, { id: messageId, body: delta("Invoice deadline moved") })
+    const hits = await t.query(internal.knowledge.textSearch, { memberId: ids.devM, query: "invoice" })
+    expect(hits.map((h) => h.text)).toEqual(["Ava Chen: Invoice deadline moved"])
+  })
+
   it("answers with a plain note instead of calling the AI once today's allowance is spent", async () => {
     const { t, ids } = ctx
-    await t.run((c) => c.db.insert("aiUsage", { day: new Date().toISOString().slice(0, 10), model: "openai/gpt-oss-120b", tokens: 179_000, calls: 90 }))
+    for (const model of ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]) {
+      await t.run((c) => c.db.insert("aiUsage", { day: new Date().toISOString().slice(0, 10), model, tokens: 179_000, calls: 90 }))
+    }
     const { fetchMock } = fakeModel([call("answer", { text: "hi" })])
     await post(ids.dev, "@agent what did we decide about pricing?")
     await settle()

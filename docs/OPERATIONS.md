@@ -65,3 +65,16 @@ That refunds the latest payment in full. Optional fields:
 | `requestId` | Any text. Only needed for a second refund of the same amount on the same payment within 24 hours. |
 
 Running the same command twice sends the money once: Stripe gets the same idempotency key and returns the first refund.
+
+## AI providers
+All AI calls go through `convex/aiProviders.ts`: Groq first (`gpt-oss-120b`, `qwen3.8-27b`; `gpt-oss-20b` for small jobs), then Cloudflare Workers AI. Requests too big for Groq's per-minute limit try Cloudflare first.
+
+Set these on **both** the Convex deployment and Vercel, with the same values:
+
+| Name | Needed |
+| --- | --- |
+| `GROQ_API_KEY` | Yes |
+| `CLOUDFLARE_ACCOUNT_ID` | For the fallback |
+| `CLOUDFLARE_API_TOKEN` | For the fallback (Workers AI token) |
+
+Optional: `GROQ_AGENT_MODEL`, `GROQ_SMALL_MODEL` (tried first), `AI_DAILY_TOKENS_LARGE`, `AI_DAILY_TOKENS_SMALL`, `AI_DAILY_TOKENS_CF_LARGE`, `AI_DAILY_TOKENS_CF_SMALL`. `GROQ_MODEL` is no longer read.
