@@ -21,6 +21,7 @@ const productGroups = [
   { title: "Compare", base: "/compare", items: COMPARISONS.map((p) => ({ href: `/compare/${p.slug}`, label: p.name })) },
 ];
 const productExtras = [
+  { href: "/integrations", label: "Integrations" },
   { href: "/security", label: "Security" },
   { href: "/changelog", label: "Changelog" },
 ];

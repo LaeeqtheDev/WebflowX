@@ -124,7 +124,8 @@ export const IntegrationsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces
     <div className="flex flex-col gap-5">
       <ConfirmDelete />
       <p className="text-sm text-ink/70">
-        Connect WebflowX to your other tools. Keys and webhook addresses are shown once when you create them, so copy them straight away.
+        Connect WebflowX to your other tools. Keys and webhook addresses are shown once when you create them, so copy them straight away.{" "}
+        <a href="/integrations" target="_blank" rel="noopener" className="font-semibold text-brand underline underline-offset-4">Step-by-step guides for Zapier, Make, calendars and GitHub</a>
       </p>
 
       {reveal && (

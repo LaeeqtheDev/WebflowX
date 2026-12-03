@@ -25,6 +25,8 @@ import { AgentsPanel } from "@/features/agents/agents-panel"
 import { ImportPanel } from "@/features/import/import-panel"
 
 interface PreferencesModalProps {
+  /** which section to show when it opens */
+  startTab?: Tab
   open: boolean
   setOpen: (open: boolean) => void
   initialValue: string
@@ -109,7 +111,7 @@ const RoleIcon = ({ role, isOwner }: { role: string; isOwner?: boolean }) =>
   role === "admin" ? <ShieldCheck className="size-3.5 text-brand" /> :
   role === "moderator" ? <Shield className="size-3.5 text-plum" /> : null
 
-export const PreferencesModal = ({ open, setOpen, initialValue }: PreferencesModalProps) => {
+export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "general" }: PreferencesModalProps) => {
   const workspaceId = useWorkspaceId()
   const router = useRouter()
   const perms = usePermissions()
@@ -131,7 +133,7 @@ export const PreferencesModal = ({ open, setOpen, initialValue }: PreferencesMod
   const [roleDraft, setRoleDraft] = useState<{ id?: string; name: string; baseRole: "moderator" | "member"; permissions: string[] } | null>(null)
   const { mutate: removeWorkspace, isPending: isRemoving } = useRemoveWorkspace()
 
-  const [tab, setTab] = useState<Tab>("general")
+  const [tab, setTab] = useState<Tab>(startTab)
   const [auditSearch, setAuditSearch] = useState("")
   const auditRows = (audit ?? []).filter((a) => {
     const q = auditSearch.trim().toLowerCase()
@@ -154,9 +156,9 @@ export const PreferencesModal = ({ open, setOpen, initialValue }: PreferencesMod
   }, [open, workspace])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- always start on the first tab
-    if (open) setTab("general")
-  }, [open])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- always start on the requested tab
+    if (open) setTab(startTab)
+  }, [open, startTab])
 
   const save = async (patch: Parameters<typeof updateWorkspace>[0], ok: string) => {
     setSaving(true)
