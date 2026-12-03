@@ -973,8 +973,9 @@ export const context = internalQuery({
             meeting: {
                 title: meeting.title,
                 startedAt: meeting.startedAt,
-                summary: (meeting.summary ?? "").slice(0, 8_000),
-                transcript: (meeting.transcript ?? "").slice(0, 14_000),
+                summary: (meeting.summary ?? "").slice(0, 6_000),
+                // kept short so a run fits the free tiers' per-minute limits
+                transcript: (meeting.transcript ?? "").slice(0, 10_000),
                 participants: meeting.participants ?? [],
             },
             people: await peopleOf(ctx, run.workspaceId),

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="October 11, 2026">
+    <LegalPage title="Privacy Policy" updated="December 4, 2026">
       <section>
         <p>This policy explains what WebflowX, operated by North Foundry (&ldquo;we&rdquo;), collects, why, and the choices you have. We do not sell your personal data.</p>
       </section>
@@ -48,7 +48,8 @@ export default function PrivacyPage() {
           <li>Vercel &mdash; web hosting;</li>
           <li>LiveKit &mdash; real-time audio and video for meetings;</li>
           <li>Deepgram &mdash; live meeting transcription;</li>
-          <li>Groq &mdash; AI summaries and writing assistance;</li>
+          <li>Groq &mdash; AI summaries, writing assistance and agents;</li>
+          <li>Cloudflare &mdash; backup AI provider for the same features;</li>
           <li>Liveblocks &mdash; real-time document collaboration;</li>
           <li>Resend &mdash; transactional and newsletter email;</li>
           <li>Stripe &mdash; payments for paid plans;</li>

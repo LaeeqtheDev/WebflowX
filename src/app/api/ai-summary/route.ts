@@ -3,8 +3,14 @@ import { fetchQuery, fetchMutation } from "convex/nextjs"
 import { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { getAuthToken, unauthorized, limited, tooMany } from "@/lib/api-guard"
+import { AiError, complete, hasAi, NO_KEY } from "../../../../convex/aiProviders"
+import { recordAiUsage } from "@/lib/ai-usage"
 
 const MAX_TRANSCRIPT = 60_000
+const SHORT_TRANSCRIPT = 16_000
+
+// room to fall back to another model before the platform cuts the request off
+export const maxDuration = 60
 
 export async function POST(req: NextRequest) {
     try {
@@ -37,17 +43,12 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        const apiKey = process.env.GROQ_API_KEY
-        
-        if (!apiKey) {
-            console.error("GROQ_API_KEY is not configured")
-            return NextResponse.json(
-                { error: "AI service is not configured. Please add GROQ_API_KEY to environment variables." }, 
-                { status: 500 }
-            )
+        if (!hasAi()) {
+            console.error(NO_KEY)
+            return NextResponse.json({ error: "AI service is not configured. Please add the AI keys to the server settings." }, { status: 500 })
         }
 
-        const messages = [
+        const messagesFor = (text: string) => [
             {
                 role: "system",
                 content: `You are a professional meeting summarizer. Your task is to analyze meeting transcripts and create clear, actionable summaries. Be concise but thorough. Focus on extracting key decisions, action items, and important discussion points.`
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
                 content: `Please analyze this meeting transcript and provide a structured summary.
 
 TRANSCRIPT:
-${transcript}
+${text}
 
 Provide the summary in this exact format:
 
@@ -77,57 +78,32 @@ Write a 2-3 sentence overview of the meeting's purpose and outcome.`
             }
         ]
 
-        // Models get retired from time to time: try the configured one, then fall back to others
-        const models = [process.env.GROQ_MODEL, "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b"]
-            .filter((m, i, all): m is string => !!m && all.indexOf(m) === i)
-
-        let response: Response | null = null
-        let lastDetail = ""
-        for (const model of models) {
-            response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${apiKey}`,
-                },
-                body: JSON.stringify({ model, max_tokens: 1024, temperature: 0.3, messages }),
-            })
-            if (response.ok) break
-            lastDetail = await response.text().catch(() => "")
-            console.error(`Groq API error (${model}, ${response.status}):`, lastDetail)
-            // only a retired / unknown model is worth trying the next one for
-            if (response.status !== 400 && response.status !== 404) break
+        const ask = (text: string) => complete({ tier: "large", messages: messagesFor(text), maxTokens: 1_800, temperature: 0.3, timeoutMs: 25_000 })
+        let reply
+        let shortened = false
+        try {
+            reply = await ask(transcript)
+        } catch (e) {
+            // a long meeting can be more than the free tiers take at once: summarise its start and end
+            if (!(e instanceof AiError) || !["too_big", "busy", "failed"].includes(e.reason) || transcript.length <= SHORT_TRANSCRIPT) throw e
+            shortened = true
+            reply = await ask(`${transcript.slice(0, SHORT_TRANSCRIPT / 2)}\n\n[... middle of the meeting left out ...]\n\n${transcript.slice(-SHORT_TRANSCRIPT / 2)}`)
         }
+        await recordAiUsage(authToken, reply)
 
-        if (!response || !response.ok) {
-            const status = response?.status ?? 0
-            if (status === 401) {
-                return NextResponse.json({ error: "The AI key is invalid. Check GROQ_API_KEY in the server settings." }, { status: 500 })
-            }
-            if (status === 429) {
-                return NextResponse.json({ error: "The AI service is busy. Please try again in a moment." }, { status: 429 })
-            }
-            let reason = ""
-            try { reason = JSON.parse(lastDetail)?.error?.message ?? "" } catch { /* not JSON */ }
-            return NextResponse.json({ error: `AI service error ${status}${reason ? `: ${reason.slice(0, 160)}` : ""}` }, { status: 500 })
+        const text = reply.message.content
+        if (!text) {
+            return NextResponse.json({ error: "AI did not generate a summary" }, { status: 500 })
         }
-
-        const data = await response.json()
-        const summary = data.choices?.[0]?.message?.content
-
-        if (!summary) {
-            console.error("No summary in response:", data)
-            return NextResponse.json(
-                { error: "AI did not generate a summary" },
-                { status: 500 }
-            )
-        }
+        const summary = shortened ? `${text}\n\nNote: this meeting was too long to read in full, so the summary covers its start and end.` : text
 
         await fetchMutation(api.meetings.consumeSummaryClaim, { id: meetingId }, { token: authToken }).catch(() => undefined)
 
         return NextResponse.json({ summary })
     } catch (e: unknown) {
         console.error("AI Summary API error:", e)
+        if (e instanceof AiError && e.reason === "busy") return NextResponse.json({ error: "The AI service is busy. Please try again in a moment." }, { status: 429 })
+        if (e instanceof AiError && e.reason === "refused") return NextResponse.json({ error: "The AI key is invalid. Check the AI keys in the server settings." }, { status: 500 })
         return NextResponse.json(
             { error: "Failed to generate summary" }, 
             { status: 500 }

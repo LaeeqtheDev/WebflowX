@@ -3,7 +3,8 @@ import { internalAction, internalMutation, internalQuery, mutation, query } from
 import { internal } from "./_generated/api"
 import { Doc, Id } from "./_generated/dataModel"
 import { signedInMember, startPrivateRun } from "./agents"
-import { chat, costOf } from "./agentRunner"
+import { chat, usageRows } from "./agentRunner"
+import { hasAi, NO_KEY } from "./aiProviders"
 import type { Hit } from "./knowledge"
 
 // "Ask WebflowX": a private side panel (Ctrl/⌘+J) where someone asks the agent about their workspace.
@@ -132,19 +133,14 @@ export const respond = internalAction({
         const sources: Source[] = []
         const usage = { model: null as string | null, tokensIn: 0, tokensOut: 0 }
         const done = async (text: string, ok: boolean) => {
-            if (usage.model) {
-                await ctx.runMutation(internal.agents.recordUsage, {
-                    runId: args.runId, model: usage.model, tokensIn: usage.tokensIn, tokensOut: usage.tokensOut, costUsd: costOf(usage.model, usage.tokensIn, usage.tokensOut),
-                })
-            }
+            for (const row of usageRows(usage)) await ctx.runMutation(internal.agents.recordUsage, { runId: args.runId, ...row })
             const used = ok ? sources.filter((s) => text.includes(`[${s.n}]`)) : []
             await ctx.runMutation(internal.ask.finish, { answerId: args.answerId, runId: args.runId, text, ok, sources: used })
             return null
         }
         const say = (s: string) => ctx.runMutation(internal.ask.step, { answerId: args.answerId, step: s })
         try {
-            const key = process.env.GROQ_API_KEY
-            if (!key) return await done("The AI key isn't set up yet (GROQ_API_KEY on the Convex deployment).", false)
+            if (!hasAi()) return await done(NO_KEY, false)
             const c = await ctx.runQuery(internal.ask.context, { answerId: args.answerId, runId: args.runId })
             if (!c) return await done("This conversation is gone.", false)
             const left: number = await ctx.runQuery(internal.aiBudget.left, { tier: "large" })
@@ -179,7 +175,7 @@ export const respond = internalAction({
             }
             await say("Thinking")
             for (let i = 0; i < MAX_STEPS; i++) {
-                const reply = await chat(key, messages, TOOLS, usage, "large")
+                const reply = await chat(messages, TOOLS, usage, "large")
                 if (!reply) throw new Error("The AI gave no answer")
                 const calls = reply.tool_calls ?? []
                 messages.push({ role: "assistant", content: reply.content ?? null, tool_calls: calls.length ? calls : undefined })

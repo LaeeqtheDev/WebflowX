@@ -1,25 +1,24 @@
 import { v } from "convex/values"
-import { internalMutation, internalQuery, MutationCtx } from "./_generated/server"
+import { internalMutation, internalQuery, mutation, MutationCtx, QueryCtx } from "./_generated/server"
+import { auth } from "./auth"
+import { Candidate, candidates, Tier, usageProof } from "./aiProviders"
 
-// One daily token budget per model, shared by every workspace: the Groq free tier limits the whole account
-// (about 200,000 tokens a day on gpt-oss-120b), so agents check what's left before they start and switch to their
-// plain, no-AI versions when it's nearly gone, instead of failing halfway through. Override with AI_DAILY_TOKENS_LARGE
-// and AI_DAILY_TOKENS_SMALL when the account's limits are higher.
-export const SMALL_MODEL = () => process.env.GROQ_SMALL_MODEL || "llama-3.1-8b-instant"
-export const isSmall = (model: string) => model === SMALL_MODEL() || /(^|\/)(llama-3\.1-8b|gpt-oss-20b)/.test(model)
-const limitFor = (model: string) =>
-    Number(isSmall(model) ? process.env.AI_DAILY_TOKENS_SMALL ?? 450_000 : process.env.AI_DAILY_TOKENS_LARGE ?? 180_000)
+// Daily token budgets per model, shared by every workspace: the free tiers limit the whole account. Agents check
+// what's left across every configured model before they start, and switch to their plain, no-AI versions when it's
+// nearly gone instead of failing halfway through. Override the defaults with AI_DAILY_TOKENS_LARGE / _SMALL (each
+// Groq model) and AI_DAILY_TOKENS_CF_LARGE / _CF_SMALL (Cloudflare) when the account's limits are higher.
 export const today = () => new Date().toISOString().slice(0, 10)
+
+const usedByModel = async (ctx: QueryCtx) => {
+    const rows = await ctx.db.query("aiUsage").withIndex("by_day_model", (q) => q.eq("day", today())).take(40)
+    return new Map(rows.map((r) => [r.model, r.tokens]))
+}
+const remaining = (list: Candidate[], used: Map<string, number>) => list.reduce((n, c) => n + Math.max(0, c.dailyTokens - (used.get(c.model) ?? 0)), 0)
 
 // tokens left today for this size of model
 export const left = internalQuery({
     args: { tier: v.union(v.literal("large"), v.literal("small")) },
-    handler: async (ctx, args) => {
-        const rows = await ctx.db.query("aiUsage").withIndex("by_day_model", (q) => q.eq("day", today())).take(20)
-        const used = rows.filter((r) => isSmall(r.model) === (args.tier === "small")).reduce((n, r) => n + r.tokens, 0)
-        const limit = args.tier === "small" ? limitFor(SMALL_MODEL()) : limitFor("large")
-        return Math.max(0, limit - used)
-    },
+    handler: async (ctx, args) => remaining(candidates(args.tier), await usedByModel(ctx)),
 })
 
 export const addUsage = async (ctx: MutationCtx, model: string, tokens: number) => {
@@ -35,13 +34,30 @@ export const add = internalMutation({
     handler: async (ctx, args) => { await addUsage(ctx, args.model, args.tokens); return null },
 })
 
+// The writing assistant and meeting summaries run on the web server; it reports what they used here.
+export const report = mutation({
+    args: { proof: v.string(), model: v.string(), tokens: v.number() },
+    handler: async (ctx, args) => {
+        if (!(await auth.getUserId(ctx))) return false
+        const expected = await usageProof()
+        if (!expected || args.proof !== expected) return false
+        if (![...candidates("large"), ...candidates("small")].some((c) => c.model === args.model)) return false
+        if (!Number.isFinite(args.tokens)) return false
+        await addUsage(ctx, args.model, Math.min(Math.round(args.tokens), 100_000))
+        return true
+    },
+})
+
 // what's been used today, for the Agents screen (admins)
 export const usedToday = internalQuery({
     args: {},
     handler: async (ctx) => {
-        const rows = await ctx.db.query("aiUsage").withIndex("by_day_model", (q) => q.eq("day", today())).take(20)
-        const large = rows.filter((r) => !isSmall(r.model)).reduce((n, r) => n + r.tokens, 0)
-        const small = rows.filter((r) => isSmall(r.model)).reduce((n, r) => n + r.tokens, 0)
-        return { large, small, largeLimit: limitFor("large"), smallLimit: limitFor(SMALL_MODEL()) }
+        const used = await usedByModel(ctx)
+        const of = (tier: Tier) => {
+            const list = candidates(tier)
+            return { used: list.reduce((n, c) => n + (used.get(c.model) ?? 0), 0), limit: list.reduce((n, c) => n + c.dailyTokens, 0) }
+        }
+        const large = of("large"), small = of("small")
+        return { large: large.used, small: small.used, largeLimit: large.limit, smallLimit: small.limit }
     },
 })

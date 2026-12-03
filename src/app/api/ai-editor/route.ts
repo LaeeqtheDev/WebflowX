@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { fetchQuery } from "convex/nextjs"
 import { api } from "../../../../convex/_generated/api"
 import { getAuthToken, unauthorized, limited, tooMany } from "@/lib/api-guard"
+import { AiError, complete, hasAi } from "../../../../convex/aiProviders"
+import { recordAiUsage } from "@/lib/ai-usage"
 
 const MAX_TEXT = 12_000
 
@@ -15,6 +17,9 @@ const SYSTEM_PROMPTS: Record<string, string> = {
     casual: "You are a writing assistant. Rewrite the following text in a casual, friendly conversational tone. Return ONLY the rewritten text, no explanations.",
     translate: "You are a writing assistant. Translate the following text to English. If it is already in English, return it as is. Return ONLY the translated text, no explanations.",
 }
+
+// room to fall back to another model before the platform cuts the request off
+export const maxDuration = 60
 
 export async function POST(req: NextRequest) {
     try {
@@ -37,37 +42,28 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Invalid command" }, { status: 400 })
         }
 
-        if (!process.env.GROQ_API_KEY) {
+        if (!hasAi()) {
             return NextResponse.json({ error: "AI service is not configured" }, { status: 500 })
         }
 
-        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
-            },
-            body: JSON.stringify({
-                model: "llama-3.3-70b-versatile",
-                max_tokens: 1024,
-                messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: text }
-                ],
-            })
+        const reply = await complete({
+            tier: "large",
+            messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: text },
+            ],
+            // room for a rewrite as long as the original; a cut-off answer would replace someone's text with half of it
+            maxTokens: Math.min(6_000, Math.max(1_500, Math.ceil(text.length / 2.5) + 800)),
+            temperature: 0.4,
+            requireComplete: true,
+            timeoutMs: 25_000,
         })
+        await recordAiUsage(authToken, reply)
 
-        if (!response.ok) {
-            return NextResponse.json(
-                { error: response.status === 429 ? "AI is busy, try again shortly" : "AI request failed" },
-                { status: response.status === 429 ? 429 : 502 }
-            )
-        }
-        const data = await response.json()
-        const result = data.choices?.[0]?.message?.content ?? ""
-
-        return NextResponse.json({ result })
+        return NextResponse.json({ result: reply.message.content ?? "" })
     } catch (e) {
-        return NextResponse.json({ error: "Failed to process" }, { status: 500 })
+        if (e instanceof AiError && e.reason === "busy") return NextResponse.json({ error: "AI is busy, try again shortly" }, { status: 429 })
+        console.error("AI editor failed", e)
+        return NextResponse.json({ error: "AI request failed" }, { status: 502 })
     }
 }

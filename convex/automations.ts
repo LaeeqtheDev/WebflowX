@@ -3,7 +3,8 @@ import { internalAction, internalMutation, internalQuery, mutation, query, Mutat
 import { internal } from "./_generated/api"
 import { Doc, Id } from "./_generated/dataModel"
 import { AGENT_NAMES, isAdmin, signedInMember } from "./agents"
-import { chat } from "./agentRunner"
+import { chat, usageRows } from "./agentRunner"
+import { hasAi } from "./aiProviders"
 import { notify } from "./notifications"
 import { plainToDelta } from "./integrations"
 import { noteReplyAdded } from "./messageHelpers"
@@ -243,12 +244,12 @@ export const digest = internalAction({
         const quiet = !f.done.length && !f.added.length && !f.meetings.length && !f.decisions.length && !f.overdue.length
         if (quiet) return null
         let text = plainDigest(f)
-        const key = process.env.GROQ_API_KEY
-        const left: number = key ? await ctx.runQuery(internal.aiBudget.left, { tier: "large" }) : 0
-        if (key && left > 8_000) {
+        const ai = hasAi()
+        const left: number = ai ? await ctx.runQuery(internal.aiBudget.left, { tier: "large" }) : 0
+        if (ai && left > 8_000) {
             const usage = { model: null as string | null, tokensIn: 0, tokensOut: 0 }
             try {
-                const reply = await chat(key, [
+                const reply = await chat([
                     { role: "system", content: "Write a team's weekly digest for their chat channel from the facts given. Plain text, no markdown headings. Start with one sentence on how the week went, then short bullet lines (•) under: Shipped, Decided, Needs attention. Skip empty sections. Under 180 words. Never invent anything." },
                     { role: "user", content: JSON.stringify({ done: f.done.slice(0, 40), decided: f.decisions.slice(0, 20), meetings: f.meetings.slice(0, 12), overdue: f.overdue.slice(0, 20), newTasks: f.added.slice(0, 30) }) },
                 ], [], usage, "large")
@@ -256,7 +257,7 @@ export const digest = internalAction({
             } catch (e) {
                 console.error("weekly digest AI failed, posting the plain version", e)
             }
-            if (usage.model) await ctx.runMutation(internal.aiBudget.add, { model: usage.model, tokens: usage.tokensIn + usage.tokensOut })
+            for (const row of usageRows(usage)) await ctx.runMutation(internal.aiBudget.add, { model: row.model, tokens: row.tokensIn + row.tokensOut })
         }
         await ctx.runMutation(internal.automations.post, { workspaceId: args.workspaceId, channelId: f.channelId, text })
         return null

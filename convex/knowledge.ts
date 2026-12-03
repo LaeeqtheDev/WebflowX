@@ -8,7 +8,8 @@ import { canViewChannel } from "./permissions"
 // `indexTick` (every few minutes) adds what's new and walks back through older history in batches. Search uses
 // Convex's built-in text search (ranked, typo-tolerant), so it costs no AI calls at all.
 
-const BATCH = 200
+// rows per pass. Docs are small batches because each carries its full page text.
+const BATCH = { message: 100, meeting: 50, task: 100, doc: 10 } as const
 const MAX_TEXT = 6_000
 
 type Kind = "message" | "meeting" | "task" | "doc" | "decision"
@@ -50,12 +51,12 @@ const fromDoc = async (ctx: QueryCtx, d: Doc<"docs">): Promise<Row | null> => {
 }
 
 // One pass of the indexer for one kind: everything newer than the last pass, then a batch of older history.
-const pass = async (ctx: MutationCtx, kind: Kind) => {
+const pass = async (ctx: MutationCtx, kind: keyof typeof BATCH) => {
     const cur = await ctx.db.query("knowledgeCursor").withIndex("by_kind", (q) => q.eq("kind", kind)).unique()
     const newest = cur?.newest ?? Date.now()
     const table = kind === "message" ? "messages" : kind === "meeting" ? "meetings" : kind === "task" ? "tasks" : "docs"
     // docs and tasks change after they're created, so they're re-read by their last update (docs via versions)
-    const fresh = await ctx.db.query(table).withIndex("by_creation_time", (q) => q.gt("_creationTime", newest)).order("asc").take(BATCH)
+    const fresh = await ctx.db.query(table).withIndex("by_creation_time", (q) => q.gt("_creationTime", newest)).order("asc").take(BATCH[kind])
     const rowOf = async (doc: Doc<typeof table>): Promise<Row | null> =>
         kind === "message" ? fromMessage(ctx, doc as Doc<"messages">)
             : kind === "meeting" ? fromMeeting(doc as Doc<"meetings">)
@@ -66,9 +67,9 @@ const pass = async (ctx: MutationCtx, kind: Kind) => {
     let oldest = cur?.oldest ?? newest
     let backfillDone = cur?.backfillDone ?? false
     if (!backfillDone) {
-        const older = await ctx.db.query(table).withIndex("by_creation_time", (q) => q.lt("_creationTime", oldest)).order("desc").take(BATCH)
+        const older = await ctx.db.query(table).withIndex("by_creation_time", (q) => q.lt("_creationTime", oldest)).order("desc").take(BATCH[kind])
         for (const d of older) await upsert(ctx, await rowOf(d), d._id)
-        if (older.length < BATCH) backfillDone = true
+        if (older.length < BATCH[kind]) backfillDone = true
         if (older.length) oldest = older[older.length - 1]._creationTime
     }
     if (cur) await ctx.db.patch(cur._id, { newest: nextNewest, oldest, backfillDone })
@@ -76,30 +77,33 @@ const pass = async (ctx: MutationCtx, kind: Kind) => {
     return fresh.length
 }
 
+// Each kind runs as its own job (see crons.ts), so one heavy kind can't stall the others.
 export const indexTick = internalMutation({
-    args: {},
-    handler: async (ctx) => {
+    args: { kind: v.optional(v.union(v.literal("message"), v.literal("meeting"), v.literal("task"), v.literal("doc"))) },
+    handler: async (ctx, args) => {
         let n = 0
-        for (const kind of ["message", "meeting", "task", "doc"] as const) n += await pass(ctx, kind)
+        for (const kind of args.kind ? [args.kind] : (["message", "meeting", "task", "doc"] as const)) n += await pass(ctx, kind)
         return n
     },
 })
 
-// Called when a source changes after it was first indexed (summary saved, task edited, doc version saved).
+// Called when a source changes after it was first indexed (message edited, summary saved, task edited, doc version saved).
+export const reindex = async (ctx: MutationCtx, kind: keyof typeof BATCH, sourceId: string) => {
+    const table = kind === "message" ? "messages" : kind === "meeting" ? "meetings" : kind === "task" ? "tasks" : "docs"
+    const id = ctx.db.normalizeId(table, sourceId)
+    const doc = id ? await ctx.db.get(id) : null
+    const row = !doc ? null
+        : kind === "message" ? await fromMessage(ctx, doc as Doc<"messages">)
+        : kind === "meeting" ? fromMeeting(doc as Doc<"meetings">)
+        : kind === "task" ? fromTask(doc as Doc<"tasks">)
+        : await fromDoc(ctx, doc as Doc<"docs">)
+    await upsert(ctx, row, sourceId)
+    return null
+}
+
 export const refresh = internalMutation({
     args: { kind: v.union(v.literal("message"), v.literal("meeting"), v.literal("task"), v.literal("doc")), id: v.string() },
-    handler: async (ctx, args) => {
-        const table = args.kind === "message" ? "messages" : args.kind === "meeting" ? "meetings" : args.kind === "task" ? "tasks" : "docs"
-        const id = ctx.db.normalizeId(table, args.id)
-        const doc = id ? await ctx.db.get(id) : null
-        const row = !doc ? null
-            : args.kind === "message" ? await fromMessage(ctx, doc as Doc<"messages">)
-            : args.kind === "meeting" ? fromMeeting(doc as Doc<"meetings">)
-            : args.kind === "task" ? fromTask(doc as Doc<"tasks">)
-            : await fromDoc(ctx, doc as Doc<"docs">)
-        await upsert(ctx, row, args.id)
-        return null
-    },
+    handler: async (ctx, args) => reindex(ctx, args.kind, args.id),
 })
 
 // ---------- reading (always as a specific member, with permission checks) ----------
