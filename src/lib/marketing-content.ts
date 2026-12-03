@@ -173,6 +173,36 @@ export const USE_CASES: Page[] = [
     faqs: [{ q: "Does it work on mobile?", a: "Yes. There is a mobile layout and you can install it to your home screen. Native mobile apps are not available yet." }],
     related: ["startups", "agencies"],
   },
+  {
+    slug: "logistics-and-dispatch",
+    name: "Logistics and dispatch",
+    title: "Team workspace for logistics and truck dispatch teams",
+    description: "Keep dispatchers, drivers and the office in one workspace: a channel per lane or customer, clear to-dos, and written summaries of calls.",
+    h1: "One place for dispatch, drivers and the office",
+    lead: "Loads change by the hour. WebflowX keeps the conversation, the to-do and who owns it together, so a shift change does not lose the details.",
+    sections: [
+      { title: "A channel for each job", body: "Set up channels by lane, customer or shift. Private channels keep rates and office talk away from people who do not need them." },
+      { title: "To-dos from what people say", body: "When someone asks for something in chat or agrees to it in a meeting, an AI agent can turn it into a task with an owner. You choose which agents run and where." },
+      { title: "Works on the phone", body: "Open it in the phone browser and add it to the home screen. There are no native mobile apps yet." },
+    ],
+    faqs: [{ q: "Is this a transport management system?", a: "No. WebflowX is where your team talks, tracks to-dos and writes things down. It does not book loads, track trucks or handle driver hours." }],
+    related: ["non-technical-teams", "remote-teams"],
+  },
+  {
+    slug: "non-technical-teams",
+    name: "Owners and managers",
+    title: "A simple team app for owners and managers",
+    description: "Team messages, to-do lists, shared files and video calls in one place, with AI helpers that write the notes. No technical knowledge needed.",
+    h1: "Run your team without the tech talk",
+    lead: "If your team's work is spread across group chats, notebooks and memory, WebflowX puts it in one place and writes the follow-ups for you.",
+    sections: [
+      { title: "See who is doing what", body: "Every to-do has a person and a date, so you can check progress without asking around." },
+      { title: "Miss a meeting, still know what happened", body: "Meetings can be written down as people talk, with a short summary of what was decided and what happens next. AI can make mistakes, so check anything important." },
+      { title: "Start free", body: "Free for up to 10 people with no bank card. Send your team a link to join." },
+    ],
+    faqs: [{ q: "Do I need someone technical to set it up?", a: "No. You create your team space, send a link, and choose which helpers to turn on." }],
+    related: ["logistics-and-dispatch", "startups"],
+  },
 ]
 
 export type Compare = Page & { vendor: string; rows: [string, string, string][] }

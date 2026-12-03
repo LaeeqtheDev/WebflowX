@@ -82,7 +82,7 @@ export function Label({
   return (
     <p
       className={`lp-label flex items-center gap-3 ${
-        dark ? "text-white/55" : "text-[#381d2a]/60"
+        dark ? "text-white/55" : "text-[#381d2a]/75"
       }`}
     >
       <span className="h-px w-8 bg-[#ff5018]" />

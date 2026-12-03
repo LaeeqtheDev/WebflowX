@@ -9,7 +9,6 @@ import AgentsSection from '@/components/landing/Agents'
 import FinalCta from '@/components/landing/FinalCta'
 import HowItWorks from '@/components/landing/HowItWorks'
 import Proof from '@/components/landing/Proof'
-const TimelineDemo = dynamic(() => import('@/components/Timeline'))
 const StackCompare = dynamic(() => import('@/components/landing/StackCompare'))
 const FAQSection = dynamic(() => import('@/components/FAQ').then(m => m.FAQSection))
 const NewsletterSignup = dynamic(() => import('@/components/newslettersignup').then(m => m.NewsletterSignup))
@@ -67,7 +66,6 @@ const page = () => {
       <HowItWorks />
       <FeaturesSection />
       <SecuritySection />
-      <TimelineDemo />
       <PricingSection />
       <FAQSection />
       <FinalCta />

@@ -1,6 +1,6 @@
 name: Uptime check
 # Pings the live site every 15 minutes. A failed run emails the repository owner through GitHub notifications.
-# Set the repository variable SITE_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://webflow-x.vercel.app
+# Checks the live address below; set the repository variable SITE_URL to check a different one.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Check /api/health
         env:
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://webflowx.northfoundry.co' }}
         run: |
           if [ -z "$SITE_URL" ]; then echo "SITE_URL variable is not set"; exit 1; fi
           for i in 1 2 3; do

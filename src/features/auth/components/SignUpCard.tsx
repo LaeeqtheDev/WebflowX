@@ -136,7 +136,7 @@ export const SignUpCard = ({ setState, onEmail }: SignUpCardProps) => {
         <button
           type="button"
           onClick={() => setState("signIn")}
-          className="cursor-pointer font-semibold text-brand underline-offset-4 hover:underline"
+          className="cursor-pointer font-semibold text-[#c2370d] underline-offset-4 hover:underline"
         >
           Log in
         </button>

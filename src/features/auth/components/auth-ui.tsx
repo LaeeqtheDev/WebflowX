@@ -26,7 +26,7 @@ export const AuthField = ({
                         tabIndex={-1}
                         aria-label={show ? "Hide password" : "Show password"}
                         onClick={() => setShow((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/45 hover:text-ink"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/70 hover:text-ink"
                     >
                         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>

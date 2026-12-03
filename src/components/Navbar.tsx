@@ -11,7 +11,6 @@ import { COMPARISONS, FEATURES, USE_CASES } from "@/lib/marketing-content";
 const menuItems = [
   { label: "Agents", plain: "AI helpers", href: "#agents" },
   { label: "Compare", href: "#compare" },
-  { label: "Journey", href: "#timeline" },
   { label: "Pricing", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
 ];
@@ -22,6 +21,7 @@ const productGroups = [
   { title: "Compare", base: "/compare", items: COMPARISONS.map((p) => ({ href: `/compare/${p.slug}`, label: p.name })) },
 ];
 const productExtras = [
+  { href: "/integrations", label: "Integrations" },
   { href: "/security", label: "Security" },
   { href: "/changelog", label: "Changelog" },
 ];
@@ -116,7 +116,7 @@ const Navbar: React.FC = () => {
                   <div className="grid grid-cols-3 gap-6">
                     {productGroups.map((g) => (
                       <div key={g.title}>
-                        <Link href={g.base} onClick={() => setProductOpen(false)} className="lp-label text-[#381d2a]/60 hover:text-[#a82d0a]">{g.title}</Link>
+                        <Link href={g.base} onClick={() => setProductOpen(false)} className="lp-label text-[#381d2a]/75 hover:text-[#a82d0a]">{g.title}</Link>
                         <ul className="mt-3 space-y-1">
                           {g.items.map((i) => (
                             <li key={i.href}>
@@ -153,7 +153,7 @@ const Navbar: React.FC = () => {
             Log in
           </Link>
           <Link
-            href="/auth"
+            href="/auth?mode=signup"
             className="hidden rounded-md bg-[#ff5018] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#e6430f] sm:block"
           >
             Start free
@@ -189,7 +189,7 @@ const Navbar: React.FC = () => {
             <div className="border-b border-[#381d2a]/10 pb-3">
               {[...productGroups.map((g) => ({ title: g.title, items: g.items })), { title: "More", items: productExtras }].map((g) => (
                 <div key={g.title} className="pt-3">
-                  <p className="lp-label px-1 text-[#381d2a]/55">{g.title}</p>
+                  <p className="lp-label px-1 text-[#381d2a]/75">{g.title}</p>
                   {g.items.map((i) => (
                     <Link key={i.href} href={i.href} onClick={() => setIsOpen(false)} className="block px-1 py-2 text-[15px] text-[#1b1017]/85">{i.label}</Link>
                   ))}
@@ -208,7 +208,7 @@ const Navbar: React.FC = () => {
             </a>
           ))}
           <Link
-            href="/auth"
+            href="/auth?mode=signup"
             className="mt-4 block rounded-md bg-[#ff5018] py-3 text-center text-sm font-semibold text-white"
           >
             Start free

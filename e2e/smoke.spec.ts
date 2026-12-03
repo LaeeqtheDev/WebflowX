@@ -71,6 +71,7 @@ for (const [path, h1] of [
   ["/dpa", "Data Processing Agreement"],
   ["/subprocessors", "Subprocessors"],
   ["/templates", "Start from a template"],
+  ["/integrations", "Connect your other tools"],
 ] as const) {
   test(`${path} is public and renders`, async ({ page }) => {
     const problems = watch(page)

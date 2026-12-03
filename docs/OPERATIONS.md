@@ -78,3 +78,6 @@ Set these on **both** the Convex deployment and Vercel, with the same values:
 | `CLOUDFLARE_API_TOKEN` | For the fallback (Workers AI token) |
 
 Optional: `GROQ_AGENT_MODEL`, `GROQ_SMALL_MODEL` (tried first), `AI_DAILY_TOKENS_LARGE`, `AI_DAILY_TOKENS_SMALL`, `AI_DAILY_TOKENS_CF_LARGE`, `AI_DAILY_TOKENS_CF_SMALL`. `GROQ_MODEL` is no longer read.
+
+## Backups
+`npm run backup` (or `npm run backup -- --prod`) saves the database and uploaded files to `backups/` on your computer. Run it before risky changes and at least weekly, and keep a copy somewhere private: it holds real customer data. The Convex dashboard (Backups tab) can also keep scheduled backups, depending on your Convex plan. To restore: `npx convex import --replace-all backups/<file>.zip` (this overwrites the data in that deployment).

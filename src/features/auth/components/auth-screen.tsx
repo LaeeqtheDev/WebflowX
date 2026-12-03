@@ -53,13 +53,13 @@ export const AuthShell = ({ title, body, children }: { title: string; body: stri
                             <div className="flex gap-3">
                                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#7b3f61] text-sm font-semibold text-white">M</span>
                                 <div>
-                                    <p className="text-[13px] font-semibold">Maya Chen <span className="font-normal text-ink/45">9:12 AM</span></p>
+                                    <p className="text-[13px] font-semibold">Maya Chen <span className="font-normal text-ink/70">9:12 AM</span></p>
                                     <p className="mt-0.5 text-[13px] leading-snug text-ink/75">Reminder: all-hands moved to 3 PM today.</p>
                                 </div>
                             </div>
                         </div>
                         <div className="a-card absolute left-40 top-24 w-64 rounded-2xl bg-surface p-4 text-ink shadow-2xl">
-                            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink/45">
+                            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink/70">
                                 <CheckSquare className="size-3.5 text-brand" /> In progress
                             </p>
                             <p className="mt-2 text-sm font-semibold">Deploy checkout fix</p>

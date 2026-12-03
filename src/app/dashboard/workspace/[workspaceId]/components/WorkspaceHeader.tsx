@@ -28,6 +28,8 @@ interface WorkspaceHeaderProps {
 
 export const WorkspaceHeader = ({ workspace, isAdmin, canInvite, canEdit }: WorkspaceHeaderProps) => {
   const [preferencesOpen, setPreferencesOpen] =useState(false)
+  const [startTab, setStartTab] = useState<"general" | "integrations">("general")
+  const openSettings = (tab: "general" | "integrations") => { setStartTab(tab); setPreferencesOpen(true) }
   const [inviteOpen, setInviteOpen] = useState(false)
   const [, setSwitcher] = useQuickSwitcher()
   const inviteMounted = useMountOnce(inviteOpen)
@@ -41,7 +43,7 @@ export const WorkspaceHeader = ({ workspace, isAdmin, canInvite, canEdit }: Work
    openInviteLink={workspace.openInviteLink}
    isAdmin={canInvite}
    />}
-   {preferencesMounted && <PreferencesModal open={preferencesOpen} setOpen={setPreferencesOpen}  initialValue={workspace.name}/>}
+   {preferencesMounted && <PreferencesModal open={preferencesOpen} setOpen={setPreferencesOpen}  initialValue={workspace.name} startTab={startTab}/>}
     <div className="flex items-center justify-between px-3 h-14 gap-2 w-full border-b border-white/10">
       
       {/* Workspace Name Dropdown */}
@@ -81,9 +83,14 @@ export const WorkspaceHeader = ({ workspace, isAdmin, canInvite, canEdit }: Work
               Invite People to {workspace.name}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem className="cursor-pointer py-2 rounded-lg" onClick={() => setPreferencesOpen(true)}>
+          <DropdownMenuItem className="cursor-pointer py-2 rounded-lg" onClick={() => openSettings("general")}>
             {isAdmin || canEdit ? "Workspace settings" : "Members & info"}
           </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem className="cursor-pointer py-2 rounded-lg" onClick={() => openSettings("integrations")}>
+              Integrations
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

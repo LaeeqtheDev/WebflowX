@@ -1,6 +1,6 @@
 import { Hint } from "./hints";
 import { ChevronDown, PlusIcon } from "lucide-react";
-import {useToggle} from "react-use"
+import { useState } from "react"
 import { cn } from "@/lib/utils";
 
 interface WorkspaceSectionProps {
@@ -12,7 +12,8 @@ interface WorkspaceSectionProps {
 
 
 export const WorkspaceSection = ({ children, label, hint, onNew }: WorkspaceSectionProps) => {
-    const [on, toggle] = useToggle(true)
+    const [on, setOn] = useState(true)
+    const toggle = () => setOn((v) => !v)
     return(
         <div className="flex flex-col mt-5 px-2">
             <div className="group flex items-center justify-between px-1 mb-1">
