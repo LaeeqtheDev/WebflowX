@@ -1,5 +1,6 @@
 "use client";
 
+import { AUDIENCE_EVENT, AudienceSwitch, Say } from "./landing/audience";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -8,9 +9,9 @@ import { AgentChatPane, AgentReviewPane, AppFrame, MeetingPane, ScaledFrame } fr
 
 // the hero tells one story: a call ends, the agent turns it into tasks, the team gets the recap
 const views = [
-  { key: "1. The call ends" },
-  { key: "2. The agent assigns tasks" },
-  { key: "3. The team gets the recap" },
+  { key: "1", label: <Say t={"1. The call ends"} p={"1. The meeting ends"} /> },
+  { key: "2", label: <Say t={"2. The agent assigns tasks"} p={"2. Everyone gets their to-dos"} /> },
+  { key: "3", label: <Say t={"3. The team gets the recap"} p={"3. The team gets a summary"} /> },
 ] as const;
 
 const Hero = () => {
@@ -28,6 +29,7 @@ const Hero = () => {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener("load", refresh);
     document.fonts?.ready.then(refresh);
+    window.addEventListener(AUDIENCE_EVENT, refresh);
 
     // crossfade between product views
     let current = 0;
@@ -105,6 +107,7 @@ const Hero = () => {
 
     return () => {
       window.removeEventListener("load", refresh);
+      window.removeEventListener(AUDIENCE_EVENT, refresh);
       mm.revert();
     };
     });
@@ -150,6 +153,8 @@ const Hero = () => {
 
       <div className="relative mx-auto flex max-w-[1240px] flex-col items-center px-5 pt-28 sm:px-8 lg:pt-24">
         <div className="h-head flex flex-col items-center text-center">
+          <div className="flex flex-col items-center gap-3 sm:flex-row">
+          <div className="h-fade"><AudienceSwitch /></div>
           <a
             href="#agents"
             onClick={(e) => {
@@ -159,9 +164,10 @@ const Hero = () => {
             className="h-fade h-pill group inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/5 py-1.5 pl-2 pr-4 text-[13px] text-white/80 backdrop-blur transition-colors hover:bg-white/10"
           >
             <span className="rounded-full bg-[#ff5018] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">New</span>
-            AI agents that do the follow-up for you
+            <Say t={"AI agents that do the follow-up for you"} p={"AI helpers that remember who does what"} />
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </a>
+          </div>
 
           <h1 className="lp-h mt-7 max-w-4xl text-[2.8rem] sm:text-6xl lg:text-[5rem]">
             <span className="h-line block overflow-hidden pb-1">
@@ -169,13 +175,13 @@ const Hero = () => {
             </span>
             <span className="h-line block overflow-hidden pb-2">
               <span className="block">
-                Agents do the <span className="text-[#ff5018]">follow-up.</span>
+                <Say t={<>Agents do the <span className="text-[#ff5018]">follow-up.</span></>} p={<>AI writes the <span className="text-[#ff5018]">to-dos.</span></>} />
               </span>
             </span>
           </h1>
 
           <p className="h-fade mt-5 max-w-xl text-lg leading-relaxed text-white/65">
-            Chat, docs, tasks and meetings in one workspace, with AI agents that turn every call and request into assigned work.
+            <Say t={"Chat, docs, tasks and meetings in one workspace, with AI agents that turn every call and request into assigned work."} p={"Your team’s messages, files, to-do lists and video calls in one place. AI helpers note who agreed to do what, so nothing gets forgotten."} />
           </p>
 
           <div className="h-fade mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -193,10 +199,10 @@ const Hero = () => {
               }}
               className="rounded-lg border border-white/20 px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
             >
-              See the agents
+              <Say t={"See the agents"} p={"See how it helps"} />
             </a>
           </div>
-          <p className="h-fade mt-5 text-sm text-white/60">One flat price for the whole team, not per seat. Free plan, no card needed.</p>
+          <p className="h-fade mt-5 text-sm text-white/60"><Say t={"One flat price for the whole team, not per seat. Free plan, no card needed."} p={"One monthly price for the whole team, not for each person. Free to start, no bank card needed."} /></p>
         </div>
 
         <div className="h-stage relative mt-10 w-full max-w-[1120px] lg:mt-12" style={{ perspective: 1800 }}>
@@ -212,7 +218,7 @@ const Hero = () => {
                     active === i ? "bg-[#ff5018] text-white" : "text-white/65 hover:text-white"
                   }`}
                 >
-                  {v.key}
+                  {v.label}
                 </button>
               ))}
             </div>

@@ -1,3 +1,4 @@
+import { Say } from "./audience";
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Download, Sparkles, UserPlus } from "lucide-react";
@@ -6,9 +7,9 @@ import { wrap } from "./tokens";
 
 // Three steps from sign-up to agents doing work. Each step is something the product does today.
 const steps = [
-  { icon: UserPlus, n: "01", t: "Create a workspace", b: "Sign up with email, Google or GitHub. Free for up to 10 people, no card needed." },
-  { icon: Download, n: "02", t: "Bring the team and your history", b: "Invite people with a link. Owners can import channels from a Slack export and pages from a Notion export." },
-  { icon: Sparkles, n: "03", t: "Switch on the agents", b: "Pick which agents run and where. Your next meeting assigns its own tasks, and tomorrow's standup writes itself." },
+  { icon: UserPlus, n: "01", t: <Say t={"Create a workspace"} p={"Set up your team’s space"} />, b: <Say t={"Sign up with email, Google or GitHub. Free for up to 10 people, no card needed."} p={"Sign up with your email or Google account. It’s free for up to 10 people and you don’t need a bank card."} /> },
+  { icon: Download, n: "02", t: <Say t={"Bring the team and your history"} p={"Invite everyone"} />, b: <Say t={"Invite people with a link. Owners can import channels from a Slack export and pages from a Notion export."} p={"Send your team a link to join. If you used Slack or Notion before, you can bring your old conversations and pages."} /> },
+  { icon: Sparkles, n: "03", t: <Say t={"Switch on the agents"} p={"Turn on the helpers"} />, b: <Say t={"Pick which agents run and where. Your next meeting assigns its own tasks, and tomorrow's standup writes itself."} p={"Choose which helpers you want. After your next meeting the to-dos are written for you, and tomorrow’s morning update too."} /> },
 ];
 
 export default function HowItWorks() {
@@ -41,7 +42,7 @@ export default function HowItWorks() {
         </ol>
         <Reveal>
           <Link href="/auth?mode=signup" className="mt-10 inline-flex items-center gap-2 rounded-lg bg-[#ff5018] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#e6430f]">
-            Create your workspace <ArrowRight className="h-4 w-4" />
+            <Say t={"Create your workspace"} p={"Create your team space"} /> <ArrowRight className="h-4 w-4" />
           </Link>
         </Reveal>
       </div>

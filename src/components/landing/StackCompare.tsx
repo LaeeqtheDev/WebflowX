@@ -1,5 +1,6 @@
 "use client";
 
+import { Say } from "./audience";
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Download } from "lucide-react";
@@ -11,10 +12,10 @@ import { wrap } from "./tokens";
 // re-check before editing, and keep the date below in step. Visitors can edit every price.
 const CHECKED = "2 Nov 2026"
 const TOOLS = [
-  { key: "slack", name: "Slack", plan: "Pro", for: "Chat", price: 8.75 },
-  { key: "notion", name: "Notion", plan: "Plus", for: "Docs, wikis and tasks", price: 10 },
-  { key: "zoom", name: "Zoom", plan: "Workplace Pro", for: "Video meetings", price: 16.99 },
-  { key: "google", name: "Google Workspace", plan: "Business Starter", for: "Google Docs and Sheets", price: 7 },
+  { key: "slack", name: "Slack", plan: "Pro", for: <Say t={"Chat"} p={"Messaging"} />, price: 8.75 },
+  { key: "notion", name: "Notion", plan: "Plus", for: <Say t={"Docs, wikis and tasks"} p={"Notes and to-do lists"} />, price: 10 },
+  { key: "zoom", name: "Zoom", plan: "Workplace Pro", for: <Say t={"Video meetings"} p={"Video calls"} />, price: 16.99 },
+  { key: "google", name: "Google Workspace", plan: "Business Starter", for: <Say t={"Google Docs and Sheets"} p={"Writing and spreadsheets"} />, price: 7 },
 ]
 
 const PLANS = [
@@ -26,12 +27,12 @@ const PLANS = [
 
 // what one WebflowX workspace includes (all of it ships today)
 const INCLUDED = [
-  "Channels, threads and direct messages",
-  "Docs with live cursors, plus spreadsheets and databases",
-  "Task boards with owners and due dates",
-  "Video meetings with live transcripts and AI summaries",
-  "AI agents: meeting follow-up, chat triage, daily standup, @agent",
-  "Roles, locked channels and an audit log",
+  <Say key="s50" t={"Channels, threads and direct messages"} p={"Group chats, replies and private messages"} />,
+  <Say key="s49" t={"Docs with live cursors, plus spreadsheets and databases"} p={"Documents, spreadsheets and lists you edit together"} />,
+  <Say key="s48" t={"Task boards with owners and due dates"} p={"To-do boards showing who does what, by when"} />,
+  <Say key="s47" t={"Video meetings with live transcripts and AI summaries"} p={"Video calls that write down what was said and sum it up"} />,
+  <Say key="s46" t={"AI agents: meeting follow-up, chat triage, daily standup, @agent"} p={"AI helpers for meeting follow-up, requests, morning updates and questions"} />,
+  <Say key="s45" t={"Roles, locked channels and an audit log"} p={"Control over who sees what, and a history of changes"} />,
 ]
 
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
@@ -52,11 +53,10 @@ export default function StackCompare() {
     <section id="compare" className="w-full bg-white py-16 md:py-32">
       <div className={wrap}>
         <Reveal variant="blur">
-          <Label>WebflowX vs. the usual stack</Label>
+          <Label><Say t={"WebflowX vs. the usual stack"} p={"WebflowX vs. paying for four apps"} /></Label>
           <Heading className="mt-5 max-w-4xl">Slack, Notion, Zoom and Google Docs. Or one workspace.</Heading>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-[#1b1017]/70">
-            Most teams pay four bills per person, then lose decisions between four apps. WebflowX puts chat, docs, tasks and
-            meetings in one place, adds AI agents that do the follow-up, and charges one flat price for the whole workspace.
+            <Say t={"Most teams pay four bills per person, then lose decisions between four apps. WebflowX puts chat, docs, tasks and meetings in one place, adds AI agents that do the follow-up, and charges one flat price for the whole workspace."} p="Many teams pay four separate bills for every person, then forget what was decided because it’s spread across four apps. WebflowX keeps messages, files, to-dos and meetings together, adds AI helpers that chase things up, and charges one price for the whole team." />
           </p>
         </Reveal>
 
@@ -134,13 +134,13 @@ export default function StackCompare() {
                 <div className="mt-6 rounded-2xl bg-[#ff5018] p-5" aria-live="polite">
                   <p className="text-sm text-white/85">You&apos;d keep</p>
                   <p className="flex items-baseline gap-2"><span className="text-4xl font-semibold tracking-tight tabular-nums">{whole(saved * 12)}</span><span className="text-base font-medium text-white/90">a year</span></p>
-                  <p className="mt-1 text-sm text-white/85">{whole(saved)} less every month, with AI agents included.</p>
+                  <p className="mt-1 text-sm text-white/85">{whole(saved)} less every month, with <Say t="AI agents" p="AI helpers" /> included.</p>
                 </div>
               )}
 
               <ul className="mt-6 space-y-2.5">
-                {INCLUDED.map((x) => (
-                  <li key={x} className="flex items-start gap-2.5 text-[15px] leading-snug text-white/85">
+                {INCLUDED.map((x, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-[15px] leading-snug text-white/85">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5018]" aria-hidden="true" />{x}
                   </li>
                 ))}
@@ -148,7 +148,7 @@ export default function StackCompare() {
 
               <p className="mt-6 flex items-start gap-2.5 rounded-xl bg-white/5 px-4 py-3 text-sm leading-relaxed text-white/75">
                 <Download className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5018]" aria-hidden="true" />
-                Moving over? Bring your channels from a Slack export and your pages from a Notion export.
+                <Say t={"Moving over? Bring your channels from a Slack export and your pages from a Notion export."} p={"Switching? You can bring your old Slack conversations and Notion pages with you."} />
               </p>
 
               <div className="mt-auto pt-7">
