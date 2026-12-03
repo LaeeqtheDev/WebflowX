@@ -1,5 +1,6 @@
 "use client";
 
+import { Say } from "./landing/audience";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +9,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { COMPARISONS, FEATURES, USE_CASES } from "@/lib/marketing-content";
 
 const menuItems = [
-  { label: "Agents", href: "#agents" },
+  { label: "Agents", plain: "AI helpers", href: "#agents" },
   { label: "Compare", href: "#compare" },
   { label: "Journey", href: "#timeline" },
   { label: "Pricing", href: "#pricing" },
@@ -142,7 +143,7 @@ const Navbar: React.FC = () => {
               onClick={(e) => go(e, m.href)}
               className={`text-sm transition-colors ${soft}`}
             >
-              {m.label}
+              {m.plain && pathname === "/" ? <Say t={m.label} p={m.plain} /> : m.label}
             </a>
           ))}
         </div>
@@ -203,7 +204,7 @@ const Navbar: React.FC = () => {
               onClick={(e) => go(e, m.href)}
               className="block border-b border-[#381d2a]/10 py-3.5 text-[#1b1017]"
             >
-              {m.label}
+              {m.plain && pathname === "/" ? <Say t={m.label} p={m.plain} /> : m.label}
             </a>
           ))}
           <Link

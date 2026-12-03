@@ -1,5 +1,6 @@
 "use client";
 
+import { Say } from "./landing/audience";
 import React, { useEffect, useRef } from "react";
 import { MOTION_OK, whenGsap } from "./landing/gsap";
 import { Heading, Label, Reveal } from "./landing/ui";
@@ -33,7 +34,7 @@ function Sketch() {
 }
 
 function Architecture() {
-  const node = (x: number, y: number, label: string) => (
+  const node = (x: number, y: number, label: React.ReactNode) => (
     <g>
       <rect className="draw" x={x} y={y} width="120" height="56" rx="10" />
       <text className="fade" x={x + 60} y={y + 33} textAnchor="middle" fill={INK} stroke="none" fontSize="18" fontWeight="600" fontFamily="var(--font-geist-sans), sans-serif">
@@ -43,17 +44,17 @@ function Architecture() {
   );
   return (
     <svg viewBox="0 0 520 340" className="w-full" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {node(24, 142, "Client")}
-      {node(200, 40, "Socket.IO")}
-      {node(200, 244, "Server")}
-      {node(376, 142, "Database")}
+      {node(24, 142, <Say t={"Client"} p={"You"} />)}
+      {node(200, 40, <Say t={"Socket.IO"} p={"Live link"} />)}
+      {node(200, 244, <Say t={"Server"} p={"Our system"} />)}
+      {node(376, 142, <Say t={"Database"} p={"Storage"} />)}
       <path className="draw" d="M144 160L200 78" />
       <path className="draw" d="M260 96V244" />
       <path className="draw" d="M320 272L376 190" />
       <path className="draw" d="M144 190L200 262" />
       <path className="draw" stroke="#ff5018" strokeDasharray="5 6" d="M60 142C60 90 120 30 200 30" />
       <text className="fade" x="24" y="228" fill="#ff5018" stroke="none" fontSize="15" fontFamily="ui-monospace, monospace">
-        WebRTC (failed)
+        <Say t={"WebRTC (failed)"} p={"Calls (not yet)"} />
       </text>
       <path className="draw" stroke="#ff5018" d="M118 112l14 14M132 112l-14 14" />
     </svg>
@@ -73,7 +74,7 @@ function Stable() {
 }
 
 function Scale() {
-  const box = (x: number, y: number, w: number, label: string) => (
+  const box = (x: number, y: number, w: number, label: React.ReactNode) => (
     <g>
       <rect className="draw" x={x} y={y} width={w} height="50" rx="10" />
       <text className="fade" x={x + w / 2} y={y + 31} textAnchor="middle" fill={INK} stroke="none" fontSize="17" fontWeight="600" fontFamily="var(--font-geist-sans), sans-serif">
@@ -84,10 +85,10 @@ function Scale() {
   return (
     <svg viewBox="0 0 520 340" className="w-full" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       {box(20, 145, 110, "Teams")}
-      {box(200, 40, 120, "Server A")}
-      {box(200, 145, 120, "Server B")}
-      {box(200, 254, 120, "Server C")}
-      {box(390, 145, 110, "Database")}
+      {box(200, 40, 120, <Say t={"Server A"} p={"Computer 1"} />)}
+      {box(200, 145, 120, <Say t={"Server B"} p={"Computer 2"} />)}
+      {box(200, 254, 120, <Say t={"Server C"} p={"Computer 3"} />)}
+      {box(390, 145, 110, <Say t={"Database"} p={"Storage"} />)}
       <path className="draw" d="M130 170L200 65M130 170H200M130 170L200 279" />
       <path className="draw" d="M320 65L390 170M320 170H390M320 279L390 170" />
       <path className="draw" stroke="#ff5018" d="M445 232l22 8v16c0 13-9 22-22 28-13-6-22-15-22-28v-16z" />
@@ -122,47 +123,47 @@ function Together() {
 const steps = [
   {
     when: "Mid 2024",
-    title: "Idea, doubt, and first prototype",
-    body: "WebflowX began as an attempt to unify chat, tasks, and collaboration into one focused workspace. The first versions were rough, slow, and frequently rewritten, but they validated the core idea.",
-    points: ["Basic routing and authentication", "Unstable UI experiments", "Multiple folder structure rewrites"],
-    focus: "Prove the core idea",
-    outcome: "A prototype that validated one workspace for chat and tasks.",
+    title: <Say t={"Idea, doubt, and first prototype"} p={"An idea and a first rough version"} />,
+    body: <Say t={"WebflowX began as an attempt to unify chat, tasks, and collaboration into one focused workspace. The first versions were rough, slow, and frequently rewritten, but they validated the core idea."} p={"WebflowX started with a simple wish: chat, to-dos and teamwork in one place. Early versions were slow and rebuilt often, but they showed the idea worked."} />,
+    points: [<Say key="s40" t={"Basic routing and authentication"} p={"Basic pages and sign-in"} />, <Say key="s39" t={"Unstable UI experiments"} p={"Trying out different designs"} />, <Say key="s38" t={"Multiple folder structure rewrites"} p={"Several fresh starts behind the scenes"} />],
+    focus: <Say t={"Prove the core idea"} p={"Test the idea"} />,
+    outcome: <Say t={"A prototype that validated one workspace for chat and tasks."} p={"A first version showing chat and to-dos belong together."} />,
     visual: <Sketch />,
   },
   {
     when: "Late 2024",
-    title: "Core architecture and painful refactors",
-    body: "As complexity increased, the focus shifted to architecture. Several early decisions were rolled back to improve scalability, real-time sync, and maintainability.",
-    points: ["Socket.IO integration for live updates", "Early WebRTC experiments (many failed)", "Reworked data models and permissions"],
-    focus: "Scalability and real-time sync",
-    outcome: "Early decisions rolled back; data models and permissions reworked.",
+    title: <Say t={"Core architecture and painful refactors"} p={"Rebuilding the foundations"} />,
+    body: <Say t={"As complexity increased, the focus shifted to architecture. Several early decisions were rolled back to improve scalability, real-time sync, and maintainability."} p={"As the app grew, we rebuilt what was underneath, undoing some early choices so it could handle more people and update instantly."} />,
+    points: [<Say key="s37" t={"Socket.IO integration for live updates"} p={"Messages that appear instantly"} />, <Say key="s36" t={"Early WebRTC experiments (many failed)"} p={"First attempts at video calls (many failed)"} />, <Say key="s35" t={"Reworked data models and permissions"} p={"Better ways to store information and control access"} />],
+    focus: <Say t={"Scalability and real-time sync"} p={"Handling more people, instantly"} />,
+    outcome: <Say t={"Early decisions rolled back; data models and permissions reworked."} p={"Early choices undone and the foundations improved."} />,
     visual: <Architecture />,
   },
   {
     when: "Early 2025",
-    title: "Stabilization and feature lock",
-    body: "Feature development slowed intentionally. The focus moved to stability, performance, and a consistent experience across the platform.",
-    points: ["Task system finalized", "Chat and video call flow stabilized", "AI summaries integrated cautiously"],
-    focus: "Stability and performance",
-    outcome: "Task system finalized; chat and video calls stabilized.",
+    title: <Say t={"Stabilization and feature lock"} p={"Making it reliable"} />,
+    body: <Say t={"Feature development slowed intentionally. The focus moved to stability, performance, and a consistent experience across the platform."} p={"We deliberately stopped adding new things for a while to make the app steady, fast and consistent."} />,
+    points: [<Say key="s34" t={"Task system finalized"} p={"To-do lists finished"} />, <Say key="s33" t={"Chat and video call flow stabilized"} p={"Chat and video calls made dependable"} />, <Say key="s32" t={"AI summaries integrated cautiously"} p={"First AI meeting summaries, added carefully"} />],
+    focus: <Say t={"Stability and performance"} p={"Reliability and speed"} />,
+    outcome: <Say t={"Task system finalized; chat and video calls stabilized."} p={"To-dos finished; chat and calls dependable."} />,
     visual: <Stable />,
   },
   {
     when: "Mid 2025 to Jun 2026",
-    title: "Scale and security",
-    body: "With the product stable, the focus moved to growth. The backend moved to Convex for real-time data at scale, security was strengthened across the platform, and more than 100 teams were onboarded.",
-    points: ["Real-time backend on Convex", "Security strengthened across the platform", "100+ teams onboarded"],
-    focus: "Scalability and security",
-    outcome: "A real-time backend, stronger security and 100+ teams onboarded.",
+    title: <Say t={"Scale and security"} p={"Growing safely"} />,
+    body: <Say t={"With the product stable, the focus moved to growth. The backend moved to Convex for real-time data at scale, security was strengthened across the platform, and more than 100 teams were onboarded."} p={"Once it was reliable, we focused on growing. We moved to stronger technology behind the scenes, improved safety and welcomed more than 100 teams."} />,
+    points: [<Say key="s31" t={"Real-time backend on Convex"} p={"Stronger technology behind the scenes"} />, <Say key="s30" t={"Security strengthened across the platform"} p={"Better protection everywhere"} />, <Say key="s29" t={"100+ teams onboarded"} p={"100+ teams joined"} />],
+    focus: <Say t={"Scalability and security"} p={"Growth and safety"} />,
+    outcome: <Say t={"A real-time backend, stronger security and 100+ teams onboarded."} p={"A stronger system, better safety and 100+ teams."} />,
     visual: <Scale />,
   },
   {
     when: "Today",
-    title: "AI agents, and joining North Foundry",
-    body: "WebflowX now has AI agents that turn meetings and chat requests into tasks, a flat price for the whole team, and North Foundry behind it to keep shipping.",
-    points: ["Agents for meeting follow-up, chat triage, the daily standup and @agent", "Chat, tasks, docs with comments and history, meetings with transcripts", "Free, Startup, Growth and Enterprise plans, priced per team", "Calendar, guests, two-step verification, push alerts, API and webhooks"],
-    focus: "Growing the product",
-    outcome: "One team behind the workspace and the studio around it.",
+    title: <Say t={"AI agents, and joining North Foundry"} p={"AI helpers, and joining North Foundry"} />,
+    body: <Say t={"WebflowX now has AI agents that turn meetings and chat requests into tasks, a flat price for the whole team, and North Foundry behind it to keep shipping."} p={"WebflowX now has AI helpers that turn meetings and requests into to-dos, one price for the whole team, and North Foundry behind it to keep improving."} />,
+    points: [<Say key="s28" t={"Agents for meeting follow-up, chat triage, the daily standup and @agent"} p={"Helpers for meetings, requests, morning updates and questions"} />, <Say key="s27" t={"Chat, tasks, docs with comments and history, meetings with transcripts"} p={"Chat, to-dos, documents with comments, meetings written down"} />, <Say key="s26" t={"Free, Startup, Growth and Enterprise plans, priced per team"} p={"Four plans, one price per team"} />, <Say key="s25" t={"Calendar, guests, two-step verification, push alerts, API and webhooks"} p={"Calendar, client access, safer sign-in and more"} />],
+    focus: <Say t={"Growing the product"} p={"Improving WebflowX"} />,
+    outcome: <Say t={"One team behind the workspace and the studio around it."} p={"One team looking after it all."} />,
     visual: <Together />,
   },
 ];
@@ -267,8 +268,8 @@ export function WebflowXTimeline() {
                   <h3 className="lp-h text-2xl text-[#1b1017] sm:text-3xl">{s.title}</h3>
                   <p className="mt-4 text-[15px] leading-relaxed text-[#1b1017]/70">{s.body}</p>
                   <ul className="mt-6 space-y-3">
-                    {s.points.map((p) => (
-                      <li key={p} className="flex items-start gap-3 text-[15px] text-[#1b1017]">
+                    {s.points.map((p, n) => (
+                      <li key={n} className="flex items-start gap-3 text-[15px] text-[#1b1017]">
                         <span className="mt-2.5 h-px w-4 shrink-0 bg-[#ff5018]" />
                         {p}
                       </li>

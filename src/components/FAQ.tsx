@@ -1,5 +1,6 @@
 "use client";
 
+import { Say, useAudience } from "./landing/audience";
 import React, { useState } from "react";
 import { Plus } from "lucide-react";
 import { Heading, Label, Reveal } from "./landing/ui";
@@ -102,6 +103,26 @@ const faqData = [
   },
 ];
 
+// the same answers in everyday words, for the plain-English view
+const plainFaq: Record<string, { question: string; answer: string }> = {
+  "agents": { question: "What do the AI helpers actually do?", answer: "Four things, and your team’s manager chooses which are switched on. One writes the to-do list after a meeting. One turns requests in the chats you pick into to-dos. One sends a morning update on what’s finished, due and late. And anyone can type @agent in a chat to ask a question, sum up a long conversation or create to-dos." },
+  "agents-access": { question: "Can the AI helpers see everything?", answer: "No. When you ask a question, it only looks at what you’re allowed to open, and never at private messages. Helpers can’t do more than the person who asked or switched them on, they can wait for your OK before acting, and their messages are clearly marked." },
+  "switch": { question: "We already use Slack and Notion. Is it hard to switch?", answer: "Your team’s owner or manager can bring in old Slack conversations and Notion pages (in Settings, under Import). Try it free with a few people first, invite everyone when you’re ready, and download your information whenever you like." },
+  "getting-started": { question: "How do I get started?", answer: "Sign up free, create a space for your team and send everyone a link to join. Then switch on the helpers in Settings, and after your next meeting the to-dos are written for you." },
+  "pricing": { question: "Is it really one price for the whole team?", answer: "Yes. You pay one monthly price however your team is set up, not a price per person: Free for up to 10 people, Startup $29 for up to 25, Growth $79 for up to 100 and Enterprise $249 for any number of people. Every limit is listed under Pricing." },
+  "file-sharing": { question: "Can I share files with my team?", answer: "Yes. Add files and pictures to messages, and work on documents and spreadsheets together. Each plan comes with a set amount of space for files." },
+  "video-calls": { question: "Can we do video calls?", answer: "Yes. Hold video meetings inside WebflowX, watch the words appear as people speak, and get a short summary of what was decided and who does what. The number of meetings and summaries depends on your plan." },
+  "integrations": { question: "Does it work with our other tools?", answer: "Yes. From the Startup plan, other tools can send things into WebflowX, such as new messages and to-dos. Growth can also send updates out and connect to GitHub. Zapier and Make work too. Whoever looks after your tech can set this up." },
+  "guests": { question: "Can I invite clients without showing them everything?", answer: "Yes. Guests only see the group chats you add them to. They can’t open your to-dos, notes, documents, meetings or private messages. Startup includes 5 guests, Growth 25, and Enterprise has no limit." },
+  "two-step": { question: "Can we make signing in safer?", answer: "Yes. Anyone can ask for a code from an app on their phone when signing in, and keep backup codes. On Growth and Enterprise, your team’s manager can make this compulsory." },
+  "security": { question: "Is our information safe, and where is it kept?", answer: "Access rules are checked by our system itself, sign-in can be given extra protection and there’s a history of important changes. Your information is stored in the eastern United States, and you can’t pick another location yet. We don’t hold formal security certificates such as SOC 2 or ISO 27001. Our Security and Trust pages explain more." },
+  "permissions": { question: "Can I decide who sees what?", answer: "Yes. There are four ready-made access levels and you can create your own. You can keep chats private, let only certain people post, make invite links expire or switch them off, see a history of important changes and hand ownership to someone else." },
+  "email": { question: "Will I get emails to confirm my account or reset my password?", answer: "Yes. New accounts are confirmed with an 8-digit code that works for 15 minutes, and a forgotten password is reset with a code sent by email. You can also sign in with Google or GitHub." },
+  "export": { question: "What happens to our information if we leave?", answer: "It’s yours. Your team’s owner or manager can download it, and anyone can download their own, at any time (private messages, chats you can’t open and other people’s private notes aren’t included in a team download). If you cancel, you keep your paid plan until the period ends, then move to Free with your content kept." },
+  "limits": { question: "What happens when we reach a limit?", answer: "WebflowX tells you which limit you reached and shows the next plan up." },
+  "merger": { question: "What does joining North Foundry mean for me?", answer: "WebflowX and North Foundry are becoming one team. If you have a question about your account, write to hello@northfoundry.co." },
+};
+
 // the questions people ask before signing up come first; the rest are one click away
 const FIRST = 8
 
@@ -111,7 +132,8 @@ const ranked = [...faqData].sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (OR
 export const FAQSection = () => {
   const [open, setOpen] = useState<string | null>("agents");
   const [all, setAll] = useState(false);
-  const shown = all ? ranked : ranked.slice(0, FIRST);
+  const plain = useAudience() === "plain";
+  const shown = (all ? ranked : ranked.slice(0, FIRST)).map((f) => (plain && plainFaq[f.id] ? { ...f, ...plainFaq[f.id] } : f));
 
   return (
     <section id="faq" className="w-full bg-[#f7f2ee] py-16 md:py-32">
@@ -120,7 +142,7 @@ export const FAQSection = () => {
         <Reveal variant="blur">
           <Label>FAQ</Label>
           <Heading className="mt-5">Questions, answered.</Heading>
-          <p className="mt-5 max-w-sm text-[17px] leading-relaxed text-[#1b1017]/70">The things teams ask before they move their chat, docs and meetings over.</p>
+          <p className="mt-5 max-w-sm text-[17px] leading-relaxed text-[#1b1017]/70"><Say t={"The things teams ask before they move their chat, docs and meetings over."} p={"What teams usually ask before switching."} /></p>
         </Reveal>
         <Reveal delay={120}>
           <div className="relative mt-8 overflow-hidden rounded-3xl bg-[#381d2a] p-6 text-white">

@@ -1,12 +1,13 @@
+import { Say } from "./audience";
 import React from "react";
 import { wrap } from "./tokens";
 import { CountUp } from "./ui";
 
 // Real numbers only. Each line was given by the WebflowX team (Oct–Nov 2026); update or remove here when they change.
 const PROOF = [
-  { n: "100+", l: "teams onboarded" },
-  { n: "68", l: "teams active every week" },
-  { n: "Apr 2025", l: "live and shipping since" },
+  { n: "100+", l: <Say t={"teams onboarded"} p={"teams have joined"} /> },
+  { n: "68", l: <Say t={"teams active every week"} p={"teams use it every week"} /> },
+  { n: "Apr 2025", l: <Say t={"live and shipping since"} p={"running and improving since"} /> },
 ];
 
 // Teams using WebflowX, as named by the WebflowX team (Nov 2026). We draw a simple monogram for each instead of
@@ -37,7 +38,7 @@ export default function Proof() {
     <section aria-label="WebflowX in numbers" className="relative w-full overflow-hidden border-y border-white/10 bg-[#1b0d15] py-10 text-white">
       <ul className={`${wrap} grid grid-cols-3 gap-x-6 gap-y-7`}>
         {PROOF.map((p) => (
-          <li key={p.l} className="md:border-l md:border-white/10 md:pl-6 md:first:border-l-0 md:first:pl-0">
+          <li key={p.n} className="md:border-l md:border-white/10 md:pl-6 md:first:border-l-0 md:first:pl-0">
             <p className="lp-h bg-gradient-to-br from-white to-[#ffb699] bg-clip-text text-[1.7rem] text-transparent sm:text-[2.6rem]">
               <CountUp value={p.n} />
             </p>

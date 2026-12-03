@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic'
 import Hero from '@/components/Hero'
+import { FloatingAudienceSwitch } from '@/components/landing/audience'
 import Navbar from '@/components/Navbar'
 import FeaturesSection from '@/components/Features'
 import Footer from '@/components/Footer'
@@ -72,6 +73,7 @@ const page = () => {
       <FinalCta />
       <NewsletterSignup />
       <Footer />
+      <FloatingAudienceSwitch />
     </main>
   )
 }

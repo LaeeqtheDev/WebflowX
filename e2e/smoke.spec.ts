@@ -27,6 +27,21 @@ test("landing page renders its headline and a working Product menu", async ({ pa
   expect(problems).toEqual([])
 })
 
+test("visitors can switch the landing page to plain English, and the choice sticks", async ({ page }) => {
+  const problems = watch(page)
+  await page.goto("/")
+  const h1 = page.getByRole("heading", { level: 1 })
+  await page.getByRole("button", { name: "Plain English" }).first().click()
+  await expect(h1).toContainText("AI writes the to-dos")
+  await expect(page).toHaveURL(/view=plain/)
+  await expect(page.getByRole("button", { name: "1. The meeting ends" })).toBeVisible()
+  await page.goto("/")
+  await expect(h1).toContainText("AI writes the to-dos")
+  await page.getByRole("button", { name: "Technical" }).first().click()
+  await expect(h1).toContainText("Agents do the follow-up")
+  expect(problems).toEqual([])
+})
+
 test("landing page HTML contains the content before any script runs", async ({ request }) => {
   const html = await (await request.get("/")).text()
   expect(html).toContain("Your team talks")
