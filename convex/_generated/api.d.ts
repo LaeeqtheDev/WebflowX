@@ -67,6 +67,7 @@ import type * as sent from "../sent.js";
 import type * as sprints from "../sprints.js";
 import type * as stripe from "../stripe.js";
 import type * as taskComments from "../taskComments.js";
+import type * as taskHelp from "../taskHelp.js";
 import type * as tasks from "../tasks.js";
 import type * as threads from "../threads.js";
 import type * as twoFactor from "../twoFactor.js";
@@ -144,6 +145,7 @@ declare const fullApi: ApiFromModules<{
   sprints: typeof sprints;
   stripe: typeof stripe;
   taskComments: typeof taskComments;
+  taskHelp: typeof taskHelp;
   tasks: typeof tasks;
   threads: typeof threads;
   twoFactor: typeof twoFactor;

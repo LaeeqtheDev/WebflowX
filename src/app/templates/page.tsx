@@ -4,7 +4,7 @@ import { TEMPLATES } from "@/lib/templates"
 
 export const metadata: Metadata = {
   title: "Workspace templates",
-  description: "Start a WebflowX workspace from a template for agencies, software teams, support, startups or remote teams. Channels, starter tasks and a note are set up for you.",
+  description: "Start a WebflowX workspace from a template for agencies, software teams, support, startups, remote teams or friend groups. Channels, starter tasks and a note are set up for you.",
   alternates: { canonical: "/templates" },
   openGraph: { title: "Workspace templates | WebflowX", description: "Channels, starter tasks and a note for your kind of team, set up when you create the workspace.", url: "/templates" },
 }

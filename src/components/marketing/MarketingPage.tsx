@@ -43,10 +43,10 @@ export function MarketingPage({ page, base, baseLabel, related }: Props) {
             <Image src="/logo.png" alt="" width={28} height={28} className="h-7 w-7 rounded-lg" />
             WebflowX
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-5 text-sm text-[#1b1017]/70">
+          <nav aria-label="Main" className="flex items-center gap-3 text-sm text-[#1b1017]/70 sm:gap-5">
             <Link href="/features" className="hover:text-[#a82d0a]">Features</Link>
-            <Link href="/security" className="hover:text-[#a82d0a]">Security</Link>
-            <Link href="/auth?mode=signup" className="rounded-full bg-[#381d2a] px-4 py-1.5 font-medium text-white hover:bg-[#4b2738]">Get started</Link>
+            <Link href="/security" className="hidden hover:text-[#a82d0a] sm:inline">Security</Link>
+            <Link href="/auth?mode=signup" className="whitespace-nowrap rounded-full bg-[#381d2a] px-4 py-1.5 font-medium text-white hover:bg-[#4b2738]">Get started</Link>
           </nav>
         </div>
       </header>
