@@ -86,6 +86,20 @@ export const TEMPLATES: Template[] = [
     note: { title: "Async standup", body: "Yesterday:\nToday:\nBlocked on:\n" },
     useCase: "remote-teams",
   },
+  {
+    key: "friends",
+    name: "Friends and projects",
+    audience: "Friend groups, student projects and small communities",
+    description: "Channels for plans and the project, three starter to-dos and a note on who does what.",
+    channels: ["plans", "project", "ideas", "random"],
+    tasks: [
+      { title: "Decide what we are making and by when", status: "todo", priority: "high" },
+      { title: "Give everyone one job", status: "todo", priority: "high" },
+      { title: "Pick a weekly time to catch up", status: "backlog", priority: "medium" },
+    ],
+    note: { title: "Our project", body: "What we're making:\nWho's in:\nWho does what:\nDeadline:\nIdeas for later:\n" },
+    useCase: "friends-and-communities",
+  },
 ]
 
 export const getTemplate = (key: string | null | undefined) => TEMPLATES.find((t) => t.key === key)

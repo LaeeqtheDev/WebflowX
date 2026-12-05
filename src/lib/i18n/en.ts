@@ -37,6 +37,7 @@ export const en = {
   "tpl.support": "Customer support",
   "tpl.startup": "Startup",
   "tpl.remote": "Remote team",
+  "tpl.friends": "Friends and projects",
   "wiz.s2.h": "Name your workspace",
   "wiz.s2.t": "You'll be the owner. People you invite join as members.",
   "wiz.s2.label": "Workspace name",
