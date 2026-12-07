@@ -206,17 +206,19 @@ export const USE_CASES: Page[] = [
   {
     slug: "friends-and-communities",
     name: "Friend groups and student projects",
-    title: "A project space for friend groups from Discord",
-    description: "Turn group chat plans into to-dos with an owner and a date. A free space for friends, student projects and small communities, for ages 13 and up.",
-    h1: "Your group chat has ideas. Get them done.",
-    lead: "Building a game, a channel or a class project with friends from Discord? Keep chatting there if you like, and use WebflowX to track who is doing what.",
+    title: "Leave Discord for a space that gets your project done",
+    description: "Move your friend group or student team from Discord to WebflowX: chat, to-dos with owners, shared pages and meetings in one place. Ages 13 and up.",
+    h1: "Leave the endless scroll. Move your crew here.",
+    lead: "Making a game, a channel or a class project? Bring your friends from Discord to one place where you chat, give out jobs and actually finish things.",
     sections: [
-      { title: "To-dos with a name on them", body: "Give each job to one person with a date, so plans don't disappear up the chat." },
+      { title: "Move in one evening", body: "You don't need anyone technical.", points: ["Create your space and pick the Friends and projects template.", "Copy the invite link and post it in your Discord.", "Turn your open plans into to-dos, each with one name and a date.", "Agree a day when new plans only go in WebflowX."] },
+      { title: "Chat that turns into work", body: "Channels, threads and direct messages sit next to your to-dos and shared pages. Turn a message into a task so it doesn't get buried." },
       { title: "Help when you're stuck", body: "Press Help me do this on a to-do for simple steps and a first draft. AI can be wrong, so check it." },
-      { title: "What free includes", body: "Up to 10 people and 5 channels, with 5 AI helper jobs and 5 meetings a month. Messages older than 90 days are hidden on Free. No bank card needed." },
+      { title: "What free includes", body: "Up to 10 people and 5 channels, with 5 AI helper jobs and 5 meetings a month for the whole group. Messages older than 90 days are hidden on Free. No bank card needed." },
     ],
     faqs: [
-      { q: "Does it replace Discord?", a: "It doesn't have to. WebflowX is for getting a project done. It has no always-on voice channels and does not connect to Discord or import from it." },
+      { q: "Can I bring my Discord messages with me?", a: "No. There is no Discord import. Start fresh and copy over the plans you still care about." },
+      { q: "Are there voice channels?", a: "There are no always-on voice channels. You start a video meeting when you want to talk." },
       { q: "How old do I need to be?", a: "WebflowX is not for children under 13." },
     ],
     related: ["startups", "remote-teams"],
@@ -294,6 +296,33 @@ export const COMPARISONS: Compare[] = [
     faqs: [{ q: "Does WebflowX have Gantt charts?", a: "No. Tasks have assignees, due dates and comments; advanced project views are not available." }],
     related: ["slack-alternative", "notion-alternative"],
   },
+  {
+    slug: "discord-alternative",
+    name: "WebflowX vs Discord",
+    vendor: "Discord",
+    title: "Discord alternative for friend groups with projects to finish",
+    description: "An honest WebflowX and Discord comparison for friend groups and student teams that want to-dos, shared pages and meetings next to their chat.",
+    h1: "WebflowX vs Discord",
+    lead: "Discord is great for hanging out. If your group is trying to build something, WebflowX keeps the chat, the jobs and the notes in one place.",
+    rows: [
+      ["Made for", "Communities and hanging out", "Small teams getting work done"],
+      ["To-dos with owners and dates", "Typically through bots or other apps", "Built in"],
+      ["Shared pages and databases", "Typically through other apps", "Built in"],
+      ["Voice and video", "Voice channels you can drop into", "Video meetings you start, 5 a month on Free"],
+      ["Free size", "Built for large servers", "Up to 10 people and 5 channels"],
+      ["Free message history", "No 90-day cut-off", "Messages older than 90 days are hidden"],
+    ],
+    sections: [
+      { title: "When to switch", body: "Switch if plans keep getting lost in chat, nobody knows who is doing what, or your group is working towards a deadline. Stay on Discord if you mainly want open voice rooms or a large public community." },
+      { title: "How to move", body: "Create your space, share the invite link in your server and move your open plans into to-dos. There is no Discord import." },
+      { title: "A note on accuracy", body: note },
+    ],
+    faqs: [
+      { q: "Can I import my Discord server?", a: "No. WebflowX does not connect to Discord or import from it." },
+      { q: "How old do I need to be?", a: "WebflowX is not for children under 13." },
+    ],
+    related: ["slack-alternative", "notion-alternative"],
+  },
 ]
 
 export const SITE_FAQS: Faq[] = [
@@ -317,6 +346,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     points: [
       "Open a task and press Help me do this for plain steps and a first draft. Only you see the answer, and it counts as one agent run.",
       "A new starter template and page for friend groups, student projects and small communities.",
+      "A WebflowX and Discord comparison for groups thinking of moving.",
     ],
   },
   {
