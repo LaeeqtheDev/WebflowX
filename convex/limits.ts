@@ -8,7 +8,7 @@ export const PLANS = {
         name: "Free",
         price: 0,
         workspaces: 1,
-        members: 10,
+        members: 50,
         guests: 0,
         channels: 5,
         personalNotes: 10,
@@ -28,7 +28,7 @@ export const PLANS = {
         name: "Startup",
         price: 29,
         workspaces: 3,
-        members: 25,
+        members: 75,
         guests: 5,
         channels: 20,
         personalNotes: 50,
@@ -48,7 +48,7 @@ export const PLANS = {
         name: "Growth",
         price: 79,
         workspaces: 10,
-        members: 100,
+        members: 150,
         guests: 25,
         channels: 50,
         personalNotes: -1, // unlimited
@@ -86,14 +86,14 @@ export const PLANS = {
     },
 }
 
-// Free workspaces keep (but only show) the last 90 days of messages. Upgrading brings the rest back.
+// Every plan now keeps and shows full message history. HISTORY_DAYS_FREE is kept for the retention of removed members' messages.
 export const HISTORY_DAYS_FREE = 90
 // Rounded down to the start of the (UTC) day. Paginated message lists put the cutoff in their index range, and
 // Convex only accepts a "load more" cursor for the exact same range: a cutoff that moved every millisecond made
 // every page after the first fail with "InvalidCursor". Now it only changes once a day.
 const DAY_MS = 24 * 60 * 60 * 1000
-export const historyCutoff = (plan?: string): number | null =>
-    getPlan(plan) === "free" ? Math.floor((Date.now() - HISTORY_DAYS_FREE * DAY_MS) / DAY_MS) * DAY_MS : null
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const historyCutoff = (_plan?: string): number | null => null
 
 export const getPlan = (plan?: string): Plan => {
     if (plan === "startup" || plan === "growth" || plan === "enterprise") return plan

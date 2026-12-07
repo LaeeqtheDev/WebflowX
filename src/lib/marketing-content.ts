@@ -20,7 +20,7 @@ export type Page = {
 }
 
 export const PLANS = [
-  { name: "Free", price: "0", blurb: "Up to 10 members and 5 channels, last 90 days of messages." },
+  { name: "Free", price: "0", blurb: "Up to 50 members and 5 channels, full message history." },
   { name: "Startup", price: "29", blurb: "Per workspace per month. API keys, incoming webhooks and 5 guests." },
   { name: "Growth", price: "79", blurb: "Per workspace per month. Outgoing webhooks, GitHub connection, required two-step verification." },
   { name: "Enterprise", price: "249", blurb: "Per workspace per month. No limit on members, workspaces, channels, pages or database rows." },
@@ -37,7 +37,7 @@ export const FEATURES: Page[] = [
     sections: [
       { title: "Conversations", body: "Talk in channels, reply in threads and message people directly. Mentions, thread replies and direct messages can notify you by email or push if you have not already read them.", points: ["Channels, threads and direct messages", "Attach files and images to messages", "Per-member notification settings"] },
       { title: "Control who sees what", body: "Lock a channel to the people you add, or make it read-only for announcements. Direct messages are visible only to the people in them.", points: ["Locked and read-only channels", "Guests only see the channels you add them to", "Invite links that expire or can be switched off"] },
-      { title: "History", body: "The Free plan shows the last 90 days of messages. Paid plans keep full history." },
+      { title: "History", body: "Every plan, including Free, keeps and shows full message history." },
     ],
     faqs: [
       { q: "Can I share files in chat?", a: "Yes. Attach files and images to messages. Uploads are checked for type and size, and each workspace has a storage cap that depends on its plan." },
@@ -151,12 +151,12 @@ export const USE_CASES: Page[] = [
     title: "Team chat, tasks and docs for startups",
     description: "Replace several subscriptions with one workspace for chat, tasks, docs and meetings. Start free, upgrade per workspace.",
     h1: "One workspace for a small, fast team",
-    lead: "Start on the Free plan with up to 10 members and 5 channels. Move to Startup at $29 per month for the workspace when you need more room.",
+    lead: "Start on the Free plan with up to 50 members and 5 channels. Move to Startup at $29 per month for the workspace when you need more room.",
     sections: [
       { title: "Start free", body: "Chat, tasks, pages and meetings are available from the start, with limits that grow as you upgrade." },
       { title: "Grow without per-seat math", body: "Pricing is per workspace: Free $0, Startup $29, Growth $79, Enterprise $249 per month." },
     ],
-    faqs: [{ q: "What does the Free plan include?", a: "Up to 10 members and 5 channels, with the last 90 days of messages visible." }],
+    faqs: [{ q: "What does the Free plan include?", a: "Up to 50 members and 5 channels, with full message history." }],
     related: ["agencies", "remote-teams"],
   },
   {
@@ -198,7 +198,7 @@ export const USE_CASES: Page[] = [
     sections: [
       { title: "See who is doing what", body: "Every to-do has a person and a date, so you can check progress without asking around." },
       { title: "Miss a meeting, still know what happened", body: "Meetings can be written down as people talk, with a short summary of what was decided and what happens next. AI can make mistakes, so check anything important." },
-      { title: "Start free", body: "Free for up to 10 people with no bank card. Send your team a link to join." },
+      { title: "Start free", body: "Free for up to 50 people with no bank card. Send your team a link to join." },
     ],
     faqs: [{ q: "Do I need someone technical to set it up?", a: "No. You create your team space, send a link, and choose which helpers to turn on." }],
     related: ["logistics-and-dispatch", "startups"],
@@ -214,7 +214,7 @@ export const USE_CASES: Page[] = [
       { title: "Move in one evening", body: "You don't need anyone technical.", points: ["Create your space and pick the Friends and projects template.", "Copy the invite link and post it in your Discord.", "Turn your open plans into to-dos, each with one name and a date.", "Agree a day when new plans only go in WebflowX."] },
       { title: "Chat that turns into work", body: "Channels, threads and direct messages sit next to your to-dos and shared pages. Turn a message into a task so it doesn't get buried." },
       { title: "Help when you're stuck", body: "Press Help me do this on a to-do for simple steps and a first draft. AI can be wrong, so check it." },
-      { title: "What free includes", body: "Up to 10 people and 5 channels, with 5 AI helper jobs and 5 meetings a month for the whole group. Messages older than 90 days are hidden on Free. No bank card needed." },
+      { title: "What free includes", body: "Up to 50 people and 5 channels, with 5 AI helper jobs and 5 meetings a month for the whole group. Your full message history is kept. No bank card needed." },
     ],
     faqs: [
       { q: "Can I bring my Discord messages with me?", a: "No. There is no Discord import. Start fresh and copy over the plans you still care about." },
@@ -309,8 +309,8 @@ export const COMPARISONS: Compare[] = [
       ["To-dos with owners and dates", "Typically through bots or other apps", "Built in"],
       ["Shared pages and databases", "Typically through other apps", "Built in"],
       ["Voice and video", "Voice channels you can drop into", "Video meetings you start, 5 a month on Free"],
-      ["Free size", "Built for large servers", "Up to 10 people and 5 channels"],
-      ["Free message history", "No 90-day cut-off", "Messages older than 90 days are hidden"],
+      ["Free size", "Built for large servers", "Up to 50 people and 5 channels"],
+      ["Free message history", "Kept", "Kept in full"],
     ],
     sections: [
       { title: "When to switch", body: "Switch if plans keep getting lost in chat, nobody knows who is doing what, or your group is working towards a deadline. Stay on Discord if you mainly want open voice rooms or a large public community." },
@@ -347,6 +347,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Open a task and press Help me do this for plain steps and a first draft. Only you see the answer, and it counts as one agent run.",
       "A new starter template and page for friend groups, student projects and small communities.",
       "A WebflowX and Discord comparison for groups thinking of moving.",
+      "Free workspaces now fit up to 50 people (Startup 75, Growth 150) and keep full message history.",
     ],
   },
   {
