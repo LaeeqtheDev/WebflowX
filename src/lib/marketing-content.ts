@@ -341,6 +341,15 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-12",
+    title: "AI help that grows with your team, yearly pricing and demos",
+    points: [
+      "Agent runs now grow with the group: every person you add brings a few more each month.",
+      "Yearly billing (2 months free) is now on the pricing page, and upgrade prompts say what the next plan adds.",
+      "You can book a demo for Growth and Enterprise.",
+    ],
+  },
+  {
     date: "2026-12-05",
     title: "Help me do this",
     points: [
