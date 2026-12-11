@@ -26,16 +26,17 @@ const rows = [
   "Outgoing webhooks",
   "GitHub connections",
   "Voice minutes / month",
+  "Automation rules",
 ];
 
 // the same rows in everyday words, in the same order
-const plainRows = ["Team spaces", "People", "Group chats", "Private notes", "Team notes", "Pages and lists", "Entries in lists", "Meetings each month", "Meeting summaries each month", "AI helper jobs each month", "Space for files", "Old messages you can see", "Invited outsiders", "Keys to connect other tools", "Updates from other tools", "Updates sent to other tools", "Links to code projects (GitHub)", "Voice chat minutes each month"];
+const plainRows = ["Team spaces", "People", "Group chats", "Private notes", "Team notes", "Pages and lists", "Entries in lists", "Meetings each month", "Meeting summaries each month", "AI helper jobs each month", "Space for files", "Old messages you can see", "Invited outsiders", "Keys to connect other tools", "Updates from other tools", "Updates sent to other tools", "Links to code projects (GitHub)", "Voice chat minutes each month", "Your own if-this-then-that rules"];
 
 const plans = [
-  { name: "Free", price: "$0", v: ["1", "50", "5", "10", "20", "20", "500", "5", "2", "5", "250 MB", "Unlimited", "None", "None", "None", "None", "None", "600"] },
-  { key: "startup", name: "Startup", price: "$29", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None", "6,000"] },
-  { key: "growth", name: "Growth", price: "$79", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5", "30,000"] },
-  { key: "enterprise", name: "Enterprise", price: "$249", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "150,000"] },
+  { name: "Free", price: "$0", v: ["1", "50", "5", "10", "20", "20", "500", "5", "2", "5", "250 MB", "Unlimited", "None", "None", "None", "None", "None", "600", "3"] },
+  { key: "startup", name: "Startup", price: "$29", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None", "6,000", "15"] },
+  { key: "growth", name: "Growth", price: "$79", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5", "30,000", "50"] },
+  { key: "enterprise", name: "Enterprise", price: "$249", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "150,000", "Unlimited"] },
 ];
 
 // Matches STRIPE_TRIAL_DAYS on the Convex deployment (default 14). Checkout gives a no-card trial to workspaces that never subscribed.

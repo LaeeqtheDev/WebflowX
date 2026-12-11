@@ -9,11 +9,12 @@ import type { Id } from "../../../convex/_generated/dataModel"
 import { Button } from "@/components/ui/button"
 import { errMsg } from "@/lib/errors"
 import { parseSlackExport, type SlackChannel } from "@/lib/import/slack"
+import { parseDiscordExport } from "@/lib/import/discord"
 import { parseNotionExport, type NotionPage } from "@/lib/import/notion"
 
 const MAX_ZIP = 150 * 1024 * 1024
 
-type Source = "slack" | "notion"
+type Source = "slack" | "discord" | "notion"
 
 export function ImportPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
   const createChannel = useMutation(api.imports.createChannel)
@@ -42,8 +43,8 @@ export function ImportPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) 
     setBusy(true)
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
-      if (source === "slack") {
-        const parsed = parseSlackExport(bytes).filter((c) => c.messages.length > 0)
+      if (source === "slack" || source === "discord") {
+        const parsed = (source === "slack" ? parseSlackExport(bytes) : parseDiscordExport(bytes)).filter((c) => c.messages.length > 0)
         if (parsed.length === 0) throw new Error("No messages were found in that export.")
         setChannels(parsed)
         setPicked(new Set(parsed.map((c) => c.name)))
@@ -59,7 +60,7 @@ export function ImportPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) 
     }
   }
 
-  const runSlack = async () => {
+  const runChannels = async () => {
     if (!channels) return
     setBusy(true)
     let done = 0
@@ -114,14 +115,18 @@ export function ImportPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2" role="tablist" aria-label="Import from">
-        {(["slack", "notion"] as const).map((s) => (
+        {(["slack", "discord", "notion"] as const).map((s) => (
           <Button key={s} type="button" role="tab" aria-selected={source === s} variant={source === s ? "default" : "outline"} disabled={busy} onClick={() => { setSource(s); reset() }}>
-            {s === "slack" ? "Slack" : "Notion"}
+            {s === "slack" ? "Slack" : s === "discord" ? "Discord" : "Notion"}
           </Button>
         ))}
       </div>
 
-      {source === "slack" ? (
+      {source === "discord" ? (
+        <p className="text-sm text-ink/70">
+          Discord has no built-in server export, so use the free DiscordChatExporter tool (an admin or someone who can read the channels runs it): export each channel as <strong>JSON</strong>, then upload one .json file or a .zip of several here. Each channel becomes a channel. Messages are posted under your name with the original author and time at the top, because those people are not members here yet. Files, voice chats and private channels are not included.
+        </p>
+      ) : source === "slack" ? (
         <p className="text-sm text-ink/70">
           In Slack, an owner or admin exports data from Settings &amp; administration, Workspace settings, Import/Export Data. Upload the .zip here. Public channels are imported as channels. Messages are posted under your name with the original author and time at the top, because those people are not members here yet. Files and private channels are not included.
         </p>
@@ -132,10 +137,10 @@ export function ImportPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) 
       )}
 
       <div>
-        <input ref={fileRef} type="file" accept=".zip,application/zip" className="sr-only" id="import-file" disabled={busy} onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept={source === "discord" ? ".zip,.json,application/zip,application/json" : ".zip,application/zip"} className="sr-only" id="import-file" disabled={busy} onChange={(e) => onFile(e.target.files?.[0])} />
         <Button type="button" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
           {busy && !progress ? <Loader className="mr-2 size-4 animate-spin" /> : <Upload className="mr-2 size-4" />}
-          Choose export (.zip)
+          {source === "discord" ? "Choose export (.json or .zip)" : "Choose export (.zip)"}
         </Button>
       </div>
 
@@ -154,7 +159,7 @@ export function ImportPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) 
               </li>
             ))}
           </ul>
-          <Button type="button" disabled={busy || picked.size === 0} onClick={runSlack}>
+          <Button type="button" disabled={busy || picked.size === 0} onClick={runChannels}>
             {busy ? <Loader className="mr-2 size-4 animate-spin" /> : null}
             {busy ? progress || "Importing" : `Import ${picked.size} channel${picked.size === 1 ? "" : "s"} (${total.toLocaleString()} messages)`}
           </Button>

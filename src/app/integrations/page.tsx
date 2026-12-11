@@ -5,7 +5,7 @@ import { Bell, CalendarDays, FileUp, GitBranch, KeyRound, Send, Webhook, Workflo
 
 export const metadata: Metadata = {
   title: "Integrations",
-  description: "Connect WebflowX to Zapier, Make, GitHub and your calendar app, bring in Slack and Notion exports, or build your own with API keys and webhooks.",
+  description: "Connect WebflowX to Zapier, Make, GitHub and your calendar app, bring in Slack, Discord and Notion exports, or build your own with API keys and webhooks.",
   alternates: { canonical: "/integrations" },
   openGraph: { title: "Integrations | WebflowX", description: "Zapier, Make, GitHub, calendar apps, Slack and Notion imports, API keys and webhooks.", url: "/integrations" },
 }
@@ -32,8 +32,8 @@ const CONNECTORS = [
     "In GitHub, open the repository settings and add a webhook with the address and secret shown.",
     "Set the content type to application/json and choose the events you want.",
   ] },
-  { id: "import", icon: FileUp, name: "Slack and Notion import", plan: "Owners and admins", what: "Bring channels from a Slack export and pages from a Notion export.", steps: [
-    "Download the export from Slack or Notion.",
+  { id: "import", icon: FileUp, name: "Slack, Discord and Notion import", plan: "Owners and admins", what: "Bring channels from a Slack or Discord export and pages from a Notion export.", steps: [
+    "Download the export from Slack or Notion, or export Discord channels as JSON with DiscordChatExporter.",
     "In WebflowX, open workspace settings and choose Import.",
     "Pick the file and check what will be brought in.",
   ], note: "This is a one-time copy, not a live connection." },
