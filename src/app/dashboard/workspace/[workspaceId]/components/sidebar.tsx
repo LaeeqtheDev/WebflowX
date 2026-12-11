@@ -11,6 +11,7 @@ import {
     DocumentText24Regular, DocumentText24Filled,
     Video24Regular, Video24Filled,
     Sparkle24Regular, Sparkle24Filled,
+    Apps24Regular, Apps24Filled,
     MoreHorizontal24Regular,
 } from "@fluentui/react-icons"
 import { usePathname, useRouter } from "next/navigation"
@@ -130,6 +131,15 @@ export const Sidebar = () => {
                 label="Agents"
                 isActive={pathname.includes("/agents")}
                 onClick={() => router.push(`/dashboard/workspace/${workspaceId}/agents`)}
+            />
+            )}
+            {!isGuest && (
+            <SidebarButton
+                icon={Apps24Regular}
+                activeIcon={Apps24Filled}
+                label="Apps"
+                isActive={pathname.includes("/apps")}
+                onClick={() => router.push(`/dashboard/workspace/${workspaceId}/apps`)}
             />
             )}
             <Divider />
