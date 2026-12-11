@@ -13,12 +13,17 @@ import {
     Sparkle24Regular, Sparkle24Filled,
     DataBarVertical24Regular, DataBarVertical24Filled,
     Apps24Regular, Apps24Filled,
+    Lightbulb24Regular, Lightbulb24Filled,
+    Ribbon24Regular, Ribbon24Filled,
+    HeartPulse24Regular, HeartPulse24Filled,
     MoreHorizontal24Regular,
 } from "@fluentui/react-icons"
 import { usePathname, useRouter } from "next/navigation"
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { useGetUnreadCount } from "@/features/notifications/use-get-unread-count"
 import { useGetConversations } from "@/features/conversations/api/use-get-conversations"
+import { useQuery } from "convex/react"
+import { api } from "../../../../../../convex/_generated/api"
 import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { usePermissions } from "@/hooks/use-permissions"
@@ -36,6 +41,7 @@ export const Sidebar = () => {
     const totalDmUnread = conversations?.reduce((acc, c) => acc + (c.unreadCount ?? 0), 0) ?? 0
     const [showMore, setShowMore] = useState(false)
     const { isGuest, isAdmin } = usePermissions()
+    const apps = useQuery(api.apps.installed, { workspaceId })?.apps ?? []
 
     // Warm up every section once the shell is idle so navigation feels instant.
     useEffect(() => {
@@ -142,6 +148,15 @@ export const Sidebar = () => {
                 isActive={pathname.includes("/insights")}
                 onClick={() => router.push(`/dashboard/workspace/${workspaceId}/insights`)}
             />
+            )}
+            {!isGuest && apps.includes("ideas") && (
+            <SidebarButton icon={Lightbulb24Regular} activeIcon={Lightbulb24Filled} label="Ideas" isActive={pathname.includes("/ideas")} onClick={() => router.push(`/dashboard/workspace/${workspaceId}/ideas`)} />
+            )}
+            {!isGuest && apps.includes("kudos") && (
+            <SidebarButton icon={Ribbon24Regular} activeIcon={Ribbon24Filled} label="Kudos" isActive={pathname.includes("/kudos")} onClick={() => router.push(`/dashboard/workspace/${workspaceId}/kudos`)} />
+            )}
+            {!isGuest && apps.includes("pulse") && (
+            <SidebarButton icon={HeartPulse24Regular} activeIcon={HeartPulse24Filled} label="Pulse" isActive={pathname.includes("/pulse")} onClick={() => router.push(`/dashboard/workspace/${workspaceId}/pulse`)} />
             )}
             {!isGuest && (
             <SidebarButton

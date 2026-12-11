@@ -1,124 +1,150 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "convex/react"
-import { BarChart3, Loader } from "lucide-react"
+import { BarChart3, Lightbulb, Loader } from "lucide-react"
 import { api } from "../../../../../../convex/_generated/api"
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { PageHeader } from "@/components/app/page-header"
 import { cn } from "@/lib/utils"
 
-type Point = { day: string; messages: number; tasksCreated: number; tasksDone: number }
-type Metric = "messages" | "tasksDone" | "tasksCreated"
-
 const RANGES = [7, 30, 90] as const
-const METRICS: { key: Metric; label: string; stroke: string; fill: string }[] = [
-  { key: "messages", label: "Messages", stroke: "var(--color-brand, #f26522)", fill: "rgba(242,101,34,0.14)" },
-  { key: "tasksDone", label: "Tasks finished", stroke: "#10b981", fill: "rgba(16,185,129,0.14)" },
-  { key: "tasksCreated", label: "Tasks created", stroke: "#8b5cf6", fill: "rgba(139,92,246,0.14)" },
-]
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "am" : "pm"}`
+const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric" })
 
-// Up or down compared with the period just before
-const Trend = ({ now, before }: { now: number; before: number }) => {
-  if (now === 0 && before === 0) return null
-  if (before === 0) return <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">new</span>
-  const pct = Math.round(((now - before) / before) * 100)
-  if (pct === 0) return <span className="text-[11px] text-ink/60">same as before</span>
-  return <span className={cn("text-[11px] font-medium", pct > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>{pct > 0 ? "▲" : "▼"} {Math.abs(pct)}% vs before</span>
+type Hours = number[]
+
+// UTC (weekday x hour) counts rotated to the viewer's own clock
+const toLocal = (utc: Hours): Hours => {
+  const shift = Math.round(-new Date().getTimezoneOffset() / 60)
+  const out = new Array<number>(168).fill(0)
+  utc.forEach((n, i) => { out[(((i + shift) % 168) + 168) % 168] += n })
+  return out
 }
 
-const Tile = ({ label, value, hint, trend }: { label: string; value: string | number; hint?: string; trend?: React.ReactNode }) => (
+const Card = ({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) => (
+  <section className={cn("rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5", className)}>
+    <h2 className="text-sm font-semibold text-ink">{title}</h2>
+    {hint && <p className="mt-0.5 text-xs text-ink/60">{hint}</p>}
+    <div className="mt-3">{children}</div>
+  </section>
+)
+
+const Stat = ({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "good" | "bad" }) => (
   <li className="rounded-2xl border border-plum/12 bg-surface p-4">
     <p className="text-xs font-medium text-ink/65">{label}</p>
     <p className="mt-1 text-2xl font-semibold tracking-tight text-ink tabular-nums">{value}</p>
-    <div className="mt-0.5 flex min-h-4 flex-wrap gap-x-2 text-[11px] text-ink/60">{trend}{hint && <span>{hint}</span>}</div>
+    {note && <p className={cn("mt-0.5 text-[11px]", tone === "good" ? "text-emerald-700 dark:text-emerald-400" : tone === "bad" ? "text-red-700 dark:text-red-400" : "text-ink/60")}>{note}</p>}
   </li>
 )
 
-const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
+// When the team is most active: a week-by-hour grid, darker means more messages
+const Heat = ({ hours }: { hours: Hours }) => {
+  const local = useMemo(() => toLocal(hours), [hours])
+  const max = Math.max(1, ...local)
+  const [pick, setPick] = useState<{ d: number; h: number } | null>(null)
+  const order = [1, 2, 3, 4, 5, 6, 0]
+  return (
+    <div>
+      <p className="min-h-5 text-xs text-ink/70" aria-live="polite">{pick ? `${DAY_NAMES[pick.d]} ${hourLabel(pick.h)}: ${local[pick.d * 24 + pick.h]} message${local[pick.d * 24 + pick.h] === 1 ? "" : "s"}` : "Touch or hover a square. Times are in your timezone."}</p>
+      <div className="mt-1 overflow-x-auto">
+        <div className="min-w-[34rem]" role="img" aria-label="Messages by weekday and hour">
+          {order.map((d) => (
+            <div key={d} className="flex items-center gap-1.5 py-[1.5px]">
+              <span className="w-8 shrink-0 text-[10px] text-ink/60">{DAY_NAMES[d].slice(0, 3)}</span>
+              <div className="grid flex-1 grid-cols-[repeat(24,minmax(0,1fr))] gap-[2px]">
+                {Array.from({ length: 24 }, (_, h) => {
+                  const n = local[d * 24 + h]
+                  return <button key={h} type="button" tabIndex={-1} aria-hidden onMouseEnter={() => setPick({ d, h })} onClick={() => setPick({ d, h })} className="h-5 rounded-[3px] bg-brand" style={{ opacity: n ? 0.15 + (n / max) * 0.85 : 0.06 }} />
+                })}
+              </div>
+            </div>
+          ))}
+          <div className="ml-[2.375rem] mt-1 flex justify-between text-[10px] text-ink/60"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span></div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
-// One smooth area chart you can hover or touch. Drawn as SVG, so nothing extra to load.
-const Chart = ({ points, metric }: { points: Point[]; metric: (typeof METRICS)[number] }) => {
+// New tasks against finished tasks: are you keeping up?
+const Flow = ({ points }: { points: { day: string; created: number; finished: number }[] }) => {
   const [hover, setHover] = useState<number | null>(null)
-  const W = 640, H = 200, padL = 28, padB = 22, padT = 10
-  const vals = points.map((p) => p[metric.key])
-  const max = Math.max(4, ...vals)
+  const W = 640, H = 170, padL = 26, padB = 20, padT = 8
+  const max = Math.max(3, ...points.map((p) => Math.max(p.created, p.finished)))
   const x = (i: number) => padL + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (W - padL - 6))
   const y = (v: number) => padT + (1 - v / max) * (H - padT - padB)
-  const line = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")
-  const area = `${line} L${x(vals.length - 1).toFixed(1)},${H - padB} L${x(0).toFixed(1)},${H - padB} Z`
-  const total = vals.reduce((a, b) => a + b, 0)
-  const at = hover ?? null
+  const path = (k: "created" | "finished") => points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ")
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - r.left) / r.width) * W
     setHover(Math.max(0, Math.min(points.length - 1, Math.round(((px - padL) / (W - padL - 6)) * (points.length - 1)))))
   }
-  const ticks = [0, Math.round(max / 2), max]
+  const h = hover !== null ? points[hover] : null
   return (
     <div>
-      <div className="flex min-h-6 flex-wrap items-baseline justify-between gap-2 text-sm">
-        <p className="text-ink/70"><span className="text-xl font-semibold text-ink tabular-nums">{total.toLocaleString()}</span> {metric.label.toLowerCase()} in {points.length} days</p>
-        <p className="text-xs text-ink/65" aria-live="polite">{at !== null ? `${fmtDay(points[at].day)}: ${vals[at]}` : total === 0 ? "Nothing yet. This fills in as your team works." : "Touch or hover the chart for a day"}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink/70">
+        <span className="flex gap-3"><span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 bg-violet-500" />New tasks</span><span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 bg-emerald-500" />Finished</span></span>
+        <span aria-live="polite">{h ? `${fmtDay(h.day)}: ${h.created} new, ${h.finished} finished` : "Touch or hover for a day"}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-48 w-full touch-pan-y select-none" role="img" aria-label={`${metric.label} per day, ${total} in total`} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
-        {ticks.map((t) => (
-          <g key={t}><line x1={padL} x2={W - 6} y1={y(t)} y2={y(t)} stroke="currentColor" className="text-ink/10" strokeWidth="1" /><text x={padL - 6} y={y(t) + 3} textAnchor="end" className="fill-ink/60" fontSize="10">{t}</text></g>
-        ))}
-        <path d={area} fill={metric.fill} />
-        <path d={line} fill="none" stroke={metric.stroke} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        {at !== null && <g><line x1={x(at)} x2={x(at)} y1={padT} y2={H - padB} stroke={metric.stroke} strokeOpacity=".35" /><circle cx={x(at)} cy={y(vals[at])} r="4.5" fill={metric.stroke} stroke="white" strokeWidth="1.5" /></g>}
-        <text x={padL} y={H - 5} className="fill-ink/60" fontSize="10">{fmtDay(points[0].day)}</text>
-        <text x={W - 6} y={H - 5} textAnchor="end" className="fill-ink/60" fontSize="10">Today</text>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-40 w-full touch-pan-y select-none" role="img" aria-label="New tasks and finished tasks per day" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
+        {[0, Math.round(max / 2), max].map((t) => <g key={t}><line x1={padL} x2={W - 6} y1={y(t)} y2={y(t)} stroke="currentColor" className="text-ink/10" /><text x={padL - 5} y={y(t) + 3} textAnchor="end" className="fill-ink/60" fontSize="10">{t}</text></g>)}
+        <path d={path("created")} fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinejoin="round" />
+        <path d={path("finished")} fill="none" stroke="#10b981" strokeWidth="2" strokeLinejoin="round" />
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} stroke="currentColor" className="text-ink/25" />}
+        <text x={padL} y={H - 4} className="fill-ink/60" fontSize="10">{fmtDay(points[0].day)}</text>
+        <text x={W - 6} y={H - 4} textAnchor="end" className="fill-ink/60" fontSize="10">Today</text>
       </svg>
     </div>
   )
 }
 
-const Meter = ({ label, used, limit }: { label: string; used: number; limit: number }) => {
-  const pct = limit === -1 ? 0 : Math.min(100, Math.round((used / Math.max(1, limit)) * 100))
-  return (
-    <li>
-      <div className="flex items-baseline justify-between text-xs"><span className="font-medium text-ink">{label}</span><span className="text-ink/65">{used.toLocaleString()} of {limit === -1 ? "unlimited" : limit.toLocaleString()}</span></div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-cream-deep2" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <div className={cn("h-full rounded-full", pct >= 90 ? "bg-red-500" : "bg-brand")} style={{ width: `${pct}%` }} />
-      </div>
-    </li>
-  )
-}
-
-const Top = ({ title, rows, empty }: { title: string; rows: { name: string; count: number }[]; empty: string }) => (
-  <section className="rounded-2xl border border-plum/12 bg-surface p-4">
-    <h2 className="text-sm font-semibold text-ink">{title}</h2>
-    {rows.length === 0 ? <p className="mt-3 text-sm text-ink/60">{empty}</p> : (
-      <ol className="mt-3 flex flex-col gap-2">
-        {rows.map((r, i) => (
-          <li key={r.name + i} className="flex items-center justify-between gap-3 text-sm"><span className="truncate text-ink">{i + 1}. {r.name}</span><span className="shrink-0 font-semibold text-ink">{r.count}</span></li>
-        ))}
-      </ol>
-    )}
-  </section>
-)
-
-const STATUS_LABEL: Record<string, string> = { backlog: "Backlog", todo: "To do", in_progress: "In progress", in_review: "In review", done: "Done" }
-const STATUS_TONE: Record<string, string> = { backlog: "bg-ink/25", todo: "bg-amber-400", in_progress: "bg-brand", in_review: "bg-violet-500", done: "bg-emerald-500" }
-
 const InsightsPage = () => {
   const workspaceId = useWorkspaceId()
   const [days, setDays] = useState<(typeof RANGES)[number]>(30)
-  const [metric, setMetric] = useState<Metric>("messages")
   const data = useQuery(api.insights.get, { workspaceId, days })
-  const m = METRICS.find((x) => x.key === metric)!
+
+  // plain-English findings, worked out from the numbers
+  const findings = useMemo(() => {
+    if (!data || !data.allowed) return []
+    const out: string[] = []
+    const local = toLocal(data.hours)
+    const total = local.reduce((a, b) => a + b, 0)
+    if (total >= 20) {
+      const perDay = DAY_NAMES.map((_, d) => local.slice(d * 24, d * 24 + 24).reduce((a, b) => a + b, 0))
+      const topDay = perDay.indexOf(Math.max(...perDay))
+      const perHour = Array.from({ length: 24 }, (_, h) => DAY_NAMES.reduce((n, _d, d) => n + local[d * 24 + h], 0))
+      let best = 0, bestAt = 0
+      for (let h = 0; h < 24; h++) { const s = perHour[h] + perHour[(h + 1) % 24]; if (s > best) { best = s; bestAt = h } }
+      out.push(`Your team talks most on ${DAY_NAMES[topDay]}s, and busiest between ${hourLabel(bestAt)} and ${hourLabel((bestAt + 2) % 24)}.`)
+    }
+    const f = data.flow
+    if (f.finished + f.created >= 4) {
+      out.push(f.finished >= f.created ? `You finished ${f.finished} tasks and added ${f.created}, so the to-do list is shrinking.` : `You added ${f.created} tasks and finished ${f.finished}, so the to-do list is growing.`)
+    }
+    if (f.avgDaysToFinish !== null && f.finished >= 3) out.push(`Tasks take about ${f.avgDaysToFinish} day${f.avgDaysToFinish === 1 ? "" : "s"} to finish on average.`)
+    if (f.onTimeRate !== null && f.withDue >= 3) out.push(`${f.onTimeRate}% of tasks with a due date were finished on time.`)
+    const w = data.workload
+    if (w.length >= 2) {
+      const rest = w.slice(1).reduce((n, x) => n + x.open, 0) / (w.length - 1)
+      if (w[0].open >= 5 && w[0].open >= rest * 2) out.push(`${w[0].name} has ${w[0].open} open tasks, a lot more than the rest of the team. Worth sharing the load.`)
+    }
+    if (data.unassigned >= 3) out.push(`${data.unassigned} open tasks have nobody assigned.`)
+    if (data.channels.quiet.length > 0) out.push(`No messages in ${data.channels.quiet.slice(0, 3).map((c) => `#${c}`).join(", ")}${data.channels.quiet.length > 3 ? " and others" : ""}. Archive them or give them a purpose.`)
+    if (data.people.silent > 0 && data.people.total > 1) out.push(`${data.people.silent} of ${data.people.total} people haven't posted or finished a task in this time.`)
+    if (data.pulse) out.push(`Team pulse is ${data.pulse.average} out of 5${data.pulse.previous !== null ? ` (${data.pulse.average > data.pulse.previous ? "up" : data.pulse.average < data.pulse.previous ? "down" : "same"} from ${data.pulse.previous})` : ""}.`)
+    return out
+  }, [data])
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-cream-soft">
-      <PageHeader icon={BarChart3} title="Insights" subtitle="How your team is doing. Updates live." />
+      <PageHeader icon={BarChart3} title="Insights" subtitle="What your team's activity is telling you" />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 md:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label="Time range" className="inline-flex rounded-xl border border-plum/15 bg-surface p-1">
-              {RANGES.map((r) => (
-                <button key={r} type="button" aria-pressed={days === r} onClick={() => setDays(r)} className={cn("h-9 rounded-lg px-3.5 text-sm font-medium transition-colors", days === r ? "bg-brand text-white" : "text-ink/70 hover:bg-cream-deep2")}>Last {r} days</button>
-              ))}
+              {RANGES.map((r) => <button key={r} type="button" aria-pressed={days === r} onClick={() => setDays(r)} className={cn("h-9 rounded-lg px-3.5 text-sm font-medium transition-colors", days === r ? "bg-brand text-white" : "text-ink/70 hover:bg-cream-deep2")}>Last {r} days</button>)}
             </div>
             <span className="flex items-center gap-1.5 text-xs text-ink/65"><span aria-hidden className="size-2 animate-pulse rounded-full bg-emerald-500" />Live</span>
           </div>
@@ -126,32 +152,46 @@ const InsightsPage = () => {
           {data === null && <p className="rounded-xl border border-dashed border-plum/15 px-4 py-8 text-center text-sm text-ink/60">Insights aren&apos;t available here.</p>}
           {data && !data.allowed && <p className="rounded-xl border border-dashed border-plum/15 px-4 py-8 text-center text-sm text-ink/60">Only the owner and admins can see Insights.</p>}
           {data && data.allowed && (() => {
-            const { totals: t, before: b, series, status, usage } = data
-            const statusTotal = Object.values(status).reduce((a, c) => a + c, 0)
-            const doneShare = statusTotal ? Math.round((status.done / statusTotal) * 100) : 0
+            const f = data.flow
+            const maxOpen = Math.max(1, ...data.workload.map((w) => w.open))
+            const net = f.finished - f.created
             return (
               <>
-                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                  <Tile label="Active people" value={`${t.activePeople} of ${t.people}`} hint="posted or finished a task" />
-                  <Tile label="Messages" value={t.messages.toLocaleString()} trend={<Trend now={t.messages} before={b.messages} />} />
-                  <Tile label="Tasks created" value={t.tasksCreated.toLocaleString()} trend={<Trend now={t.tasksCreated} before={b.tasksCreated} />} />
-                  <Tile label="Tasks finished" value={t.tasksDone.toLocaleString()} trend={<Trend now={t.tasksDone} before={b.tasksDone} />} />
-                  <Tile label="Overdue now" value={t.overdue.toLocaleString()} hint={t.overdue ? "see the list below" : "all on time"} />
-                  <Tile label="Meetings" value={t.meetings.toLocaleString()} hint={t.meetingMinutes ? `${t.meetingMinutes.toLocaleString()} min together` : undefined} />
-                </ul>
-                <section className="rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5">
-                  <div role="tablist" aria-label="Chart" className="mb-3 flex flex-wrap gap-1.5">
-                    {METRICS.map((x) => (
-                      <button key={x.key} role="tab" aria-selected={metric === x.key} type="button" onClick={() => setMetric(x.key)} className={cn("h-9 rounded-full px-3.5 text-sm font-medium", metric === x.key ? "bg-ink text-white dark:bg-white dark:text-black" : "bg-cream-deep2 text-ink/75 hover:text-ink")}>{x.label}</button>
-                    ))}
-                  </div>
-                  <Chart key={`${metric}-${days}`} points={series} metric={m} />
+                <section className="rounded-2xl border border-brand/25 bg-brand/5 p-4 sm:p-5">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Lightbulb aria-hidden className="size-4 text-brand" />What stood out</h2>
+                  {findings.length === 0 ? <p className="mt-2 text-sm text-ink/70">Not enough activity yet to spot patterns. Check back after your team has used the workspace for a few days.</p> : (
+                    <ul className="mt-2 flex flex-col gap-1.5 text-sm text-ink">{findings.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" />{t}</li>)}</ul>
+                  )}
                 </section>
-                <div className="grid gap-5 lg:grid-cols-3">
-                  <section className="rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5 lg:col-span-2">
-                    <h2 className="text-sm font-semibold text-ink">Needs attention</h2>
-                    {data.overdueList.length === 0 ? <p className="mt-3 text-sm text-ink/65">Nothing is overdue. Nice work.</p> : (
-                      <ul className="mt-3 divide-y divide-plum/10">
+                <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <Stat label="Time to finish a task" value={f.avgDaysToFinish === null ? "–" : `${f.avgDaysToFinish} days`} note={f.finished ? `across ${f.finished} finished` : "nothing finished yet"} />
+                  <Stat label="Finished on time" value={f.onTimeRate === null ? "–" : `${f.onTimeRate}%`} note={f.withDue ? `of ${f.withDue} with a due date` : "no due dates set"} tone={f.onTimeRate === null ? undefined : f.onTimeRate >= 80 ? "good" : f.onTimeRate < 50 ? "bad" : undefined} />
+                  <Stat label="To-do list" value={net === 0 ? "Steady" : net > 0 ? "Shrinking" : "Growing"} note={`${f.created} new, ${f.finished} finished`} tone={net > 0 ? "good" : net < -3 ? "bad" : undefined} />
+                  <Stat label="Overdue right now" value={String(f.overdue)} note={f.overdue ? "see Needs attention" : "all on time"} tone={f.overdue ? "bad" : "good"} />
+                </ul>
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <Card title="When your team is most active" hint="Messages by weekday and hour"><Heat hours={data.hours} /></Card>
+                  <Card title="Are you keeping up?" hint="New tasks against finished tasks, per day"><Flow points={data.series} /></Card>
+                </div>
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <Card title="Who has the most open work" hint="Open tasks per person. Red means overdue.">
+                    {data.workload.length === 0 ? <p className="text-sm text-ink/65">No open tasks are assigned to anyone.</p> : (
+                      <ul className="flex flex-col gap-2.5">
+                        {data.workload.map((w, i) => (
+                          <li key={w.name + i} className="text-sm">
+                            <div className="flex justify-between gap-3"><span className="truncate text-ink">{w.name}</span><span className="shrink-0 tabular-nums text-ink/70">{w.open} open{w.late ? `, ${w.late} late` : ""}</span></div>
+                            <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-cream-deep2" role="img" aria-label={`${w.name}: ${w.open} open, ${w.late} late`}>
+                              <div className="bg-red-500" style={{ width: `${(w.late / maxOpen) * 100}%` }} /><div className="bg-brand" style={{ width: `${((w.open - w.late) / maxOpen) * 100}%` }} />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {data.unassigned > 0 && <p className="mt-3 text-xs text-ink/65">{data.unassigned} more open task{data.unassigned === 1 ? " has" : "s have"} nobody assigned.</p>}
+                  </Card>
+                  <Card title="Needs attention" hint="The longest overdue tasks">
+                    {data.overdueList.length === 0 ? <p className="text-sm text-ink/65">Nothing is overdue. Nice work.</p> : (
+                      <ul className="divide-y divide-plum/10">
                         {data.overdueList.map((o, i) => (
                           <li key={o.title + i} className="flex items-center justify-between gap-3 py-2 text-sm">
                             <span className="min-w-0"><span className="block truncate text-ink">{o.title}</span><span className="text-xs text-ink/60">{o.who ?? "Nobody assigned"}</span></span>
@@ -160,37 +200,27 @@ const InsightsPage = () => {
                         ))}
                       </ul>
                     )}
-                    {t.overdue > data.overdueList.length && <p className="mt-2 text-xs text-ink/60">and {t.overdue - data.overdueList.length} more</p>}
-                  </section>
-                  <section className="rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5">
-                    <h2 className="text-sm font-semibold text-ink">Where tasks stand</h2>
-                    {statusTotal === 0 ? <p className="mt-3 text-sm text-ink/65">No tasks yet.</p> : (
-                      <>
-                        <p className="mt-2 text-2xl font-semibold text-ink tabular-nums">{doneShare}% <span className="text-sm font-normal text-ink/65">done</span></p>
-                        <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-cream-deep2" role="img" aria-label={Object.entries(status).map(([k, n]) => `${STATUS_LABEL[k]} ${n}`).join(", ")}>
-                          {Object.entries(status).map(([k, n]) => n > 0 && <div key={k} className={STATUS_TONE[k]} style={{ width: `${(n / statusTotal) * 100}%` }} />)}
-                        </div>
-                        <ul className="mt-3 flex flex-col gap-1.5 text-sm">
-                          {Object.entries(status).map(([k, n]) => (
-                            <li key={k} className="flex items-center justify-between"><span className="flex items-center gap-2 text-ink"><span aria-hidden className={cn("size-2.5 rounded-full", STATUS_TONE[k])} />{STATUS_LABEL[k]}</span><span className="font-semibold text-ink tabular-nums">{n}</span></li>
-                          ))}
-                        </ul>
-                      </>
+                    {f.overdue > data.overdueList.length && <p className="mt-2 text-xs text-ink/60">and {f.overdue - data.overdueList.length} more</p>}
+                  </Card>
+                </div>
+                <div className="grid gap-5 lg:grid-cols-3">
+                  <Card title="Busiest channels">
+                    {data.channels.busiest.length === 0 ? <p className="text-sm text-ink/65">No channel messages in this time.</p> : (
+                      <ol className="flex flex-col gap-1.5 text-sm">{data.channels.busiest.map((c, i) => <li key={c.name} className="flex justify-between gap-3"><span className="truncate text-ink">{i + 1}. #{c.name}</span><span className="font-semibold tabular-nums text-ink">{c.count}</span></li>)}</ol>
                     )}
-                  </section>
+                  </Card>
+                  <Card title="Quiet channels" hint="No messages in this time">
+                    {data.channels.quiet.length === 0 ? <p className="text-sm text-ink/65">Every public channel got a message.</p> : <p className="text-sm text-ink">{data.channels.quiet.map((c) => `#${c}`).join(", ")}</p>}
+                  </Card>
+                  <Card title="The team">
+                    <ul className="flex flex-col gap-1.5 text-sm text-ink">
+                      <li className="flex justify-between"><span>Active people</span><span className="font-semibold tabular-nums">{data.people.active} of {data.people.total}</span></li>
+                      <li className="flex justify-between"><span>Meetings</span><span className="font-semibold tabular-nums">{data.meetings.count}{data.meetings.minutes ? `, ${data.meetings.minutes} min` : ""}</span></li>
+                      {data.pulse && <li className="flex justify-between"><span>Team pulse</span><span className="font-semibold tabular-nums">{data.pulse.average} / 5</span></li>}
+                    </ul>
+                  </Card>
                 </div>
-                <div className="grid gap-5 lg:grid-cols-2">
-                  <Top title="Most active in channels" rows={data.topTalkers} empty="No messages in this period." />
-                  <Top title="Most tasks finished" rows={data.topFinishers} empty="No finished tasks in this period." />
-                </div>
-                <section className="rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5">
-                  <h2 className="text-sm font-semibold text-ink">This month&apos;s allowance</h2>
-                  <ul className="mt-3 grid gap-4 sm:grid-cols-2">
-                    <Meter label="AI agent runs" used={usage.agentRuns.used} limit={usage.agentRuns.limit} />
-                    <Meter label="Voice minutes" used={usage.voiceMinutes.used} limit={usage.voiceMinutes.limit} />
-                  </ul>
-                </section>
-                <p className="text-xs text-ink/60">Direct messages are never included and no message text is shown. Task names appear only in the overdue list.{data.capped ? " This workspace is very busy, so the figures are at least these numbers." : ""}</p>
+                <p className="text-xs text-ink/60">Direct messages are never included and no message text is shown. Task names appear only in the overdue list.{data.capped ? " This workspace is very busy, so some figures are at least these numbers." : ""}</p>
               </>
             )
           })()}
