@@ -11,6 +11,7 @@ import {
     DocumentText24Regular, DocumentText24Filled,
     Video24Regular, Video24Filled,
     Sparkle24Regular, Sparkle24Filled,
+    DataBarVertical24Regular, DataBarVertical24Filled,
     Apps24Regular, Apps24Filled,
     MoreHorizontal24Regular,
 } from "@fluentui/react-icons"
@@ -34,7 +35,7 @@ export const Sidebar = () => {
     const { data: conversations } = useGetConversations({ workspaceId })
     const totalDmUnread = conversations?.reduce((acc, c) => acc + (c.unreadCount ?? 0), 0) ?? 0
     const [showMore, setShowMore] = useState(false)
-    const { isGuest } = usePermissions()
+    const { isGuest, isAdmin } = usePermissions()
 
     // Warm up every section once the shell is idle so navigation feels instant.
     useEffect(() => {
@@ -131,6 +132,15 @@ export const Sidebar = () => {
                 label="Agents"
                 isActive={pathname.includes("/agents")}
                 onClick={() => router.push(`/dashboard/workspace/${workspaceId}/agents`)}
+            />
+            )}
+            {isAdmin && (
+            <SidebarButton
+                icon={DataBarVertical24Regular}
+                activeIcon={DataBarVertical24Filled}
+                label="Insights"
+                isActive={pathname.includes("/insights")}
+                onClick={() => router.push(`/dashboard/workspace/${workspaceId}/insights`)}
             />
             )}
             {!isGuest && (
