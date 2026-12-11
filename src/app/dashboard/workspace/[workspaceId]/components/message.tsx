@@ -22,6 +22,7 @@ import { ThreadBar } from "./theadBar";
 import { FileAttachment } from "./File-attachment";
 import { useMessageMarks } from "@/features/marks/use-marks";
 import { Pin } from "lucide-react";
+import { EmbedCard } from "@/features/embeds/embed-card";
 
 
 const Editor = dynamic(
@@ -49,6 +50,7 @@ interface MessageProps {
     isBot?: boolean;
     // posted by one of the workspace's AI agents
     isAgent?: boolean;
+    embed?: { kind: "poll" | "announcement"; id: string };
     fileType?: string | null | undefined;
     fileSize?: number | null | undefined;
     createdAt: Doc<"messages">["_creationTime"];
@@ -82,6 +84,7 @@ const MessageImpl = ({
     fileSize,
     isBot,
     isAgent,
+    embed,
     isAuthor,
     canModerate,
     memberId,
@@ -209,6 +212,7 @@ const MessageImpl = ({
                         ) : (
                             <div className="flex flex-col w-full min-w-0">
                                 <Renderer value={body} />
+                                <EmbedCard embed={embed} />
                                 <Thumbnail url={image} />
                                 {/* File Attachment */}
                                 {file && (
@@ -330,6 +334,7 @@ const MessageImpl = ({
                                 )}
                             </div>
                             <Renderer value={body} />
+                                <EmbedCard embed={embed} />
                             <Thumbnail url={image} />
                             {/* File Attachment */}
                             {file && (

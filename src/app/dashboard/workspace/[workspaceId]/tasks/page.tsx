@@ -18,7 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { toast } from "sonner"
 import { errorMessage } from "@/lib/error-message"
 import { cn } from "@/lib/utils"
-import { Plus, Loader, LayoutGrid, List, Trash2, Zap } from "lucide-react"
+import { Plus, Loader, LayoutGrid, List, Trash2, Zap, Repeat } from "lucide-react"
 import { useAssignToMe } from "@/features/tasks/use-assign-to-me-task"
 import { useGetSprints } from "@/features/tasks/use-get-sprints"
 import { useGetTasks } from "@/features/tasks/use-get-tasks"
@@ -31,6 +31,7 @@ import { useMountOnce } from "@/hooks/use-mount-once"
 
 // The task panel and the create dialog are only needed once a task is opened or "new task" is clicked.
 const TaskDetail = dynamic(() => import("./components/task-detail").then((m) => m.TaskDetail), { ssr: false })
+const RepeatingDialog = dynamic(() => import("./components/repeating-dialog").then((m) => m.RepeatingDialog), { ssr: false })
 const CreateTaskModal = dynamic(() => import("./components/create-task-modal").then((m) => m.CreateTaskModal), { ssr: false })
 
 // Wall-clock read kept outside the render body; evaluated on every render exactly as before.
@@ -49,6 +50,7 @@ export default function TasksPage() {
 
     const [view, setView] = useState<"board" | "list">("board")
     const [showCreate, setShowCreate] = useState(false)
+    const [showRepeating, setShowRepeating] = useState(false)
     const [selectedTask, setSelectedTask] = useState<Task | null>(null)
     const [filterStatus, setFilterStatus] = useState<Status | "all">("all")
     const [filterAssignee, setFilterAssignee] = useState("all")
@@ -178,6 +180,7 @@ export default function TasksPage() {
                                 My tasks
                             </button>
                         )}
+                        <Button type="button" variant="outline" onClick={() => setShowRepeating(true)} className="h-8 max-md:h-10 rounded-lg text-xs font-semibold"><Repeat className="mr-1 size-4" aria-hidden />Repeating</Button>
                         <Button onClick={() => setShowCreate(true)} className="bg-brand hover:bg-brand-hover text-white h-8 max-md:h-10 text-xs rounded-lg font-semibold">
                             <Plus className="size-4 mr-1" /> New task
                         </Button>
@@ -336,6 +339,8 @@ export default function TasksPage() {
                 onDelete={handleDelete}
                 onAssignToMe={handleAssignToMe}
             />}
+
+            {showRepeating && <RepeatingDialog open={showRepeating} onClose={() => setShowRepeating(false)} workspaceId={workspaceId} members={safeMembers} />}
 
             {createMounted && <CreateTaskModal
                 open={showCreate}

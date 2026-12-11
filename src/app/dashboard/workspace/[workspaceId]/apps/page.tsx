@@ -6,6 +6,7 @@ import { CalendarDays, ChevronDown, GitBranch, KeyRound, Plug, Send, Webhook, Wo
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { usePermissions } from "@/hooks/use-permissions"
 import { PageHeader } from "@/components/app/page-header"
+import { EmailInboxes } from "@/features/inbox/email-inboxes"
 import { IntegrationsPanel } from "@/features/integrations/integrations-panel"
 import { APPS, type AppCard } from "@/lib/apps"
 import { cn } from "@/lib/utils"
@@ -59,6 +60,7 @@ const AppsPage = () => {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{APPS.map((a) => <Card key={a.id} app={a} workspaceId={workspaceId} admin={perms.isAdmin} />)}</ul>
           <p className="text-xs text-ink/60">Need an app that isn&apos;t here? Anything that can send a web request works with the tools below, and we add the most-asked-for apps first. Email <a className="text-brand hover:underline" href="mailto:support@northfoundry.co?subject=App%20request">support@northfoundry.co</a>.</p>
+          {perms.isAdmin && <EmailInboxes workspaceId={workspaceId} />}
           {perms.isAdmin ? (
             <section aria-labelledby="conn-h" className="rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5">
               <h2 id="conn-h" className="mb-3 flex items-center gap-2 text-sm font-semibold tracking-tight text-ink"><KeyRound className="size-4 text-brand" aria-hidden="true" />Your connections</h2>

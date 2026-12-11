@@ -19,6 +19,7 @@ import { useGetMessages } from "@/features/messages/api/use-get-messages";
 import { MessageList } from "../../components/message-list";
 import { ChannelWelcome } from "../../components/first-run";
 import { VoiceBar } from "@/features/voice/voice-bar";
+import { ChannelActions } from "@/features/embeds/channel-actions";
 
 const ChannelView = ({ channelId }: { channelId: Id<"channels"> }) => {
 
@@ -78,6 +79,7 @@ const ChannelView = ({ channelId }: { channelId: Id<"channels"> }) => {
         <div className="flex flex-col h-full min-h-0">
             <Header title={channel.name}/>
             <VoiceBar channelId={channel._id} />
+            <ChannelActions workspaceId={workspaceId} channelId={channel._id} />
             <MessageList
             channelId={channel._id}
             channelName={channel.name}

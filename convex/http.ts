@@ -4,6 +4,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { siteUrl } from "./emailLayout";
 import { sha256Hex, hmacHex, githubMessage, plainToDelta } from "./integrations";
+import { verifySignature } from "./inbox";
 import { ActionCtx } from "./_generated/server";
 
 const http = httpRouter();
@@ -238,6 +239,26 @@ http.route({
 })
 
 // Stripe tells us when a subscription starts, changes or ends. The signature is checked before anything is read.
+// Resend calls this when mail arrives at one of the workspace email addresses (Resend signs it; we check the signature).
+http.route({
+  path: "/hooks/email",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const secret = process.env.RESEND_WEBHOOK_SECRET
+    if (!secret) return json({ error: "Email isn't set up" }, 404)
+    const raw = await request.text()
+    if (raw.length > 200_000) return json({ error: "Body too large" }, 413)
+    const ok = await verifySignature(secret, request.headers.get("svix-id") ?? "", request.headers.get("svix-timestamp") ?? "", raw, request.headers.get("svix-signature") ?? "")
+    if (!ok) return json({ error: "Bad signature" }, 401)
+    let event: { type?: string; data?: { email_id?: string; to?: string[]; received_for?: string[]; from?: string; subject?: string } }
+    try { event = JSON.parse(raw) } catch { return json({ error: "Send JSON" }, 400) }
+    if (event.type !== "email.received" || !event.data?.email_id) return json({ ok: true, skipped: true })
+    const d = event.data
+    await ctx.runAction(internal.inbox.handle, { emailId: d.email_id!, to: [...(d.to ?? []), ...(d.received_for ?? [])], from: d.from ?? "unknown sender", subject: d.subject ?? "" })
+    return json({ ok: true })
+  }),
+})
+
 http.route({
   path: "/stripe/webhook",
   method: "POST",

@@ -1,0 +1,144 @@
+// Repeating tasks: "every Monday, send the invoice". Each run creates an ordinary task (with its checklist) for the
+// team; missed runs are not made up later, so a long outage never floods anyone with copies.
+import { v, ConvexError } from "convex/values"
+import { internalMutation, mutation, query } from "./_generated/server"
+import { Id } from "./_generated/dataModel"
+import { requireActor, hasPermission } from "./permissions"
+import { checkLimit } from "./limits"
+import { notify } from "./notifications"
+import { fire } from "./rules"
+import { text, MAX } from "./validate"
+
+const HOUR = 60 * 60_000
+const DAY = 24 * HOUR
+const everyV = v.union(v.literal("day"), v.literal("week"), v.literal("month"))
+const priorityV = v.union(v.literal("urgent"), v.literal("high"), v.literal("medium"), v.literal("low"))
+export const MAX_CHECKLIST = 30
+
+type Every = "day" | "week" | "month"
+
+// The next time after `after` that matches the schedule (all in UTC; the screen converts from local time).
+export const nextRun = (every: Every, hourUTC: number, weekday: number | undefined, dayOfMonth: number | undefined, after: number) => {
+    const d = new Date(after)
+    d.setUTCMinutes(0, 0, 0)
+    d.setUTCHours(hourUTC)
+    for (let i = 0; i < 400; i++) {
+        const t = d.getTime() + i * DAY
+        const day = new Date(t)
+        if (t <= after) continue
+        if (every === "day") return t
+        if (every === "week" && day.getUTCDay() === (weekday ?? 1)) return t
+        if (every === "month" && day.getUTCDate() === (dayOfMonth ?? 1)) return t
+    }
+    return after + 7 * DAY
+}
+
+export const cleanChecklist = (items: string[] | undefined) => {
+    const out = (items ?? []).map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean)
+    if (out.length > MAX_CHECKLIST) throw new ConvexError(`A checklist can have up to ${MAX_CHECKLIST} items`)
+    if (out.some((s) => s.length > 120)) throw new ConvexError("Each checklist item can be up to 120 characters")
+    return out
+}
+
+export const list = query({
+    args: { workspaceId: v.id("workspaces") },
+    handler: async (ctx, args) => {
+        const a = await requireActor(ctx, args.workspaceId).catch(() => null)
+        if (!a || a.member.role === "guest") return null
+        const rows = await ctx.db.query("recurringTasks").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).take(200)
+        const rules = await Promise.all(rows.map(async (r) => {
+            const m = r.assigneeId ? await ctx.db.get(r.assigneeId) : null
+            const u = m ? await ctx.db.get(m.userId) : null
+            return { _id: r._id, title: r.title, every: r.every, weekday: r.weekday ?? null, dayOfMonth: r.dayOfMonth ?? null, hourUTC: r.hourUTC, priority: r.priority, assigneeId: r.assigneeId ?? null, assigneeName: u?.name ?? null, checklist: r.checklist ?? [], nextRunAt: r.nextRunAt, enabled: r.enabled }
+        }))
+        const { limit } = await checkLimit(ctx, args.workspaceId, "recurring", rows.length)
+        return { canManage: hasPermission(a.workspace, a.member, "manageContent"), rules, limit }
+    },
+})
+
+export const save = mutation({
+    args: {
+        workspaceId: v.id("workspaces"), id: v.optional(v.id("recurringTasks")),
+        title: v.string(), every: everyV, hourUTC: v.number(), weekday: v.optional(v.number()), dayOfMonth: v.optional(v.number()),
+        priority: priorityV, assigneeId: v.optional(v.id("members")), checklist: v.optional(v.array(v.string())), enabled: v.boolean(),
+    },
+    handler: async (ctx, args) => {
+        const { member, workspace } = await requireActor(ctx, args.workspaceId)
+        if (!hasPermission(workspace, member, "manageContent")) throw new ConvexError("Only the owner and admins can set up repeating tasks")
+        const title = text(args.title, MAX.taskTitle, "Task title", { required: true, collapse: true })
+        if (!Number.isInteger(args.hourUTC) || args.hourUTC < 0 || args.hourUTC > 23) throw new ConvexError("Pick a time of day")
+        if (args.every === "week" && !(Number.isInteger(args.weekday) && args.weekday! >= 0 && args.weekday! <= 6)) throw new ConvexError("Pick a day of the week")
+        if (args.every === "month" && !(Number.isInteger(args.dayOfMonth) && args.dayOfMonth! >= 1 && args.dayOfMonth! <= 28)) throw new ConvexError("Pick a day from 1 to 28")
+        if (args.assigneeId) {
+            const m = await ctx.db.get(args.assigneeId)
+            if (!m || m.workspaceId !== args.workspaceId || m.role === "guest") throw new ConvexError("Assignee is not in this workspace")
+        }
+        const fields = {
+            title, every: args.every, hourUTC: args.hourUTC,
+            weekday: args.every === "week" ? args.weekday : undefined, dayOfMonth: args.every === "month" ? args.dayOfMonth : undefined,
+            priority: args.priority, assigneeId: args.assigneeId, checklist: cleanChecklist(args.checklist), enabled: args.enabled,
+            nextRunAt: nextRun(args.every, args.hourUTC, args.weekday, args.dayOfMonth, Date.now()),
+        }
+        if (args.id) {
+            const row = await ctx.db.get(args.id)
+            if (!row || row.workspaceId !== args.workspaceId) throw new ConvexError("Not found")
+            await ctx.db.patch(args.id, fields)
+            return args.id
+        }
+        const count = (await ctx.db.query("recurringTasks").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).take(500)).length
+        const { allowed, limit, plan } = await checkLimit(ctx, args.workspaceId, "recurring", count)
+        if (!allowed) throw new ConvexError(`LIMIT_REACHED:recurring:${limit}:${plan}`)
+        return await ctx.db.insert("recurringTasks", { workspaceId: args.workspaceId, createdBy: member._id, ...fields })
+    },
+})
+
+export const setEnabled = mutation({
+    args: { id: v.id("recurringTasks"), enabled: v.boolean() },
+    handler: async (ctx, args) => {
+        const row = await ctx.db.get(args.id)
+        if (!row) throw new ConvexError("Not found")
+        const { member, workspace } = await requireActor(ctx, row.workspaceId)
+        if (!hasPermission(workspace, member, "manageContent")) throw new ConvexError("Only the owner and admins can change repeating tasks")
+        // turning it back on starts from now, so it doesn't fire for a time that passed while it was off
+        await ctx.db.patch(row._id, { enabled: args.enabled, nextRunAt: nextRun(row.every, row.hourUTC, row.weekday, row.dayOfMonth, Date.now()) })
+        return null
+    },
+})
+
+export const remove = mutation({
+    args: { id: v.id("recurringTasks") },
+    handler: async (ctx, args) => {
+        const row = await ctx.db.get(args.id)
+        if (!row) return null
+        const { member, workspace } = await requireActor(ctx, row.workspaceId)
+        if (!hasPermission(workspace, member, "manageContent")) throw new ConvexError("Only the owner and admins can change repeating tasks")
+        await ctx.db.delete(row._id)
+        return null
+    },
+})
+
+// Hourly: make the task for every schedule that has come due.
+export const tick = internalMutation({
+    args: {},
+    handler: async (ctx) => {
+        const now = Date.now()
+        const due = await ctx.db.query("recurringTasks").withIndex("by_next_run", (q) => q.lte("nextRunAt", now)).take(200)
+        for (const r of due) {
+            const next = nextRun(r.every, r.hourUTC, r.weekday, r.dayOfMonth, now)
+            if (!r.enabled) { await ctx.db.patch(r._id, { nextRunAt: next }); continue }
+            const author = await ctx.db.get(r.createdBy)
+            if (!author || author.workspaceId !== r.workspaceId) { await ctx.db.patch(r._id, { enabled: false, nextRunAt: next }); continue }
+            const assignee = r.assigneeId ? await ctx.db.get(r.assigneeId) : null
+            const assigneeId: Id<"members"> | undefined = assignee && assignee.workspaceId === r.workspaceId ? assignee._id : undefined
+            const taskId = await ctx.db.insert("tasks", {
+                workspaceId: r.workspaceId, title: r.title, status: "todo", priority: r.priority, createdBy: author._id, assigneeId,
+                dueDate: now + (r.every === "day" ? DAY : 2 * DAY), updatedAt: now,
+                ...(r.checklist?.length ? { checklist: r.checklist.map((t) => ({ text: t, done: false })) } : {}),
+            })
+            if (assigneeId) await notify(ctx, { workspaceId: r.workspaceId, recipientId: assigneeId, senderId: author._id, type: "task_assigned", taskId, body: r.title, read: false })
+            await fire(ctx, r.workspaceId, "task.created", { task: r.title, person: "Repeating task" })
+            await ctx.db.patch(r._id, { nextRunAt: next, lastRunAt: now })
+        }
+        return null
+    },
+})

@@ -207,6 +207,8 @@ const schema = defineSchema({
         integrationName: v.optional(v.string()),
         // posted by one of the workspace's AI agents (shown with an "Agent" badge)
         agent: v.optional(v.boolean()),
+        // a poll or announcement card shown under the message text
+        embed: v.optional(v.object({ kind: v.union(v.literal("poll"), v.literal("announcement")), id: v.string() })),
         // set when the author left or was removed: their name and photo as they were, so the message still reads properly
         removedAuthor: v.optional(v.object({ name: v.string(), image: v.optional(v.string()) })),
         // when a removed author's message is erased (Free plan: 90 days after they left). Unset on paid plans, which keep full history.
@@ -298,6 +300,8 @@ const schema = defineSchema({
         parentTaskId: v.optional(v.id("tasks")),
         // the due date an overdue nudge was already sent for
         overdueNudgedFor: v.optional(v.number()),
+        // a simple tick-list inside the task
+        checklist: v.optional(v.array(v.object({ text: v.string(), done: v.boolean() }))),
     })
         .index("by_workspace_id", ["workspaceId"])
         .index("by_workspace_due", ["workspaceId", "dueDate"])
@@ -797,6 +801,61 @@ const schema = defineSchema({
         month: v.string(),
         seconds: v.number(),
     }).index("by_workspace_month", ["workspaceId", "month"]),
+    // Repeating tasks: a new task is made on each run
+    recurringTasks: defineTable({
+        workspaceId: v.id("workspaces"),
+        title: v.string(),
+        every: v.union(v.literal("day"), v.literal("week"), v.literal("month")),
+        hourUTC: v.number(),
+        weekday: v.optional(v.number()),
+        dayOfMonth: v.optional(v.number()),
+        priority: v.union(v.literal("urgent"), v.literal("high"), v.literal("medium"), v.literal("low")),
+        assigneeId: v.optional(v.id("members")),
+        checklist: v.optional(v.array(v.string())),
+        enabled: v.boolean(),
+        nextRunAt: v.number(),
+        lastRunAt: v.optional(v.number()),
+        createdBy: v.id("members"),
+    }).index("by_workspace", ["workspaceId"]).index("by_next_run", ["nextRunAt"]),
+    // Email to task: an address per workspace; mail sent to it becomes a task or a channel post
+    emailInboxes: defineTable({
+        workspaceId: v.id("workspaces"),
+        name: v.string(),
+        mode: v.union(v.literal("task"), v.literal("channel")),
+        channelId: v.optional(v.id("channels")),
+        token: v.string(),
+        enabled: v.boolean(),
+        allowedSenders: v.optional(v.array(v.string())),
+        createdBy: v.id("members"),
+        lastReceivedAt: v.optional(v.number()),
+    }).index("by_workspace", ["workspaceId"]).index("by_token", ["token"]),
+    // Polls and read-tracked announcements posted into channels
+    polls: defineTable({
+        workspaceId: v.id("workspaces"),
+        channelId: v.id("channels"),
+        messageId: v.optional(v.id("messages")),
+        question: v.string(),
+        options: v.array(v.string()),
+        multi: v.boolean(),
+        closed: v.boolean(),
+        createdBy: v.id("members"),
+    }).index("by_workspace", ["workspaceId"]),
+    pollVotes: defineTable({
+        pollId: v.id("polls"),
+        memberId: v.id("members"),
+        option: v.number(),
+    }).index("by_poll", ["pollId"]).index("by_poll_member", ["pollId", "memberId"]),
+    announcements: defineTable({
+        workspaceId: v.id("workspaces"),
+        channelId: v.id("channels"),
+        messageId: v.optional(v.id("messages")),
+        title: v.string(),
+        createdBy: v.id("members"),
+    }).index("by_workspace", ["workspaceId"]),
+    announcementReads: defineTable({
+        announcementId: v.id("announcements"),
+        memberId: v.id("members"),
+    }).index("by_announcement", ["announcementId"]).index("by_announcement_member", ["announcementId", "memberId"]),
     // Custom automation rules: when a trigger happens, post a message or create a task
     automationRules: defineTable({
         workspaceId: v.id("workspaces"),
