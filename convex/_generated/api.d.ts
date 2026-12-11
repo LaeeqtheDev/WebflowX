@@ -75,6 +75,7 @@ import type * as typing from "../typing.js";
 import type * as upload from "../upload.js";
 import type * as usage from "../usage.js";
 import type * as users from "../users.js";
+import type * as voice from "../voice.js";
 import type * as validate from "../validate.js";
 import type * as webhookSend from "../webhookSend.js";
 import type * as workspaces from "../workspaces.js";
@@ -153,6 +154,7 @@ declare const fullApi: ApiFromModules<{
   upload: typeof upload;
   usage: typeof usage;
   users: typeof users;
+  voice: typeof voice;
   validate: typeof validate;
   webhookSend: typeof webhookSend;
   workspaces: typeof workspaces;
