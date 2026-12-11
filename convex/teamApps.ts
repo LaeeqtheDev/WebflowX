@@ -11,10 +11,21 @@ import { requireApp } from "./apps"
 const DAY = 24 * 60 * 60_000
 export const BADGES = ["🙌", "🚀", "💡", "❤️", "⭐"]
 
-const nameOf = async (ctx: QueryCtx, memberId: Id<"members">) => {
-    const m = await ctx.db.get(memberId)
-    const u = m ? await ctx.db.get(m.userId) : null
-    return u?.name ?? "Former member"
+// One lookup per person per request: lists show the same few names many times.
+const nameCache = new WeakMap<object, Map<string, Promise<string>>>()
+const nameOf = (ctx: QueryCtx, memberId: Id<"members">) => {
+    let m = nameCache.get(ctx)
+    if (!m) { m = new Map(); nameCache.set(ctx, m) }
+    let hit = m.get(memberId)
+    if (!hit) {
+        hit = (async () => {
+            const member = await ctx.db.get(memberId)
+            const u = member ? await ctx.db.get(member.userId) : null
+            return u?.name ?? "Former member"
+        })()
+        m.set(memberId, hit)
+    }
+    return hit
 }
 const notGuest = (m: Doc<"members">) => { if (m.role === "guest") throw new ConvexError("Guests can't use this app") }
 
