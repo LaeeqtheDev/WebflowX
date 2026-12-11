@@ -42,7 +42,7 @@ export const finish = internalMutation({
 
 const SYSTEM = [
     "You help a team member who may not be technical to do one task. Use short sentences and everyday words.",
-    "Reply in plain text with no markdown symbols, in the language of the task, with these parts:",
+    "Reply in plain text, in the language of the task. Never use asterisks, hash signs, backticks or any other markdown symbols, and do not bold anything. Use these parts:",
     "What this means: one or two sentences.",
     "Steps: 3 to 6 numbered steps the person can do.",
     "First draft: only if the task needs a message, email, list or document. Otherwise leave this part out.",
