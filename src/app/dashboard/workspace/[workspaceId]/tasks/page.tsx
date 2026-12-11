@@ -18,7 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { toast } from "sonner"
 import { errorMessage } from "@/lib/error-message"
 import { cn } from "@/lib/utils"
-import { Plus, Loader, LayoutGrid, List, Trash2, Zap, Repeat } from "lucide-react"
+import { Plus, Loader, LayoutGrid, List, Trash2, Zap, Repeat, Search, X, ListChecks } from "lucide-react"
 import { useAssignToMe } from "@/features/tasks/use-assign-to-me-task"
 import { useGetSprints } from "@/features/tasks/use-get-sprints"
 import { useGetTasks } from "@/features/tasks/use-get-tasks"
@@ -58,6 +58,8 @@ export default function TasksPage() {
     const [dragId, setDragId] = useState<string | null>(null)
     const [dropCol, setDropCol] = useState<Status | null>(null)
     const [sprintFilter, setSprintFilter] = useState("all")
+    const [search, setSearch] = useState("")
+    const [quick, setQuick] = useState<"all" | "mine" | "overdue" | "week">("all")
 
     const isAdmin = perms.can("manageContent")
     const safeMembers = (members ?? []) as Member[]
@@ -98,11 +100,16 @@ export default function TasksPage() {
         })
     }
 
+    const q = search.trim().toLowerCase()
     const filteredTasks = (tasks ?? []).filter(t => {
         if (filterStatus !== "all" && t.status !== filterStatus) return false
         if (filterAssignee !== "all" && t.assigneeId !== filterAssignee) return false
         if (sprintFilter === "none" && t.sprintId) return false
         if (sprintFilter !== "all" && sprintFilter !== "none" && t.sprintId !== sprintFilter) return false
+        if (q && !(t.title.toLowerCase().includes(q) || (t.description ?? "").toLowerCase().includes(q))) return false
+        if (quick === "mine" && t.assigneeId !== currentMember?._id) return false
+        if (quick === "overdue" && !(t.dueDate && t.dueDate < getNow() && t.status !== "done")) return false
+        if (quick === "week" && !(t.dueDate && t.status !== "done" && t.dueDate < getNow() + 7 * 24 * 60 * 60_000)) return false
         return true
     }) as Task[]
 
@@ -114,6 +121,19 @@ export default function TasksPage() {
     const totalTasks = filteredTasks.length
     const doneTasks = filteredTasks.filter(t => t.status === "done").length
     const overallPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
+    const allTasks = (tasks ?? []) as Task[]
+    const counts = {
+        open: allTasks.filter(t => t.status !== "done").length,
+        mine: allTasks.filter(t => t.assigneeId === currentMember?._id && t.status !== "done").length,
+        overdue: allTasks.filter(t => t.dueDate && t.dueDate < getNow() && t.status !== "done").length,
+        week: allTasks.filter(t => t.dueDate && t.status !== "done" && t.dueDate < getNow() + 7 * 24 * 60 * 60_000).length,
+    }
+    const QUICK: { key: typeof quick; label: string; n: number }[] = [
+        { key: "all", label: "All open", n: counts.open },
+        { key: "mine", label: "Mine", n: counts.mine },
+        { key: "week", label: "Due this week", n: counts.week },
+        { key: "overdue", label: "Overdue", n: counts.overdue },
+    ]
 
     return (
         <div className="h-full flex max-md:flex-col overflow-hidden">
@@ -172,19 +192,32 @@ export default function TasksPage() {
                                 {safeMembers.map(m => <SelectItem key={m._id} value={m._id}>{m.user.name ?? "Unknown"}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        {currentMember && (
-                            <button type="button" aria-pressed={filterAssignee === currentMember._id}
-                                onClick={() => setFilterAssignee(filterAssignee === currentMember._id ? "all" : currentMember._id)}
-                                className={cn("h-8 max-md:h-10 rounded-lg border px-3 text-xs font-semibold transition-colors",
-                                    filterAssignee === currentMember._id ? "border-brand bg-brand/10 text-orange-ink" : "border-plum/15 text-ink/70 hover:bg-cream-deep")}>
-                                My tasks
-                            </button>
-                        )}
+                        <div className="relative">
+                            <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink/60" />
+                            <input type="search" aria-label="Search tasks" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks"
+                                className="h-8 max-md:h-10 w-40 rounded-lg border border-plum/15 bg-surface pl-8 pr-7 text-xs text-ink placeholder:text-ink/60 focus:border-brand focus:outline-none" />
+                            {search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")} className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-ink/60 hover:text-ink"><X className="size-3.5" /></button>}
+                        </div>
                         <Button type="button" variant="outline" onClick={() => setShowRepeating(true)} className="h-8 max-md:h-10 rounded-lg text-xs font-semibold"><Repeat className="mr-1 size-4" aria-hidden />Repeating</Button>
                         <Button onClick={() => setShowCreate(true)} className="bg-brand hover:bg-brand-hover text-white h-8 max-md:h-10 text-xs rounded-lg font-semibold">
                             <Plus className="size-4 mr-1" /> New task
                         </Button>
                     </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-plum/12 bg-surface px-4 py-2 md:px-6">
+                    {QUICK.map(f => (
+                        <button key={f.key} type="button" aria-pressed={quick === f.key} onClick={() => setQuick(f.key)}
+                            className={cn("rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                                quick === f.key ? "bg-ink text-cream-soft" : "text-ink/75 hover:bg-cream-deep",
+                                f.key === "overdue" && f.n > 0 && quick !== f.key && "text-red-600 dark:text-red-400")}>
+                            {f.label} <span className="tabular-nums opacity-75">{f.n}</span>
+                        </button>
+                    ))}
+                    {(search || quick !== "all" || filterStatus !== "all" || filterAssignee !== "all") && (
+                        <button type="button" onClick={() => { setSearch(""); setQuick("all"); setFilterStatus("all"); setFilterAssignee("all") }}
+                            className="ml-auto rounded-full px-3 py-1 text-xs font-medium text-ink/70 hover:bg-cream-deep">Clear filters</button>
+                    )}
                 </div>
 
                 {isLoading ? (
@@ -234,7 +267,7 @@ export default function TasksPage() {
                                                 </div>
                                             ))}
                                             {colTasks.length === 0 && (
-                                                <div className="text-xs text-ink/65 text-center py-6 border border-dashed border-plum/15 rounded-lg">No tasks</div>
+                                                <div className="rounded-lg border border-dashed border-plum/15 py-6 text-center text-xs text-ink/65">Nothing here</div>
                                             )}
                                         </div>
                                     </div>
@@ -261,7 +294,7 @@ export default function TasksPage() {
                                 </thead>
                                 <tbody>
                                     {filteredTasks.length === 0 ? (
-                                        <tr><td colSpan={9} className="text-center py-10 text-ink/65 text-xs">No tasks found</td></tr>
+                                        <tr><td colSpan={9} className="px-4 py-12 text-center"><span className="flex flex-col items-center gap-2"><ListChecks aria-hidden className="size-6 text-ink/60" /><span className="text-sm font-semibold text-ink">No tasks match</span><span className="text-xs text-ink/70">Try clearing the filters, or make a new task.</span></span></td></tr>
                                     ) : filteredTasks.map(task => (
                                         <tr key={task._id} className="border-t border-plum/8 hover:bg-cream-soft transition-colors cursor-pointer" onClick={() => setSelectedTask(task)}>
                                             <td className="px-4 py-2.5">

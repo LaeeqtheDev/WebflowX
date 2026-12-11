@@ -30,7 +30,7 @@ const AppsPage = () => {
           {data && (
             <>
               {!data.canManage && <p className="rounded-xl bg-cream-deep2 px-4 py-3 text-sm text-ink/75">Only the owner and admins can add apps. Ask one of them if you want something here.</p>}
-              <StarterPacks workspaceId={workspaceId} installed={data.apps} canManage={data.canManage} />
+              {data.fresh && data.isAdmin && <StarterPacks workspaceId={workspaceId} installed={data.apps} isAdmin={data.isAdmin} />}
               <h2 className="-mb-2 text-sm font-semibold text-ink">Extras you can switch on</h2>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {TEAM_APPS.map((a) => {

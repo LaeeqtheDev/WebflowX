@@ -35,7 +35,7 @@ describe("apps install", () => {
     await expect(asUser(t, ids.dev).mutation(api.apps.setInstalled, { workspaceId: ids.ws, app: "ideas", on: true })).rejects.toThrow(/Only admins/)
     await expect(asUser(t, ids.owner).mutation(api.apps.setInstalled, { workspaceId: ids.ws, app: "nope", on: true })).rejects.toThrow(/Unknown app/)
     await turnOn(t, ids, "ideas"); await turnOn(t, ids, "ideas")
-    expect(await asUser(t, ids.dev).query(api.apps.installed, { workspaceId: ids.ws })).toEqual({ apps: ["ideas"], canManage: false })
+    expect(await asUser(t, ids.dev).query(api.apps.installed, { workspaceId: ids.ws })).toEqual({ apps: ["ideas"], canManage: false, isAdmin: false, fresh: true })
     await asUser(t, ids.owner).mutation(api.apps.setInstalled, { workspaceId: ids.ws, app: "ideas", on: false })
     expect((await asUser(t, ids.owner).query(api.apps.installed, { workspaceId: ids.ws }))?.apps).toEqual([])
   })

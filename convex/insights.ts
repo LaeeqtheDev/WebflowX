@@ -96,7 +96,9 @@ export const get = query({
         }
 
         const members = (await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", args.workspaceId)).take(2_001)).filter((m) => m.role !== "guest")
-        const active = new Set<string>([...perMember.keys(), ...doneBy])
+        // only current, non-guest members count as active, so the share can never go over 100%
+        const ids = new Set(members.map((m) => m._id as string))
+        const active = new Set<string>([...perMember.keys(), ...doneBy].filter((id) => ids.has(id)))
         const silent = members.filter((m) => !active.has(m._id)).length
 
         // optional apps: only mentioned when switched on and enough people answered
