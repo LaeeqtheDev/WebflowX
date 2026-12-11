@@ -87,6 +87,32 @@ export const TEMPLATES: Template[] = [
     useCase: "remote-teams",
   },
   {
+    key: "dispatch",
+    name: "Dispatch and logistics",
+    audience: "Dispatchers, fleets and freight teams",
+    description: "Channels for loads, drivers and customer updates, a daily checklist and a load handoff note.",
+    channels: ["dispatch", "loads", "drivers", "customer-updates"],
+    tasks: [
+      { title: "List this week's loads and who covers each one", status: "todo", priority: "high" },
+      { title: "Agree who updates the customer and how often", status: "todo", priority: "high" },
+      { title: "Write the end-of-day handoff for the next shift", status: "backlog", priority: "medium" },
+    ],
+    note: { title: "Load handoff", body: "Load / reference:\nPickup and delivery:\nDriver:\nStatus:\nProblems or delays:\nCustomer told:\n" },
+  },
+  {
+    key: "students",
+    name: "Class or study group",
+    audience: "Teachers, tutors and study groups",
+    description: "Channels for announcements, homework, questions and resources, plus a first-week checklist.",
+    channels: ["announcements", "homework", "questions", "resources"],
+    tasks: [
+      { title: "Post the class rules and when questions get answered", status: "todo", priority: "high" },
+      { title: "Share this week's homework with a due date", status: "todo", priority: "high" },
+      { title: "Collect the notes and links everyone needs", status: "backlog", priority: "medium" },
+    ],
+    note: { title: "Class guide", body: "Class and time:\nWhere homework goes:\nHow to ask for help:\nUseful links:\n" },
+  },
+  {
     key: "friends",
     name: "Friends and projects",
     audience: "Friend groups, student projects and small communities",
