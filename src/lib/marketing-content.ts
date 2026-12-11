@@ -341,6 +341,15 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-16",
+    title: "One-click apps and smarter Insights",
+    points: [
+      "The Apps page is now a one-click store: add an Idea board, a Kudos wall or a weekly Team pulse to your workspace.",
+      "Insights now explains what your activity means: when your team is busiest, how long tasks take, who has the most open work and which channels have gone quiet.",
+      "Zapier, Make, GitHub and developer tools moved to Settings, Integrations.",
+    ],
+  },
+  {
     date: "2026-12-15",
     title: "Repeating tasks, checklists, polls and announcements",
     points: [

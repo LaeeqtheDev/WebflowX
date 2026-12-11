@@ -273,7 +273,7 @@ export const IntegrationsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces
           <h3 className="text-[15px] font-semibold tracking-tight text-ink">Developer docs</h3>
           <p className="text-[13px] leading-relaxed text-ink/65">Send your key in the <code className="rounded bg-cream px-1">Authorization</code> header. Up to 120 requests a minute per key.</p>
           <div className="mt-1 flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-lg border border-plum/10 bg-cream px-3 py-2 text-xs text-ink">{site}/api/v1</code>
+            <code className="min-w-0 flex-1 truncate rounded-lg border border-plum/10 bg-cream px-3 py-2 text-xs text-ink">Your API address (hidden, use Copy)</code>
             <CopyBtn value={`${site}/api/v1`} />
           </div>
         </div>
@@ -288,7 +288,7 @@ export const IntegrationsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces
             ))}
           </div>
           <div className="relative p-3 sm:p-4">
-            <pre className="whitespace-pre-wrap break-all rounded-xl bg-rail p-4 pr-20 text-xs leading-relaxed text-white/90">{docs[doc].code}</pre>
+            <pre className="whitespace-pre-wrap break-all rounded-xl bg-rail p-4 pr-20 text-xs leading-relaxed text-white/90">{docs[doc].code.split(site).join("YOUR_API_ADDRESS")}</pre>
             <div className="absolute right-5 top-5 sm:right-7 sm:top-7"><CopyBtn value={docs[doc].code} /></div>
           </div>
         </div>

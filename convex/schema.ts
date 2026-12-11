@@ -92,6 +92,8 @@ const schema = defineSchema({
                 v.literal("enterprise")
             )
         ),
+        // team apps switched on from the Apps page (ids like "ideas", "kudos", "pulse")
+        apps: v.optional(v.array(v.string())),
         // invite controls
         joinCodeExpiresAt: v.optional(v.number()),
         invitesDisabled: v.optional(v.boolean()),
@@ -725,6 +727,32 @@ const schema = defineSchema({
         .index("by_workspace_recipient", ["workspaceId", "recipientId"])
         .index("by_recipient_read", ["recipientId", "read"])
         .index("by_recipient_read_type", ["recipientId", "read", "type"]),
+
+    // ---------- team apps (switched on from the Apps page) ----------
+    ideas: defineTable({
+        workspaceId: v.id("workspaces"),
+        createdBy: v.id("members"),
+        title: v.string(),
+        details: v.optional(v.string()),
+        status: v.union(v.literal("open"), v.literal("planned"), v.literal("done"), v.literal("declined")),
+        votes: v.number(),
+    }).index("by_workspace", ["workspaceId"]),
+    ideaVotes: defineTable({ ideaId: v.id("ideas"), memberId: v.id("members") })
+        .index("by_idea", ["ideaId"]).index("by_idea_member", ["ideaId", "memberId"]),
+    kudos: defineTable({
+        workspaceId: v.id("workspaces"),
+        fromId: v.id("members"),
+        toId: v.id("members"),
+        message: v.string(),
+        badge: v.string(),
+    }).index("by_workspace", ["workspaceId"]),
+    // one answer per person per week; only averages are ever shown, and only when enough people answered
+    pulses: defineTable({
+        workspaceId: v.id("workspaces"),
+        memberId: v.id("members"),
+        week: v.string(),
+        score: v.number(),
+    }).index("by_workspace_week", ["workspaceId", "week"]).index("by_member_week", ["memberId", "week"]),
 
     // ---------- agents: memory, budget, Ask panel, automations ----------
 

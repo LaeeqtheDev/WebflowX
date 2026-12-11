@@ -46,13 +46,15 @@ describe("workspace insights", () => {
     })
     const r = await asUser(t, ids.owner).query(api.insights.get, { workspaceId: ids.ws })
     if (!r || !r.allowed) throw new Error("expected insights")
-    expect(r.totals.messages).toBe(4)
-    expect(r.topTalkers).toEqual([{ name: "Dev Patel", count: 3 }, { name: "Olivia Owner", count: 1 }])
+    expect(r.messages.now).toBe(4)
+    expect(r.channels.busiest).toEqual([{ name: "general", count: 4 }])
+    expect(r.hours.reduce((a, b) => a + b, 0)).toBe(4)
+    expect(r.hours[6 * 24 + 10]).toBe(4) // Saturday 10:00 UTC
+    expect(r.people).toMatchObject({ active: 2, total: 2, silent: 0 })
     expect(r.series).toHaveLength(30)
-    expect(r.series[29]).toMatchObject({ day: "2026-12-12", messages: 4 })
   })
 
-  it("summarises tasks, meetings and this month's usage", async () => {
+  it("summarises task flow, workload and meetings", async () => {
     const { t, ids } = await setup()
     const day = 86_400_000
     await t.run(async (ctx) => {
@@ -66,11 +68,13 @@ describe("workspace insights", () => {
     })
     const r = await asUser(t, ids.owner).query(api.insights.get, { workspaceId: ids.ws })
     if (!r || !r.allowed) throw new Error("expected insights")
-    expect(r.totals).toMatchObject({ tasksCreated: 3, tasksDone: 1, overdue: 1, meetings: 1, meetingMinutes: 30, people: 2 })
-    expect(r.status).toMatchObject({ todo: 1, in_progress: 1, done: 1 })
-    expect(r.topFinishers).toEqual([{ name: "Dev Patel", count: 1 }])
-    expect(r.usage.voiceMinutes).toEqual({ used: 2, limit: 600 })
-    expect(r.usage.agentRuns.limit).toBeGreaterThan(0)
+    expect(r.flow).toMatchObject({ created: 3, finished: 1, overdue: 1 })
+    expect(r.flow.avgDaysToFinish).toBe(0)
+    expect(r.workload).toEqual([])
+    expect(r.unassigned).toBe(2)
+    expect(r.meetings).toEqual({ count: 1, minutes: 30 })
+    expect(r.people.total).toBe(2)
+    expect(JSON.stringify(r)).not.toContain("voice")
   })
 
   it("switches range, compares with the period before and lists what is late", async () => {
@@ -90,7 +94,8 @@ describe("workspace insights", () => {
     expect((await get(90)).series).toHaveLength(90)
     expect((await get(5)).series).toHaveLength(30) // anything else falls back to 30
     const r = await get(30)
-    expect(r.before).toEqual({ messages: 0, tasksCreated: 0, tasksDone: 0 })
+    expect(r.messages).toEqual({ now: 1, before: 0 })
+    expect(r.workload).toEqual([{ name: "Dev Patel", open: 1, late: 1 }])
     expect(r.overdueList).toEqual([{ title: "Send the quote", daysLate: 3, who: "Dev Patel" }])
   })
 })

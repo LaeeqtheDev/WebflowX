@@ -254,6 +254,13 @@ export const purge = internalMutation({
         }
         if (fileRows.length === BATCH) more = true
 
+        for (const idea of await ctx.db.query("ideas").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(50)) {
+            const votes = await ctx.db.query("ideaVotes").withIndex("by_idea", (q) => q.eq("ideaId", idea._id)).take(500)
+            for (const vote of votes) await ctx.db.delete(vote._id)
+            if (votes.length === 500) { more = true; continue }
+            await ctx.db.delete(idea._id)
+        }
+        if (await ctx.db.query("ideas").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).first()) more = true
         // polls and announcements go with their votes and read marks, so nothing is left pointing at deleted rows
         for (const poll of await ctx.db.query("polls").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(50)) {
             const votes = await ctx.db.query("pollVotes").withIndex("by_poll", (q) => q.eq("pollId", poll._id)).take(500)
@@ -282,6 +289,8 @@ export const purge = internalMutation({
             await ctx.db.query("savedMessages").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("attachments").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("integrations").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
+            await ctx.db.query("kudos").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(BATCH),
+            await ctx.db.query("pulses").withIndex("by_workspace_week", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("recurringTasks").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("voiceUsage").withIndex("by_workspace_month", (q) => q.eq("workspaceId", wid)).take(BATCH),
