@@ -44,6 +44,7 @@ import type * as exports from "../exports.js";
 import type * as files from "../files.js";
 import type * as http from "../http.js";
 import type * as imports from "../imports.js";
+import type * as insights from "../insights.js";
 import type * as integrations from "../integrations.js";
 import type * as limits from "../limits.js";
 import type * as liveblocks from "../liveblocks.js";
@@ -123,6 +124,7 @@ declare const fullApi: ApiFromModules<{
   files: typeof files;
   http: typeof http;
   imports: typeof imports;
+  insights: typeof insights;
   integrations: typeof integrations;
   limits: typeof limits;
   liveblocks: typeof liveblocks;
