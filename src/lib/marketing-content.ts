@@ -341,6 +341,14 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-13",
+    title: "Voice rooms in every channel",
+    points: [
+      "Drop into a voice room inside any channel: audio only, up to 25 people, nothing recorded.",
+      "Every plan includes monthly voice minutes: 600 on Free, 6,000 on Startup, 30,000 on Growth and 150,000 on Enterprise.",
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "AI help that grows with your team, yearly pricing and demos",
     points: [

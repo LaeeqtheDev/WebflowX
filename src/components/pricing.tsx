@@ -25,16 +25,17 @@ const rows = [
   "Incoming webhooks",
   "Outgoing webhooks",
   "GitHub connections",
+  "Voice minutes / month",
 ];
 
 // the same rows in everyday words, in the same order
-const plainRows = ["Team spaces", "People", "Group chats", "Private notes", "Team notes", "Pages and lists", "Entries in lists", "Meetings each month", "Meeting summaries each month", "AI helper jobs each month", "Space for files", "Old messages you can see", "Invited outsiders", "Keys to connect other tools", "Updates from other tools", "Updates sent to other tools", "Links to code projects (GitHub)"];
+const plainRows = ["Team spaces", "People", "Group chats", "Private notes", "Team notes", "Pages and lists", "Entries in lists", "Meetings each month", "Meeting summaries each month", "AI helper jobs each month", "Space for files", "Old messages you can see", "Invited outsiders", "Keys to connect other tools", "Updates from other tools", "Updates sent to other tools", "Links to code projects (GitHub)", "Voice chat minutes each month"];
 
 const plans = [
-  { name: "Free", price: "$0", v: ["1", "50", "5", "10", "20", "20", "500", "5", "2", "5", "250 MB", "Unlimited", "None", "None", "None", "None", "None"] },
-  { key: "startup", name: "Startup", price: "$29", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None"] },
-  { key: "growth", name: "Growth", price: "$79", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5"] },
-  { key: "enterprise", name: "Enterprise", price: "$249", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited"] },
+  { name: "Free", price: "$0", v: ["1", "50", "5", "10", "20", "20", "500", "5", "2", "5", "250 MB", "Unlimited", "None", "None", "None", "None", "None", "600"] },
+  { key: "startup", name: "Startup", price: "$29", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None", "6,000"] },
+  { key: "growth", name: "Growth", price: "$79", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5", "30,000"] },
+  { key: "enterprise", name: "Enterprise", price: "$249", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "150,000"] },
 ];
 
 // Matches STRIPE_TRIAL_DAYS on the Convex deployment (default 14). Checkout gives a no-card trial to workspaces that never subscribed.
@@ -42,7 +43,7 @@ const TRIAL_DAYS = 14
 
 // what each plan is for, in the words a buyer uses; the full limits table sits below for anyone checking details
 const cards = [
-  { key: "free", name: "Free", price: "$0", for: "Try it with a small team", cta: "Start free", points: ["Up to 50 people", <Say key="s66" t={"Chat, docs, tasks and meetings"} p={"Messages, files, to-dos and video calls"} />, <Say key="s65" t={"5 meetings and 2 AI summaries a month"} p={"5 meetings and 2 meeting summaries a month"} />, <Say key="s64" t={"5 agent runs a month, plus 1 per person"} p={"5 AI helper jobs a month, plus 1 per person"} />, <Say key="s63" t={"Full message history"} p={"See the last 90 days of messages"} />] },
+  { key: "free", name: "Free", price: "$0", for: "Try it with a small team", cta: "Start free", points: ["Up to 50 people", <Say key="s66" t={"Chat, docs, tasks and meetings"} p={"Messages, files, to-dos and video calls"} />, <Say key="s65" t={"5 meetings and 2 AI summaries a month"} p={"5 meetings and 2 meeting summaries a month"} />, <Say key="s64" t={"5 agent runs a month, plus 1 per person"} p={"5 AI helper jobs a month, plus 1 per person"} />, "Voice rooms in every channel", <Say key="s63" t={"Full message history"} p={"Keep every old message"} />] },
   { key: "startup", name: "Startup", price: "$29", for: <Say t={"Small teams moving off four apps"} p={"Small teams tired of juggling apps"} />, cta: "Start with Startup", popular: true, points: ["Up to 75 people", <Say key="s62" t={"Unlimited message history"} p={"Keep every message"} />, <Say key="s61" t={"20 meetings and 10 AI summaries a month"} p={"20 meetings and 10 meeting summaries a month"} />, <Say key="s60" t={"50 agent runs a month, plus 2 per person"} p={"50 AI helper jobs a month, plus 2 per person"} />, <Say key="s59" t={"Guests, API keys and webhooks"} p={"Invite clients and connect other tools"} />] },
   { key: "growth", name: "Growth", price: "$79", for: <Say t={"Growing teams that run on meetings"} p={"Growing teams with lots of meetings"} />, cta: "Start with Growth", points: ["Up to 150 people", <Say key="s58" t={"50 meetings and 30 AI summaries a month"} p={"50 meetings and 30 meeting summaries a month"} />, <Say key="s57" t={"200 agent runs a month, plus 4 per person"} p={"200 AI helper jobs a month, plus 4 per person"} />, <Say key="s56" t={"GitHub and outgoing webhooks"} p={"Send updates to your other tools"} />, <Say key="s55" t={"Require two-step verification"} p={"Make extra sign-in protection compulsory"} />] },
   { key: "enterprise", name: "Enterprise", price: "$249", for: "Whole companies", cta: "Start with Enterprise", points: [<Say key="s54" t={"Unlimited people and workspaces"} p={"Unlimited people and team spaces"} />, <Say key="s53" t={"200 meetings and 150 AI summaries a month"} p={"200 meetings and 150 meeting summaries a month"} />, <Say key="s52" t={"1,000 agent runs a month"} p={"1,000 AI helper jobs a month"} />, <Say key="s51" t={"1 TB of storage"} p={"1 TB of space for files"} />, "Everything in Growth"] },
