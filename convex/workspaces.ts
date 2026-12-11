@@ -10,6 +10,7 @@ import { assertPhoto, release } from './files';
 import { checkLimit, getPlan, PLANS } from './limits';
 import { MAX, text } from './validate';
 import { throttle } from './rateLimit';
+import { fire } from './rules';
 
 const generateCode = () => {
     const alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -266,6 +267,7 @@ export const purge = internalMutation({
             await ctx.db.query("savedMessages").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("attachments").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("integrations").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
+            await ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("voiceUsage").withIndex("by_workspace_month", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("dbRows").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
@@ -440,6 +442,7 @@ export const join = mutation({
             workspaceId: workspace._id,
             role: "member"
         })
+        await fire(ctx, workspace._id, "member.joined", { member: (await ctx.db.get(userId))?.name ?? "Someone" })
 
         return workspace._id;
     }
