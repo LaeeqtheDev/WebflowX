@@ -1,5 +1,6 @@
 "use client"
 
+import { cleanAiText } from "@/lib/plain-text"
 import { useState } from "react"
 import { useAction } from "convex/react"
 import { Copy, Loader, Sparkles } from "lucide-react"
@@ -23,7 +24,7 @@ export const TaskHelp = ({ taskId }: { taskId: Id<"tasks"> }) => {
     }
 
     const copy = async () => {
-        try { await navigator.clipboard.writeText(answer ?? ""); toast.success("Copied") }
+        try { await navigator.clipboard.writeText(cleanAiText(answer ?? "")); toast.success("Copied") }
         catch { toast.error("Couldn't copy. Select it and copy by hand.") }
     }
 
@@ -39,7 +40,7 @@ export const TaskHelp = ({ taskId }: { taskId: Id<"tasks"> }) => {
             <div aria-live="polite">
                 {answer && (
                     <div className="mt-3 border-t border-plum/10 pt-3">
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{answer}</p>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{cleanAiText(answer)}</p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                             <p className="text-[11px] text-ink/60">Only you see this. AI can be wrong, so check it. Uses one agent run.</p>
                             <Button type="button" size="sm" variant="outline" onClick={copy} className="h-8 gap-1.5 rounded-lg text-xs"><Copy className="size-3.5" /> Copy</Button>

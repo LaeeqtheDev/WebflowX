@@ -2,7 +2,7 @@
 import { v, ConvexError } from "convex/values"
 import { mutation, query, QueryCtx, MutationCtx } from "./_generated/server"
 import { Id } from "./_generated/dataModel"
-import { requireActor, hasPermission } from "./permissions"
+import { requireActor, hasPermission, isAdminLike } from "./permissions"
 
 export const APP_IDS = ["ideas", "kudos", "pulse"] as const
 export type AppId = (typeof APP_IDS)[number]
@@ -19,7 +19,16 @@ export const installed = query({
     handler: async (ctx, args) => {
         const a = await requireActor(ctx, args.workspaceId).catch(() => null)
         if (!a) return null
-        return { apps: (a.workspace.apps ?? []).filter((x) => (APP_IDS as readonly string[]).includes(x)), canManage: hasPermission(a.workspace, a.member, "editWorkspace") }
+        // "fresh" decides whether the set-up-my-workspace packs are offered at all: a workspace already
+        // in use doesn't need them, and nobody should be able to pour a template into a busy workspace.
+        const channels = await ctx.db.query("channels").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", args.workspaceId)).take(4)
+        const tasks = await ctx.db.query("tasks").withIndex("by_workspace_id", (q) => q.eq("workspaceId", args.workspaceId)).take(3)
+        return {
+            apps: (a.workspace.apps ?? []).filter((x) => (APP_IDS as readonly string[]).includes(x)),
+            canManage: hasPermission(a.workspace, a.member, "editWorkspace"),
+            isAdmin: isAdminLike(a.workspace, a.member),
+            fresh: channels.length <= 2 && tasks.length === 0,
+        }
     },
 })
 

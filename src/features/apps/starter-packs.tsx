@@ -15,7 +15,7 @@ import { TEAM_APPS } from "@/lib/apps"
 
 const appName = (id: string) => TEAM_APPS.find((a) => a.id === id)?.name ?? id
 
-export const StarterPacks = ({ workspaceId, installed, canManage }: { workspaceId: Id<"workspaces">; installed: string[]; canManage: boolean }) => {
+export const StarterPacks = ({ workspaceId, installed, isAdmin }: { workspaceId: Id<"workspaces">; installed: string[]; isAdmin: boolean }) => {
   const convex = useConvex()
   const createChannel = useMutation(api.channels.create)
   const createTask = useMutation(api.tasks.create)
@@ -28,28 +28,40 @@ export const StarterPacks = ({ workspaceId, installed, canManage }: { workspaceI
   const apply = async (pack: Pack) => {
     setBusy(true)
     const done = { channels: 0, tasks: 0, rules: 0, apps: 0 }
-    let limited = false
+    const skipped: string[] = []
     try {
+      // Everything below only ADDS. Nothing in the workspace is renamed, moved or deleted,
+      // and anything with the same name is left alone so applying twice changes nothing.
       for (const c of pack.channels) {
         try { await createChannel({ name: c, workspaceId }); done.channels++ } catch (e) {
           const msg = errorMessage(e)
           if (/already exists/i.test(msg)) continue
-          if (parseLimitError(msg)) { limited = true; break }
+          if (parseLimitError(msg)) { skipped.push("some channels (plan limit)"); break }
         }
       }
-      for (const t of pack.tasks) { try { await createTask({ workspaceId, title: t.title, status: t.status, priority: t.priority }); done.tasks++ } catch { /* keep going */ } }
-      try { await createNote({ workspaceId, title: pack.note.title, body: pack.note.body, type: "workspace" }) } catch { /* optional */ }
-      for (const a of pack.apps) { if (!installed.includes(a)) { try { await setApp({ workspaceId, app: a, on: true }); done.apps++ } catch { /* optional */ } } }
+      const [existingTasks, existingNotes] = await Promise.all([
+        convex.query(api.tasks.get, { workspaceId }).catch(() => []),
+        convex.query(api.notes.get, { workspaceId, type: "workspace" }).catch(() => []),
+      ])
+      const haveTask = new Set(existingTasks.map((t) => t.title.trim().toLowerCase()))
+      for (const t of pack.tasks) {
+        if (haveTask.has(t.title.trim().toLowerCase())) continue
+        try { await createTask({ workspaceId, title: t.title, status: t.status, priority: t.priority }); done.tasks++ } catch { skipped.push("some to-dos") }
+      }
+      if (!existingNotes.some((n) => n.title.trim().toLowerCase() === pack.note.title.trim().toLowerCase())) {
+        try { await createNote({ workspaceId, title: pack.note.title, body: pack.note.body, type: "workspace" }) } catch { skipped.push("the note") }
+      }
+      for (const a of pack.apps) { if (!installed.includes(a)) { try { await setApp({ workspaceId, app: a, on: true }); done.apps++ } catch { skipped.push("some apps") } } }
       const [channels, existing] = await Promise.all([convex.query(api.channels.get, { workspaceId }), convex.query(api.rules.list, { workspaceId })])
       const have = new Set((existing?.rules ?? []).map((r) => r.name))
       const target = channels.find((c) => pack.channels.includes(c.name) && !c.isPrivate) ?? channels.find((c) => !c.isPrivate)
       for (const r of pack.rules) {
         if (have.has(r.name) || (r.action === "post" && !target)) continue
-        try { await saveRule({ workspaceId, name: r.name, trigger: r.trigger, action: r.action, channelId: r.action === "post" ? target?._id : undefined, text: r.text, enabled: true }); done.rules++ } catch { /* plan limit on rules: skip */ }
+        try { await saveRule({ workspaceId, name: r.name, trigger: r.trigger, action: r.action, channelId: r.action === "post" ? target?._id : undefined, text: r.text, enabled: true }); done.rules++ } catch { skipped.push("the rules") }
       }
       const bits = [done.channels && `${done.channels} channels`, done.tasks && `${done.tasks} to-dos`, done.rules && `${done.rules} rules`, done.apps && `${done.apps} apps`].filter(Boolean).join(", ")
-      toast.success(bits ? `Done. Added ${bits}.` : "Everything from this pack was already here.")
-      if (limited) toast.message("Some channels were skipped because your plan's channel limit was reached.")
+      toast.success(bits ? `Done. Added ${bits}.` : "Everything from this pack was already here, so nothing changed.")
+      if (skipped.length) toast.message(`Couldn't add ${[...new Set(skipped)].join(" and ")}. Nothing was removed.`)
       setOpen(null)
     } finally { setBusy(false) }
   }
@@ -58,15 +70,15 @@ export const StarterPacks = ({ workspaceId, installed, canManage }: { workspaceI
     <section aria-labelledby="packs-h">
       <div className="flex items-center gap-2">
         <Sparkles aria-hidden className="size-4 text-brand" />
-        <h2 id="packs-h" className="text-sm font-semibold text-ink">Set up my workspace</h2>
+        <h2 id="packs-h" className="text-sm font-semibold text-ink">Finish setting up this workspace</h2>
       </div>
-      <p className="mt-1 text-sm text-ink/70">Pick the one that sounds like your team. We add the channels, first to-dos, a note, ready rules and the right apps. Nothing is removed and you can change it all later.</p>
+      <p className="mt-1 text-sm text-ink/70">Your workspace is still empty, so pick the one that sounds like your team. It only <strong className="font-semibold">adds</strong> channels, first to-dos, a note, ready rules and the right apps. Nothing is ever renamed or deleted, and anything you already have is left alone.</p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {PACKS.map((p) => {
           const n = packCount(p)
           return (
             <li key={p.key}>
-              <button type="button" disabled={!canManage} onClick={() => setOpen(p)}
+              <button type="button" disabled={!isAdmin} onClick={() => setOpen(p)}
                 className="group flex h-full w-full flex-col rounded-2xl border border-plum/12 bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_8px_24px_-12px_rgba(20,12,40,.25)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0">
                 <span className="text-sm font-semibold text-ink">{p.name}</span>
                 <span className="mt-0.5 text-xs text-ink/60">{p.audience}</span>
@@ -85,7 +97,7 @@ export const StarterPacks = ({ workspaceId, installed, canManage }: { workspaceI
             <>
               <DialogHeader>
                 <DialogTitle>{open.name}</DialogTitle>
-                <DialogDescription>This is exactly what gets added. Anything that already exists is skipped.</DialogDescription>
+                <DialogDescription>This is exactly what gets added. Nothing is deleted or renamed, and anything you already have is skipped.</DialogDescription>
               </DialogHeader>
               <ul className="space-y-3 text-sm text-ink/85">
                 <li className="flex gap-2"><Hash aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" /><span>Channels: {open.channels.map((c) => `#${c}`).join(", ")}</span></li>
