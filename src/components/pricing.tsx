@@ -1,5 +1,7 @@
+"use client";
+
 import { Say } from "./landing/audience";
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { Heading, Label, Reveal } from "./landing/ui";
@@ -23,16 +25,17 @@ const rows = [
   "Incoming webhooks",
   "Outgoing webhooks",
   "GitHub connections",
+  "Voice minutes / month",
 ];
 
 // the same rows in everyday words, in the same order
-const plainRows = ["Team spaces", "People", "Group chats", "Private notes", "Team notes", "Pages and lists", "Entries in lists", "Meetings each month", "Meeting summaries each month", "AI helper jobs each month", "Space for files", "Old messages you can see", "Invited outsiders", "Keys to connect other tools", "Updates from other tools", "Updates sent to other tools", "Links to code projects (GitHub)"];
+const plainRows = ["Team spaces", "People", "Group chats", "Private notes", "Team notes", "Pages and lists", "Entries in lists", "Meetings each month", "Meeting summaries each month", "AI helper jobs each month", "Space for files", "Old messages you can see", "Invited outsiders", "Keys to connect other tools", "Updates from other tools", "Updates sent to other tools", "Links to code projects (GitHub)", "Voice chat minutes each month"];
 
 const plans = [
-  { name: "Free", price: "$0", v: ["1", "50", "5", "10", "20", "20", "500", "5", "2", "5", "250 MB", "Unlimited", "None", "None", "None", "None", "None"] },
-  { key: "startup", name: "Startup", price: "$29", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None"] },
-  { key: "growth", name: "Growth", price: "$79", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5"] },
-  { key: "enterprise", name: "Enterprise", price: "$249", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited"] },
+  { name: "Free", price: "$0", v: ["1", "50", "5", "10", "20", "20", "500", "5", "2", "5", "250 MB", "Unlimited", "None", "None", "None", "None", "None", "600"] },
+  { key: "startup", name: "Startup", price: "$29", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None", "6,000"] },
+  { key: "growth", name: "Growth", price: "$79", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5", "30,000"] },
+  { key: "enterprise", name: "Enterprise", price: "$249", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "150,000"] },
 ];
 
 // Matches STRIPE_TRIAL_DAYS on the Convex deployment (default 14). Checkout gives a no-card trial to workspaces that never subscribed.
@@ -40,13 +43,15 @@ const TRIAL_DAYS = 14
 
 // what each plan is for, in the words a buyer uses; the full limits table sits below for anyone checking details
 const cards = [
-  { key: "free", name: "Free", price: "$0", for: "Try it with a small team", cta: "Start free", points: ["Up to 50 people", <Say key="s66" t={"Chat, docs, tasks and meetings"} p={"Messages, files, to-dos and video calls"} />, <Say key="s65" t={"5 meetings and 2 AI summaries a month"} p={"5 meetings and 2 meeting summaries a month"} />, <Say key="s64" t={"5 agent runs a month"} p={"5 AI helper jobs a month"} />, <Say key="s63" t={"90 days of message history"} p={"See the last 90 days of messages"} />] },
-  { key: "startup", name: "Startup", price: "$29", for: <Say t={"Small teams moving off four apps"} p={"Small teams tired of juggling apps"} />, cta: "Start with Startup", popular: true, points: ["Up to 75 people", <Say key="s62" t={"Unlimited message history"} p={"Keep every message"} />, <Say key="s61" t={"20 meetings and 10 AI summaries a month"} p={"20 meetings and 10 meeting summaries a month"} />, <Say key="s60" t={"50 agent runs a month"} p={"50 AI helper jobs a month"} />, <Say key="s59" t={"Guests, API keys and webhooks"} p={"Invite clients and connect other tools"} />] },
-  { key: "growth", name: "Growth", price: "$79", for: <Say t={"Growing teams that run on meetings"} p={"Growing teams with lots of meetings"} />, cta: "Start with Growth", points: ["Up to 150 people", <Say key="s58" t={"50 meetings and 30 AI summaries a month"} p={"50 meetings and 30 meeting summaries a month"} />, <Say key="s57" t={"200 agent runs a month"} p={"200 AI helper jobs a month"} />, <Say key="s56" t={"GitHub and outgoing webhooks"} p={"Send updates to your other tools"} />, <Say key="s55" t={"Require two-step verification"} p={"Make extra sign-in protection compulsory"} />] },
+  { key: "free", name: "Free", price: "$0", for: "Try it with a small team", cta: "Start free", points: ["Up to 50 people", <Say key="s66" t={"Chat, docs, tasks and meetings"} p={"Messages, files, to-dos and video calls"} />, <Say key="s65" t={"5 meetings and 2 AI summaries a month"} p={"5 meetings and 2 meeting summaries a month"} />, <Say key="s64" t={"5 agent runs a month, plus 1 per person"} p={"5 AI helper jobs a month, plus 1 per person"} />, "Voice rooms in every channel", <Say key="s63" t={"Full message history"} p={"Keep every old message"} />] },
+  { key: "startup", name: "Startup", price: "$29", for: <Say t={"Small teams moving off four apps"} p={"Small teams tired of juggling apps"} />, cta: "Start with Startup", popular: true, points: ["Up to 75 people", <Say key="s62" t={"Unlimited message history"} p={"Keep every message"} />, <Say key="s61" t={"20 meetings and 10 AI summaries a month"} p={"20 meetings and 10 meeting summaries a month"} />, <Say key="s60" t={"50 agent runs a month, plus 2 per person"} p={"50 AI helper jobs a month, plus 2 per person"} />, <Say key="s59" t={"Guests, API keys and webhooks"} p={"Invite clients and connect other tools"} />] },
+  { key: "growth", name: "Growth", price: "$79", for: <Say t={"Growing teams that run on meetings"} p={"Growing teams with lots of meetings"} />, cta: "Start with Growth", points: ["Up to 150 people", <Say key="s58" t={"50 meetings and 30 AI summaries a month"} p={"50 meetings and 30 meeting summaries a month"} />, <Say key="s57" t={"200 agent runs a month, plus 4 per person"} p={"200 AI helper jobs a month, plus 4 per person"} />, <Say key="s56" t={"GitHub and outgoing webhooks"} p={"Send updates to your other tools"} />, <Say key="s55" t={"Require two-step verification"} p={"Make extra sign-in protection compulsory"} />] },
   { key: "enterprise", name: "Enterprise", price: "$249", for: "Whole companies", cta: "Start with Enterprise", points: [<Say key="s54" t={"Unlimited people and workspaces"} p={"Unlimited people and team spaces"} />, <Say key="s53" t={"200 meetings and 150 AI summaries a month"} p={"200 meetings and 150 meeting summaries a month"} />, <Say key="s52" t={"1,000 agent runs a month"} p={"1,000 AI helper jobs a month"} />, <Say key="s51" t={"1 TB of storage"} p={"1 TB of space for files"} />, "Everything in Growth"] },
 ];
 
-const PricingSection = () => (
+const PricingSection = () => {
+  const [yearly, setYearly] = useState(false);
+  return (
   <section id="pricing" className="w-full bg-[#f7f2ee] py-16 md:py-32">
     <div className={wrap}>
       <Reveal variant="blur">
@@ -57,7 +62,20 @@ const PricingSection = () => (
         </p>
       </Reveal>
       <Reveal delay={80}>
-        <div className="mt-10 grid md:mt-14 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 inline-flex rounded-full border border-[#381d2a]/15 bg-white p-1 text-sm font-semibold" role="group" aria-label="Billing period">
+          {([false, true] as const).map((y) => (
+            <button
+              key={String(y)}
+              type="button"
+              aria-pressed={yearly === y}
+              onClick={() => setYearly(y)}
+              className={`rounded-full px-4 py-2 transition-colors ${yearly === y ? "bg-[#381d2a] text-white" : "text-[#381d2a] hover:bg-[#381d2a]/5"}`}
+            >
+              {y ? "Yearly · 2 months free" : "Monthly"}
+            </button>
+          ))}
+        </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {cards.map((p, i) => {
             const hot = !!p.popular;
             return (
@@ -65,8 +83,18 @@ const PricingSection = () => (
               <div className={`relative flex h-full flex-col rounded-3xl p-7 ${hot ? "lp-shine " : "lp-lift "}${hot ? "bg-[#381d2a] text-white shadow-2xl shadow-[#381d2a]/30" : "border border-[#381d2a]/12 bg-white text-[#1b1017]"}`}>
                 {hot && <span className="absolute -top-3 left-7 rounded-full bg-[#ff5018] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">Most popular</span>}
                 <p className={`lp-label ${hot ? "text-white/65" : "text-[#381d2a]/75"}`}>{p.name}</p>
-                <p className="lp-h mt-4 text-5xl">{p.price}</p>
-                <p className={`mt-1 text-sm ${hot ? "text-white/65" : "text-[#1b1017]/65"}`}>per month, for the whole team</p>
+                {(() => {
+                  const n = Number(p.price.slice(1));
+                  const per = yearly && n > 0 ? `$${(Math.round((n * 10 * 100) / 12) / 100).toFixed(2).replace(/\.00$/, "")}` : p.price;
+                  return (
+                    <>
+                      <p className="lp-h mt-4 text-5xl">{per}</p>
+                      <p className={`mt-1 text-sm ${hot ? "text-white/65" : "text-[#1b1017]/65"}`}>
+                        {yearly && n > 0 ? `per month, billed $${n * 10} a year` : "per month, for the whole team"}
+                      </p>
+                    </>
+                  );
+                })()}
                 <p className={`mt-2 min-h-[2.5rem] text-sm ${hot ? "text-white/75" : "text-[#1b1017]/70"}`}>{p.for}</p>
                 <ul className="mt-6 flex-1 space-y-2.5 text-[14.5px]">
                   {p.points.map((x, n) => (
@@ -88,10 +116,12 @@ const PricingSection = () => (
                   </Link>
                   <p className={`mt-2.5 text-center text-xs ${hot ? "text-white/70" : "text-[#1b1017]/60"}`}>
                     {p.key === "free" ? "Free forever, no card needed" : `${TRIAL_DAYS}-day free trial, no card`}
-                    {p.key === "enterprise" && (
-                      <> · <a href="mailto:support@northfoundry.co?subject=WebflowX%20Enterprise" className="font-semibold text-[#a82d0a] underline-offset-2 hover:underline">talk to us</a></>
-                    )}
                   </p>
+                  {(p.key === "growth" || p.key === "enterprise") && (
+                    <p className="mt-1.5 text-center text-xs">
+                      <Link href={`/demo?plan=${p.key}`} className="font-semibold text-[#a82d0a] underline-offset-2 hover:underline">Book a demo first</Link>
+                    </p>
+                  )}
                 </div>
               </div>
               </Reveal>
@@ -155,7 +185,7 @@ const PricingSection = () => (
             <div className="sm:col-span-2">
               <p className="font-semibold">Agent runs</p>
               <p className="mt-2 text-[15px] leading-relaxed text-[#1b1017]/70">
-                <Say t={"One run is one piece of agent work: following up on a meeting, reading a minute of requests in a watched channel, writing the morning standup or answering one @agent question. Each run calls an AI model, so the allowance is a count per month. Chat messages that don&apos;t look like requests are never sent to the model and don&apos;t count."} p={"One helper job is one piece of work: following up after a meeting, picking up requests from a chat, writing the morning update or answering one question. Ordinary messages that aren’t asking for anything don’t count."} />
+                <Say t={"One run is one piece of agent work: following up on a meeting, reading a minute of requests in a watched channel, writing the morning standup or answering one @agent question. Each run calls an AI model, so the allowance is a count per month that grows with every person you add. Chat messages that don&apos;t look like requests are never sent to the model and don&apos;t count."} p={"One helper job is one piece of work: following up after a meeting, picking up requests from a chat, writing the morning update or answering one question. Every person you add brings a few more. Ordinary messages that aren’t asking for anything don’t count."} />
               </p>
             </div>
             <div className="sm:col-span-2 rounded-xl bg-white p-6 text-[15px] leading-relaxed text-[#1b1017]/75 ring-1 ring-[#381d2a]/10">
@@ -173,5 +203,6 @@ const PricingSection = () => (
     </div>
   </section>
 );
+};
 
 export default PricingSection;
