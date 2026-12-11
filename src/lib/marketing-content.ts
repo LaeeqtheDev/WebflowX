@@ -342,11 +342,10 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-15",
-    title: "Repeating tasks, checklists, polls, announcements and email to task",
+    title: "Repeating tasks, checklists, polls and announcements",
     points: [
       "Make a task repeat every day, week or month, with a checklist that comes along each time.",
       "Add checklists to any task, post polls in a channel, and send announcements that show who has read them.",
-      "Email to task: send or forward mail to a workspace address and it becomes a task or a channel post (Startup and up).",
     ],
   },
   {

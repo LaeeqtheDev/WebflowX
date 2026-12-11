@@ -45,7 +45,6 @@ import type * as exports from "../exports.js";
 import type * as files from "../files.js";
 import type * as http from "../http.js";
 import type * as imports from "../imports.js";
-import type * as inbox from "../inbox.js";
 import type * as embeds from "../embeds.js";
 import type * as recurring from "../recurring.js";
 import type * as insights from "../insights.js";
@@ -129,7 +128,6 @@ declare const fullApi: ApiFromModules<{
   files: typeof files;
   http: typeof http;
   imports: typeof imports;
-  inbox: typeof inbox;
   embeds: typeof embeds;
   recurring: typeof recurring;
   insights: typeof insights;

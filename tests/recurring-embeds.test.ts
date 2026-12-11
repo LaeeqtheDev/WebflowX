@@ -138,4 +138,18 @@ describe("announcements", () => {
     await asUser(t, ids.owner).mutation(api.messages.remove, { id: msg._id })
     expect(await t.run((ctx) => ctx.db.get(id))).toBeNull()
   })
+
+  it("leaves no votes or read marks behind when the workspace is deleted", async () => {
+    const { t, ids } = await setup()
+    const pollId = await asUser(t, ids.dev).mutation(api.embeds.createPoll, { workspaceId: ids.ws, channelId: ids.general, question: "Lunch?", options: ["Pizza", "Sushi"], multi: false })
+    await asUser(t, ids.ava).mutation(api.embeds.vote, { pollId, option: 0 })
+    const annId = await asUser(t, ids.owner).mutation(api.embeds.createAnnouncement, { workspaceId: ids.ws, channelId: ids.general, title: "Hi", body: "" })
+    await asUser(t, ids.dev).mutation(api.embeds.markRead, { id: annId })
+    await t.mutation(internal.workspaces.purge, { id: ids.ws })
+    const left = await t.run(async (ctx) => ({
+      polls: (await ctx.db.query("polls").collect()).length, votes: (await ctx.db.query("pollVotes").collect()).length,
+      ann: (await ctx.db.query("announcements").collect()).length, reads: (await ctx.db.query("announcementReads").collect()).length,
+    }))
+    expect(left).toEqual({ polls: 0, votes: 0, ann: 0, reads: 0 })
+  })
 })

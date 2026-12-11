@@ -7,7 +7,6 @@ import { CalendarDays, ChevronRight, GitBranch, KeyRound, Plug, Send, Webhook, W
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { usePermissions } from "@/hooks/use-permissions"
 import { PageHeader } from "@/components/app/page-header"
-import { EmailInboxes } from "@/features/inbox/email-inboxes"
 import { IntegrationsPanel } from "@/features/integrations/integrations-panel"
 import { APPS, type AppCard } from "@/lib/apps"
 import { cn } from "@/lib/utils"
@@ -64,7 +63,6 @@ const AppsPage = () => {
       <PageHeader icon={Plug} title="Apps" subtitle="Connect WebflowX to the tools you already use" />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6">
-          {perms.isAdmin && <EmailInboxes workspaceId={workspaceId} />}
           <h2 className="-mb-3 text-sm font-semibold text-ink">Connect other tools</h2>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{APPS.map((a) => <Card key={a.id} app={a} workspaceId={workspaceId} admin={perms.isAdmin} />)}</ul>
           <p className="text-xs text-ink/60">Need an app that isn&apos;t here? Anything that can send a web request works with the tools below, and we add the most-asked-for apps first. Email <a className="text-brand hover:underline" href="mailto:support@northfoundry.co?subject=App%20request">support@northfoundry.co</a>.</p>

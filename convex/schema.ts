@@ -817,18 +817,6 @@ const schema = defineSchema({
         lastRunAt: v.optional(v.number()),
         createdBy: v.id("members"),
     }).index("by_workspace", ["workspaceId"]).index("by_next_run", ["nextRunAt"]),
-    // Email to task: an address per workspace; mail sent to it becomes a task or a channel post
-    emailInboxes: defineTable({
-        workspaceId: v.id("workspaces"),
-        name: v.string(),
-        mode: v.union(v.literal("task"), v.literal("channel")),
-        channelId: v.optional(v.id("channels")),
-        token: v.string(),
-        enabled: v.boolean(),
-        allowedSenders: v.optional(v.array(v.string())),
-        createdBy: v.id("members"),
-        lastReceivedAt: v.optional(v.number()),
-    }).index("by_workspace", ["workspaceId"]).index("by_token", ["token"]),
     // Polls and read-tracked announcements posted into channels
     polls: defineTable({
         workspaceId: v.id("workspaces"),
