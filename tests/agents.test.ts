@@ -1,5 +1,6 @@
 // @vitest-environment edge-runtime
 /// <reference types="vite/client" />
+import { agentRunLimit } from "../convex/limits"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { convexTest } from "convex-test"
 import schema from "../convex/schema"
@@ -235,14 +236,18 @@ describe("follow-up agent", () => {
     await expect(asUser(t, ids.outsider).mutation(api.agents.runForMeeting, { meetingId: ids.meeting })).rejects.toThrow()
 
     // use up a Free workspace's runs
+    let allowance = 0
     const free = await setup("free")
     await asUser(free.t, free.ids.owner).mutation(api.agents.configure, { workspaceId: free.ids.ws, enabled: true, mode: "suggest", channelId: null })
     await free.t.run(async (c) => {
       const agent = (await c.db.query("agents").collect())[0]
-      for (let i = 0; i < 5; i++) await c.db.insert("agentRuns", { workspaceId: free.ids.ws, agentId: agent._id, startedBy: free.ids.ownerM, status: "done", actions: [] })
+      allowance = (await agentRunLimit(c, free.ids.ws)).limit
+      for (let i = 0; i < allowance; i++) await c.db.insert("agentRuns", { workspaceId: free.ids.ws, agentId: agent._id, startedBy: free.ids.ownerM, status: "done", actions: [] })
       await c.db.patch(free.ids.meeting, { summary: SUMMARY })
     })
-    await expect(asUser(free.t, free.ids.owner).mutation(api.agents.runForMeeting, { meetingId: free.ids.meeting })).rejects.toThrow(/LIMIT_REACHED:agentRuns:5:free/)
+    // Free gives 5 runs plus 1 for every person beyond the first, so a two-person workspace has 6
+    expect(allowance).toBeGreaterThan(5)
+    await expect(asUser(free.t, free.ids.owner).mutation(api.agents.runForMeeting, { meetingId: free.ids.meeting })).rejects.toThrow(new RegExp(`LIMIT_REACHED:agentRuns:${allowance}:free`))
   })
 
   it("records a clear failure when the AI key is missing or the AI service errors", async () => {
@@ -371,14 +376,16 @@ describe("chat triage agent", () => {
   })
 
   it("stays quiet when the month's runs are used up", async () => {
+    let allowance = 0
     const free = await setup("free")
     await asUser(free.t, free.ids.owner).mutation(api.agents.configure, { workspaceId: free.ids.ws, kind: "triage", enabled: true, mode: "suggest", channelIds: [free.ids.general] })
     await free.t.run(async (c) => {
       const agent = (await c.db.query("agents").collect())[0]
-      for (let i = 0; i < 5; i++) await c.db.insert("agentRuns", { workspaceId: free.ids.ws, agentId: agent._id, startedBy: free.ids.ownerM, status: "done", actions: [] })
+      allowance = (await agentRunLimit(c, free.ids.ws)).limit
+      for (let i = 0; i < allowance; i++) await c.db.insert("agentRuns", { workspaceId: free.ids.ws, agentId: agent._id, startedBy: free.ids.ownerM, status: "done", actions: [] })
     })
     await asUser(free.t, free.ids.ava).mutation(api.messages.create, { workspaceId: free.ids.ws, channelId: free.ids.general, body: delta("Can someone fix the login page please?") })
-    expect(await free.t.run((c) => c.db.query("agentRuns").collect())).toHaveLength(5)
+    expect(await free.t.run((c) => c.db.query("agentRuns").collect())).toHaveLength(allowance)
   })
 
   it("waits a minute before reading", () => {

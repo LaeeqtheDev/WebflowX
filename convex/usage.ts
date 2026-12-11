@@ -1,7 +1,7 @@
 import { v, ConvexError } from "convex/values"
 import { query, mutation } from "./_generated/server"
 import { auth } from "./auth"
-import { PLANS, getPlan } from "./limits"
+import { PLANS, agentRunLimit, getPlan } from "./limits"
 import { countLiveDocs } from "./docs"
 
 export const get = query({
@@ -56,11 +56,12 @@ export const get = query({
                 q.eq("workspaceId", args.workspaceId).gte("_creationTime", startOfMonth)
             )
             .take(capFor(limits.aiSummaries))
+        const runLimit = (await agentRunLimit(ctx, args.workspaceId)).limit
         const agentRuns = await ctx.db.query("agentRuns")
             .withIndex("by_workspace_id", (q) =>
                 q.eq("workspaceId", args.workspaceId).gte("_creationTime", startOfMonth)
             )
-            .take(capFor(limits.agentRuns))
+            .take(capFor(runLimit))
             .then((rows) => rows.filter((r) => !r.sample))
         const ownedWorkspaces = await ctx.db.query("workspaces")
             .withIndex("by_user_id", (q) => q.eq("userId", userId))
@@ -89,7 +90,7 @@ export const get = query({
                 dbRows: { current: dbRowCount, limit: limits.dbRows },
                 meetings: { current: meetings.length, limit: limits.meetings },
                 aiSummaries: { current: aiSummaries.length, limit: limits.aiSummaries },
-                agentRuns: { current: agentRuns.length, limit: limits.agentRuns },
+                agentRuns: { current: agentRuns.length, limit: runLimit },
                 // megabytes of uploaded files
                 storage: { current: Math.round(((workspace.storageBytes ?? 0) / (1024 * 1024)) * 10) / 10, limit: limits.storageMb },
                 workspaces: {
