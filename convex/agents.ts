@@ -5,7 +5,7 @@ import { internal } from "./_generated/api"
 import { auth } from "./auth"
 import { findMember } from "./access"
 import { assert2fa, can, canViewChannel, roleOf } from "./permissions"
-import { checkLimit, checkLimitLazy, historyCutoff } from "./limits"
+import { agentRunLimit, checkLimit, checkLimitLazy, historyCutoff } from "./limits"
 import { countLiveDocs } from "./docs"
 import { consume, throttle } from "./rateLimit"
 import { logAudit } from "./audit"
@@ -70,8 +70,10 @@ const runsThisMonth = async (ctx: Ctx, workspaceId: Id<"workspaces">) => (await 
 const FREE_SAMPLES_PER_MONTH = 3
 
 // Runs used this month against the plan allowance (all agents share it).
-const monthlyCheck = async (ctx: Ctx, workspaceId: Id<"workspaces">) =>
-    await checkLimit(ctx, workspaceId, "agentRuns", await runsThisMonth(ctx, workspaceId))
+const monthlyCheck = async (ctx: Ctx, workspaceId: Id<"workspaces">) => {
+    const { limit, plan } = await agentRunLimit(ctx, workspaceId)
+    return { allowed: limit === -1 || (await runsThisMonth(ctx, workspaceId)) < limit, limit, plan }
+}
 
 const enqueue = async (ctx: MutationCtx, agent: Doc<"agents">, meeting: Doc<"meetings">, startedBy: Id<"members">) => {
     const runId = await ctx.db.insert("agentRuns", {
@@ -403,7 +405,7 @@ export const overview = query({
         const member = await signedInMember(ctx, args.workspaceId)
         if (!member) return null
         const runs = await ctx.db.query("agentRuns").withIndex("by_workspace_id", (q) => q.eq("workspaceId", args.workspaceId)).order("desc").take(20)
-        const { limit, plan } = await checkLimit(ctx, args.workspaceId, "agentRuns", 0)
+        const { limit, plan } = await agentRunLimit(ctx, args.workspaceId)
         const month = await monthRuns(ctx, args.workspaceId)
         const admin = await isAdmin(ctx, member)
         return {

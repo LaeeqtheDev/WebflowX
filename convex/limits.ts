@@ -100,6 +100,22 @@ export const getPlan = (plan?: string): Plan => {
     return "free"
 }
 
+// Agent runs grow with the group: the plan's monthly runs plus a few for every other person (guests don't count),
+// so a full workspace doesn't hit the wall on day one. Enterprise has plenty already.
+export const RUNS_PER_PERSON: Record<Plan, number> = { free: 1, startup: 2, growth: 4, enterprise: 0 }
+
+export const agentRunLimit = async (ctx: QueryCtx, workspaceId: Id<"workspaces">): Promise<{ limit: number; plan: Plan }> => {
+    const workspace = await ctx.db.get(workspaceId)
+    const plan = getPlan(workspace?.plan)
+    const base = PLANS[plan].agentRuns
+    if (base === -1) return { limit: -1, plan }
+    const bonus = RUNS_PER_PERSON[plan]
+    if (!bonus) return { limit: base, plan }
+    const cap = PLANS[plan].members === -1 ? 200 : PLANS[plan].members
+    const people = (await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", workspaceId)).take(cap + 30)).filter((m) => m.role !== "guest").length
+    return { limit: base + bonus * Math.max(0, Math.min(people, cap) - 1), plan }
+}
+
 export const checkLimit = async (
     ctx: QueryCtx,
     workspaceId: Id<"workspaces">,
