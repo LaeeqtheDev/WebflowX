@@ -254,6 +254,21 @@ export const purge = internalMutation({
         }
         if (fileRows.length === BATCH) more = true
 
+        // polls and announcements go with their votes and read marks, so nothing is left pointing at deleted rows
+        for (const poll of await ctx.db.query("polls").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(50)) {
+            const votes = await ctx.db.query("pollVotes").withIndex("by_poll", (q) => q.eq("pollId", poll._id)).take(500)
+            for (const vote of votes) await ctx.db.delete(vote._id)
+            if (votes.length === 500) { more = true; continue }
+            await ctx.db.delete(poll._id)
+        }
+        for (const ann of await ctx.db.query("announcements").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(50)) {
+            const reads = await ctx.db.query("announcementReads").withIndex("by_announcement", (q) => q.eq("announcementId", ann._id)).take(500)
+            for (const read of reads) await ctx.db.delete(read._id)
+            if (reads.length === 500) { more = true; continue }
+            await ctx.db.delete(ann._id)
+        }
+        if ((await ctx.db.query("polls").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).first()) || (await ctx.db.query("announcements").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).first())) more = true
+
         const simple = [
             await ctx.db.query("sprints").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("notes").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
@@ -267,6 +282,7 @@ export const purge = internalMutation({
             await ctx.db.query("savedMessages").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("attachments").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("integrations").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
+            await ctx.db.query("recurringTasks").withIndex("by_workspace", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("voiceUsage").withIndex("by_workspace_month", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", wid)).take(BATCH),

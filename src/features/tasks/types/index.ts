@@ -14,6 +14,7 @@ export type Task = {
     createdBy: Id<"members">
     dueDate?: number
     labels?: string[]
+    checklist?: { text: string; done: boolean }[]
     storyPoints?: number
     updatedAt?: number
     sprintId?: Id<"sprints">

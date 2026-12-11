@@ -8,6 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel"
 import { friendlyError } from "@/hooks/use-limit-handler"
 import { cn } from "@/lib/utils"
 import { AgentRunCard, StatusPill, type AgentRunView } from "./agent-run"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 
 type Kind = "meetingFollowUp" | "triage" | "standup" | "assistant"
 type AgentSettings = {
@@ -139,6 +140,7 @@ export const AgentsPanelView = ({ data, channels, onSave, onPostStandup, onTrySa
     }
     const [saving, setSaving] = useState<Kind | null>(null)
     const [open, setOpen] = useState<string | null>(null)
+    const openRun = data?.runs.find((r) => r._id === open) ?? null
     // triage can be switched on only once channels are picked, so the picks are held here first
     const [draftWatch, setDraftWatch] = useState<string[] | null>(null)
     const followUp = data.agents.meetingFollowUp ?? OFF
@@ -356,7 +358,7 @@ export const AgentsPanelView = ({ data, channels, onSave, onPostStandup, onTrySa
                     <ul className="flex flex-col gap-2">
                         {data.runs.map((r) => (
                             <li key={r._id} className="rounded-xl border border-plum/12 bg-surface">
-                                <button type="button" onClick={() => setOpen(open === r._id ? null : r._id)} aria-expanded={open === r._id}
+                                <button type="button" onClick={() => setOpen(open === r._id ? null : r._id)} aria-haspopup="dialog"
                                     className="flex w-full items-center gap-3 px-3.5 py-3 text-left">
                                     <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", r.kind === "meetingFollowUp" ? "bg-plum/10 text-plum dark:bg-white/10 dark:text-white/80" : "bg-brand/12 text-orange-ink")}>
                                         {r.kind === "triage" ? <Inbox className="size-3.5" aria-hidden="true" /> : r.kind === "standup" ? <Sun className="size-3.5" aria-hidden="true" /> : r.kind === "assistant" ? <AtSign className="size-3.5" aria-hidden="true" /> : <Bot className="size-3.5" aria-hidden="true" />}
@@ -372,16 +374,23 @@ export const AgentsPanelView = ({ data, channels, onSave, onPostStandup, onTrySa
                                     </span>
                                     <StatusPill status={r.status} />
                                 </button>
-                                {open === r._id && (
-                                    <div className="border-t border-plum/10 px-3.5 py-3">
-                                        {r.note && r.status !== "failed" && <p className="mb-3 text-xs text-ink/60">{r.note}</p>}
-                                        <AgentRunCard key={`${r._id}:${r.status}`} run={r} canDecide={data.canDecide} compact />
-                                    </div>
-                                )}
                             </li>
                         ))}
                     </ul>
                 )}
+                {/* The details open beside the list, so nothing on the page gets pushed down */}
+                <Sheet open={!!openRun} onOpenChange={(o) => !o && setOpen(null)}>
+                    <SheetContent side="right" closeLabel="Close details" className="w-[min(94vw,30rem)] overflow-y-auto bg-surface p-5 pt-6">
+                        {openRun && (
+                            <>
+                                <SheetTitle className="pr-8 text-ink">{openRun.kind === "triage" ? `Requests in #${openRun.channelName ?? "deleted channel"}` : openRun.kind === "standup" ? `Standup in #${openRun.channelName ?? "deleted channel"}` : openRun.kind === "assistant" ? `Question in #${openRun.channelName ?? "deleted channel"}` : openRun.meetingTitle ?? "Deleted meeting"}</SheetTitle>
+                                <SheetDescription className="mb-3 text-xs text-ink/60">{when(openRun._creationTime)}</SheetDescription>
+                                {openRun.note && openRun.status !== "failed" && <p className="mb-3 text-xs text-ink/60">{openRun.note}</p>}
+                                <AgentRunCard key={`${openRun._id}:${openRun.status}`} run={openRun} canDecide={data.canDecide} compact />
+                            </>
+                        )}
+                    </SheetContent>
+                </Sheet>
             </div>
             </div></div>
         </div>

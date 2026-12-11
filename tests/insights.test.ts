@@ -72,4 +72,25 @@ describe("workspace insights", () => {
     expect(r.usage.voiceMinutes).toEqual({ used: 2, limit: 600 })
     expect(r.usage.agentRuns.limit).toBeGreaterThan(0)
   })
+
+  it("switches range, compares with the period before and lists what is late", async () => {
+    const { t, ids } = await setup()
+    const day = 86_400_000
+    await t.run(async (ctx) => {
+      await ctx.db.insert("messages", { body, memberId: ids.devM, workspaceId: ids.ws, channelId: ids.general })
+      const base = { workspaceId: ids.ws, createdBy: ids.ownerM, priority: "medium" as const, status: "todo" as const }
+      await ctx.db.insert("tasks", { ...base, title: "Send the quote", assigneeId: ids.devM, dueDate: Date.now() - 3 * day })
+    })
+    const get = async (days?: number) => {
+      const r = await asUser(t, ids.owner).query(api.insights.get, { workspaceId: ids.ws, days })
+      if (!r || !r.allowed) throw new Error("expected insights")
+      return r
+    }
+    expect((await get(7)).series).toHaveLength(7)
+    expect((await get(90)).series).toHaveLength(90)
+    expect((await get(5)).series).toHaveLength(30) // anything else falls back to 30
+    const r = await get(30)
+    expect(r.before).toEqual({ messages: 0, tasksCreated: 0, tasksDone: 0 })
+    expect(r.overdueList).toEqual([{ title: "Send the quote", daysLate: 3, who: "Dev Patel" }])
+  })
 })

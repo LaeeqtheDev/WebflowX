@@ -18,6 +18,7 @@ import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { STATUS_LABELS, STATUSES, PRIORITIES } from "@/features/tasks/constants"
 import { PRIORITY_TEXT, STATUS_PILL } from "./task-styles"
 import { TaskHelp } from "./task-help"
+import { TaskChecklist } from "./task-checklist"
 import { Task, Member, Sprint } from "@/features/tasks/types"
 import { useCreateTaskComment } from "@/features/tasks/use-create-task-comment"
 import { useGetTaskComments } from "@/features/tasks/use-get-task-comment"
@@ -143,6 +144,8 @@ export const TaskDetail = ({
                                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/70">{task.description || "No description provided."}</p>
                             )}
                         </section>
+
+                        <TaskChecklist key={task._id} taskId={task._id} items={task.checklist ?? []} canEdit={canSetStatus} />
 
                         <TaskHelp key={task._id} taskId={task._id} />
 

@@ -242,6 +242,7 @@ export const MessageList = ({
                                 fileName={message.fileName}
                                 isBot={!!message.integrationName}
                                 isAgent={!!message.agent}
+                                embed={message.embed}
                                 fileType={message.fileType}
                                 fileSize={message.fileSize}
                                 updatedAt={message.updatedAt}

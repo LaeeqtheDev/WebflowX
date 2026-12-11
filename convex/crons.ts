@@ -29,6 +29,9 @@ crons.interval("prune two-step session marks", { hours: 24 }, internal.twoFactor
 // Voice-room rows whose heartbeat stopped long ago are cleared.
 crons.interval("prune voice presence", { hours: 1 }, internal.voice.prune)
 
+// Repeating tasks: make the task for every schedule that has come due.
+crons.interval("repeating tasks", { hours: 1 }, internal.recurring.tick)
+
 // Remind people about tasks due within a day (once per deadline).
 crons.interval("task due reminders", { hours: 1 }, internal.calendar.sendDueReminders)
 

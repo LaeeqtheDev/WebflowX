@@ -253,6 +253,28 @@ export const update = mutation({
     }
 })
 
+// The tick-list inside a task. Anyone who may update the task can tick items; the whole list is replaced at once.
+export const setChecklist = mutation({
+    args: { id: v.id("tasks"), items: v.array(v.object({ text: v.string(), done: v.boolean() })) },
+    handler: async (ctx, args) => {
+        const userId = await auth.getUserId(ctx)
+        if (!userId) throw new Error("Unauthorized")
+        const task = await ctx.db.get(args.id)
+        if (!task) throw new Error("Task not found")
+        const member = await ctx.db.query("members").withIndex("byWorkspaceId_user_id", (q) => q.eq("workspaceId", task.workspaceId).eq("userId", userId)).unique()
+        if (member) await assert2fa(ctx, member)
+        if (!member || member.role === "guest") throw new Error("Unauthorized")
+        if (!(await can(ctx, member, "manageContent")) && task.assigneeId !== member._id && task.createdBy !== member._id) {
+            throw new ConvexError("Members can only update tasks assigned to or created by them")
+        }
+        await throttle(ctx, userId, "task-update", 120, 60_000, "updating tasks")
+        if (args.items.length > 30) throw new ConvexError("A checklist can have up to 30 items")
+        const items = args.items.map((i) => ({ text: i.text.trim().replace(/\s+/g, " ").slice(0, 120), done: i.done })).filter((i) => i.text)
+        await ctx.db.patch(args.id, { checklist: items, updatedAt: Date.now() })
+        return null
+    },
+})
+
 export const remove = mutation({
     args: { id: v.id("tasks") },
     handler: async (ctx, args) => {

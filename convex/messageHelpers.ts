@@ -275,6 +275,23 @@ export const deleteMessageCascade = async (
         if (fileId) await release(ctx, fileId);
     }
 
+    // a poll or announcement card goes with its message
+    if (message.embed?.kind === "poll") {
+        const pollId = ctx.db.normalizeId("polls", message.embed.id);
+        if (pollId) {
+            const votes = await ctx.db.query("pollVotes").withIndex("by_poll", (q) => q.eq("pollId", pollId)).take(5000);
+            for (const x of votes) await ctx.db.delete(x._id);
+            await ctx.db.delete(pollId);
+        }
+    } else if (message.embed?.kind === "announcement") {
+        const annId = ctx.db.normalizeId("announcements", message.embed.id);
+        if (annId) {
+            const reads = await ctx.db.query("announcementReads").withIndex("by_announcement", (q) => q.eq("announcementId", annId)).take(2500);
+            for (const x of reads) await ctx.db.delete(x._id);
+            await ctx.db.delete(annId);
+        }
+    }
+
     await ctx.db.delete(message._id);
     if (!parentGoing) await noteReplyRemoved(ctx, message);
 };
