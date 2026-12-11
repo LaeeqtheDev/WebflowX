@@ -797,6 +797,17 @@ const schema = defineSchema({
         month: v.string(),
         seconds: v.number(),
     }).index("by_workspace_month", ["workspaceId", "month"]),
+    // Custom automation rules: when a trigger happens, post a message or create a task
+    automationRules: defineTable({
+        workspaceId: v.id("workspaces"),
+        name: v.string(),
+        trigger: v.string(),
+        action: v.union(v.literal("post"), v.literal("task")),
+        channelId: v.optional(v.id("channels")),
+        text: v.string(),
+        enabled: v.boolean(),
+        createdBy: v.id("members"),
+    }).index("by_workspace_trigger", ["workspaceId", "trigger"]),
     // what an automation already did, so it never repeats itself
     automationLog: defineTable({
         key: v.string(),

@@ -11,6 +11,7 @@ import { can, assert2fa } from "./permissions"
 import { checkLimit } from "./limits"
 import { MAX, text } from "./validate"
 import { throttle } from "./rateLimit"
+import { fire } from "./rules"
 import { ConvexError } from "convex/values"
 import { maybeAutoRun } from "./agents"
 
@@ -127,6 +128,7 @@ export const leave = mutation({
             activeMembers: remaining,
             ...(ended && !meeting.endedAt ? { endedAt: Date.now() } : {}),
         })
+        if (ended && !meeting.endedAt) await fire(ctx, meeting.workspaceId, "meeting.ended", { meeting: meeting.title })
         return { ended: ended && !meeting.endedAt }
     }
 })
@@ -141,6 +143,7 @@ export const endForEveryone = mutation({
         }
         if (meeting.endedAt) return args.id
         await ctx.db.patch(args.id, { endedAt: Date.now(), activeMembers: [] })
+        await fire(ctx, meeting.workspaceId, "meeting.ended", { meeting: meeting.title })
         return args.id
     }
 })

@@ -24,6 +24,7 @@ export const PLANS = {
         githubHooks: 0,
         storageMb: 250,
         voiceMinutes: 600,
+        rules: 3,
     },
     startup: {
         name: "Startup",
@@ -45,6 +46,7 @@ export const PLANS = {
         githubHooks: 0,
         storageMb: 5_000,
         voiceMinutes: 6000,
+        rules: 15,
     },
     growth: {
         name: "Growth",
@@ -66,6 +68,7 @@ export const PLANS = {
         githubHooks: 5,
         storageMb: 50_000,
         voiceMinutes: 30000,
+        rules: 50,
     },
     enterprise: {
         name: "Enterprise",
@@ -87,6 +90,7 @@ export const PLANS = {
         githubHooks: -1,
         storageMb: 1_000_000, // 1 TB fair use
         voiceMinutes: 150000,
+        rules: -1,
     },
 }
 

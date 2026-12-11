@@ -217,7 +217,7 @@ export const USE_CASES: Page[] = [
       { title: "What free includes", body: "Up to 50 people and 5 channels, with 5 AI helper jobs and 5 meetings a month for the whole group. Your full message history is kept. No bank card needed." },
     ],
     faqs: [
-      { q: "Can I bring my Discord messages with me?", a: "No. There is no Discord import. Start fresh and copy over the plans you still care about." },
+      { q: "Can I bring my Discord messages with me?", a: "Yes, channel history can come across. Export each channel as JSON with the free DiscordChatExporter tool, then upload it in Settings › Import. Messages are posted under the person running the import, with the original author and time at the top. Files, voice chats and private channels are not included." },
       { q: "Are there voice channels?", a: "There are no always-on voice channels. You start a video meeting when you want to talk." },
       { q: "How old do I need to be?", a: "WebflowX is not for children under 13." },
     ],
@@ -314,11 +314,11 @@ export const COMPARISONS: Compare[] = [
     ],
     sections: [
       { title: "When to switch", body: "Switch if plans keep getting lost in chat, nobody knows who is doing what, or your group is working towards a deadline. Stay on Discord if you mainly want open voice rooms or a large public community." },
-      { title: "How to move", body: "Create your space, share the invite link in your server and move your open plans into to-dos. There is no Discord import." },
+      { title: "How to move", body: "Create your space, share the invite link in your server and move your open plans into to-dos. Owners and admins can also import channel history from a DiscordChatExporter export (Settings › Import)." },
       { title: "A note on accuracy", body: note },
     ],
     faqs: [
-      { q: "Can I import my Discord server?", a: "No. WebflowX does not connect to Discord or import from it." },
+      { q: "Can I import my Discord server?", a: "Channel history, yes: export channels as JSON with the free DiscordChatExporter tool and upload them in Settings › Import. WebflowX does not connect to Discord live, so it is a one-time copy." },
       { q: "How old do I need to be?", a: "WebflowX is not for children under 13." },
     ],
     related: ["slack-alternative", "notion-alternative"],
@@ -340,6 +340,15 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-14",
+    title: "Your own automation rules and Discord import",
+    points: [
+      "On the Agents page, make rules like \"when a task is completed, post in #general\" or \"when a meeting ends, add a recap to-do\", or start from a ready-made one.",
+      "Every plan includes rules: 3 on Free, 15 on Startup, 50 on Growth and unlimited on Enterprise.",
+      "Import channel history from Discord (DiscordChatExporter JSON) next to Slack and Notion.",
+    ],
+  },
   {
     date: "2026-12-13",
     title: "Voice rooms in every channel",

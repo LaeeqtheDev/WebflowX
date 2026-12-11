@@ -28,6 +28,7 @@ import type * as demoClean from "../demoClean.js";
 import type * as docExtras from "../docExtras.js";
 import type * as decisions from "../decisions.js";
 import type * as automations from "../automations.js";
+import type * as rules from "../rules.js";
 import type * as ask from "../ask.js";
 import type * as aiBudget from "../aiBudget.js";
 import type * as aiProviders from "../aiProviders.js";
@@ -108,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   docExtras: typeof docExtras;
   decisions: typeof decisions;
   automations: typeof automations;
+  rules: typeof rules;
   ask: typeof ask;
   aiBudget: typeof aiBudget;
   aiProviders: typeof aiProviders;

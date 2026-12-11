@@ -8,6 +8,7 @@ import { ConvexError } from "convex/values"
 import { MAX, text, cleanLabels } from "./validate"
 import { throttle } from "./rateLimit"
 import { emit } from "./integrations"
+import { fire } from "./rules"
 import { internal } from "./_generated/api"
 
 const statusValidator = v.union(
@@ -158,6 +159,7 @@ export const create = mutation({
             assigneeId: args.assigneeId ?? null,
             dueDate: args.dueDate === undefined ? null : new Date(args.dueDate).toISOString().slice(0, 10),
         })
+        await fire(ctx, args.workspaceId, "task.created", { task: title, person: (await ctx.db.get(member.userId))?.name ?? "Someone" })
 
         return taskId
     }
@@ -234,6 +236,7 @@ export const update = mutation({
 
         if (updates.status === "done" && task.status !== "done") {
             await emit(ctx, task.workspaceId, "task.completed", { id: task._id, title: updates.title ?? task.title, priority: task.priority })
+            await fire(ctx, task.workspaceId, "task.completed", { task: updates.title ?? task.title, person: (await ctx.db.get(member.userId))?.name ?? "Someone" })
         }
 
         const emptied: Partial<Record<"sprintId" | "dueDate" | "storyPoints" | "description", undefined>> = {}
