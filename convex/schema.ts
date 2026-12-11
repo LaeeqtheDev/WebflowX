@@ -783,6 +783,20 @@ const schema = defineSchema({
         channelId: v.optional(v.id("channels")),
         updatedBy: v.id("members"),
     }).index("by_workspace_key", ["workspaceId", "key"]).index("by_key_enabled", ["key", "enabled"]),
+    // Voice rooms: people currently in a channel's drop-in audio room. Rows expire when the heartbeat stops.
+    voicePresence: defineTable({
+        workspaceId: v.id("workspaces"),
+        channelId: v.id("channels"),
+        memberId: v.id("members"),
+        joinedAt: v.number(),
+        lastSeen: v.number(),
+    }).index("by_channel_id", ["channelId"]).index("by_member_id", ["memberId"]).index("by_last_seen", ["lastSeen"]),
+    // voice minutes used per workspace per month (every person in a room counts), so the plan's allowance holds
+    voiceUsage: defineTable({
+        workspaceId: v.id("workspaces"),
+        month: v.string(),
+        seconds: v.number(),
+    }).index("by_workspace_month", ["workspaceId", "month"]),
     // what an automation already did, so it never repeats itself
     automationLog: defineTable({
         key: v.string(),

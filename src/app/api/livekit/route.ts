@@ -1,4 +1,4 @@
-import { AccessToken } from "livekit-server-sdk"
+import { AccessToken, TrackSource } from "livekit-server-sdk"
 import { NextRequest, NextResponse } from "next/server"
 import { fetchQuery } from "convex/nextjs"
 import { api } from "../../../../convex/_generated/api"
@@ -29,6 +29,16 @@ export async function GET(req: NextRequest) {
                 { error: `LiveKit is not configured (missing ${missing.join(", ")})` },
                 { status: 500 }
             )
+        }
+
+        // Voice rooms (one per channel): audio only, and only for someone who has joined through the app.
+        if (room.startsWith("voice-")) {
+            const v = await fetchQuery(api.voice.authorizeRoom, { room }, { token })
+            if (!v) return NextResponse.json({ error: "You can't join this voice room" }, { status: 403 })
+            if (!(await limited(token, "livekit", v.identity))) return tooMany()
+            const at = new AccessToken(apiKey!, apiSecret!, { identity: v.identity, name: v.name, ttl: "2h" })
+            at.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: false, canPublishSources: [TrackSource.MICROPHONE] })
+            return NextResponse.json({ token: await at.toJwt(), url: wsUrl })
         }
 
         // Identity and display name come from the signed-in user, never from the query string.

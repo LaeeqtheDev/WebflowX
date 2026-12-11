@@ -26,6 +26,9 @@ crons.interval("prune typing markers", { hours: 1 }, internal.typing.prune)
 // Two-step "passed" marks for sign-in sessions that are long gone.
 crons.interval("prune two-step session marks", { hours: 24 }, internal.twoFactor.pruneSessions)
 
+// Voice-room rows whose heartbeat stopped long ago are cleared.
+crons.interval("prune voice presence", { hours: 1 }, internal.voice.prune)
+
 // Remind people about tasks due within a day (once per deadline).
 crons.interval("task due reminders", { hours: 1 }, internal.calendar.sendDueReminders)
 

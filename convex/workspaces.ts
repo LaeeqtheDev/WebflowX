@@ -266,6 +266,7 @@ export const purge = internalMutation({
             await ctx.db.query("savedMessages").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("attachments").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("integrations").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
+            await ctx.db.query("voiceUsage").withIndex("by_workspace_month", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("dbRows").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
             await ctx.db.query("dbConfigs").withIndex("by_workspace_id", (q) => q.eq("workspaceId", wid)).take(BATCH),
