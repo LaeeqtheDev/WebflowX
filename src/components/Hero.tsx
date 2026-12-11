@@ -202,7 +202,7 @@ const Hero = () => {
               <Say t={"See the agents"} p={"See how it helps"} />
             </a>
           </div>
-          <p className="h-fade mt-5 text-sm text-white/60"><Say t={"One flat price for the whole team, not per seat. Free plan, no card needed."} p={"One monthly price for the whole team, not for each person. Free to start, no bank card needed."} /></p>
+          <p className="h-fade mt-5 text-sm text-white/60"><Say t={"One flat price for the whole team, not per seat. Free for up to 50 people, full history, no card needed."} p={"One monthly price for the whole team, not for each person. Free for up to 50 people, keeps every old message, no bank card needed."} /></p>
         </div>
 
         <div className="h-stage relative mt-10 w-full max-w-[1120px] lg:mt-12" style={{ perspective: 1800 }}>

@@ -27,7 +27,7 @@ export const get = query({
         const before = since - DAYS * DAY // the period just before, for the up/down arrows
         const dayList: string[] = []
         for (let i = DAYS - 1; i >= 0; i--) dayList.push(dayKey(now - i * DAY))
-        const series = new Map(dayList.map((d) => [d, { day: d, created: 0, finished: 0 }]))
+        const series = new Map(dayList.map((d) => [d, { day: d, created: 0, finished: 0, messages: 0 }]))
 
         // when people talk: 7 days x 24 hours (UTC), rotated to the viewer's clock in the browser
         const hours = new Array<number>(168).fill(0)
@@ -39,6 +39,7 @@ export const get = query({
             if (!m.channelId || m.agent || m.integrationName) continue
             if (m._creationTime < since) { prevMessages++; continue }
             messages++
+            const ms = series.get(dayKey(m._creationTime)); if (ms) ms.messages++
             const d = new Date(m._creationTime)
             hours[d.getUTCDay() * 24 + d.getUTCHours()]++
             perChannel.set(m.channelId, (perChannel.get(m.channelId) ?? 0) + 1)

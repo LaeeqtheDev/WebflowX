@@ -11,6 +11,7 @@ import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { PageHeader } from "@/components/app/page-header"
 import { TEAM_APPS } from "@/lib/apps"
 import { Plug } from "lucide-react"
+import { StarterPacks } from "@/features/apps/starter-packs"
 
 const ICONS = { ideas: Lightbulb, kudos: Smile, pulse: HeartPulse }
 
@@ -22,13 +23,15 @@ const AppsPage = () => {
   const toggle = (app: string, on: boolean) => set({ workspaceId, app, on }).then(() => toast.success(on ? "Added. Find it in the left bar." : "Removed")).catch((e) => toast.error(friendlyError(e, "Couldn't do that")))
   return (
     <div className="flex h-full min-h-0 flex-col bg-cream-soft">
-      <PageHeader icon={Plug} title="Apps" subtitle="Add extras to your workspace with one click" />
+      <PageHeader icon={Plug} title="Apps" subtitle="Set up your whole workspace, or add extras, in one click" />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-6">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6">
           {data === undefined && <Loader className="mx-auto my-12 size-5 animate-spin text-brand" aria-label="Loading" />}
           {data && (
             <>
               {!data.canManage && <p className="rounded-xl bg-cream-deep2 px-4 py-3 text-sm text-ink/75">Only the owner and admins can add apps. Ask one of them if you want something here.</p>}
+              <StarterPacks workspaceId={workspaceId} installed={data.apps} canManage={data.canManage} />
+              <h2 className="-mb-2 text-sm font-semibold text-ink">Extras you can switch on</h2>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {TEAM_APPS.map((a) => {
                   const Icon = ICONS[a.id]
