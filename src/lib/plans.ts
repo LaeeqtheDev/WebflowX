@@ -31,9 +31,9 @@ export const PLAN_ORDER: PlanKey[] = ["free", "startup", "growth", "enterprise"]
 
 // -1 means unlimited
 export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
-    free: { name: "Free", price: 0, workspaces: 1, members: 10, channels: 5, personalNotes: 10, workspaceNotes: 20, docs: 20, dbRows: 500, meetings: 5, aiSummaries: 2, agentRuns: 5, guests: 0, apiKeys: 0, incomingHooks: 0, outgoingHooks: 0, githubHooks: 0, storageMb: 250 },
-    startup: { name: "Startup", price: 29, workspaces: 3, members: 25, channels: 20, personalNotes: 50, workspaceNotes: 100, docs: 100, dbRows: 5_000, meetings: 20, aiSummaries: 10, agentRuns: 50, guests: 5, apiKeys: 3, incomingHooks: 5, outgoingHooks: 0, githubHooks: 0, storageMb: 5_000 },
-    growth: { name: "Growth", price: 79, workspaces: 10, members: 100, channels: 50, personalNotes: -1, workspaceNotes: -1, docs: 500, dbRows: 50_000, meetings: 50, aiSummaries: 30, agentRuns: 200, guests: 25, apiKeys: 10, incomingHooks: 20, outgoingHooks: 10, githubHooks: 5, storageMb: 50_000 },
+    free: { name: "Free", price: 0, workspaces: 1, members: 50, channels: 5, personalNotes: 10, workspaceNotes: 20, docs: 20, dbRows: 500, meetings: 5, aiSummaries: 2, agentRuns: 5, guests: 0, apiKeys: 0, incomingHooks: 0, outgoingHooks: 0, githubHooks: 0, storageMb: 250 },
+    startup: { name: "Startup", price: 29, workspaces: 3, members: 75, channels: 20, personalNotes: 50, workspaceNotes: 100, docs: 100, dbRows: 5_000, meetings: 20, aiSummaries: 10, agentRuns: 50, guests: 5, apiKeys: 3, incomingHooks: 5, outgoingHooks: 0, githubHooks: 0, storageMb: 5_000 },
+    growth: { name: "Growth", price: 79, workspaces: 10, members: 150, channels: 50, personalNotes: -1, workspaceNotes: -1, docs: 500, dbRows: 50_000, meetings: 50, aiSummaries: 30, agentRuns: 200, guests: 25, apiKeys: 10, incomingHooks: 20, outgoingHooks: 10, githubHooks: 5, storageMb: 50_000 },
     enterprise: { name: "Enterprise", price: 249, workspaces: -1, members: -1, channels: -1, personalNotes: -1, workspaceNotes: -1, docs: -1, dbRows: -1, meetings: 200, aiSummaries: 150, agentRuns: 1_000, guests: -1, apiKeys: -1, incomingHooks: -1, outgoingHooks: -1, githubHooks: -1, storageMb: 1_000_000 },
 }
 
