@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { friendlyError } from "@/hooks/use-limit-handler"
 import { useGetChannels } from "@/features/channels/api/use-get-channels"
 
@@ -28,22 +29,23 @@ export const EmailInboxes = ({ workspaceId }: { workspaceId: Id<"workspaces"> })
     const [channelId, setChannelId] = useState("")
     const [senders, setSenders] = useState("")
     const [busy, setBusy] = useState(false)
+    const [more, setMore] = useState(false)
 
-    if (!data) return null
+    // Not switched on for this site yet: show nothing rather than a setup puzzle
+    if (!data || !data.ready) return null
     const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast.error(friendlyError(e, "Couldn't do that")))
     const submit = async () => {
         setBusy(true)
         try {
             await create({ workspaceId, name, mode, channelId: mode === "channel" && channelId ? (channelId as Id<"channels">) : undefined, allowedSenders: senders.split(/[\s,]+/).filter(Boolean) })
-            setName(""); setSenders("")
+            setName(""); setSenders(""); setMore(false)
         } catch (e) { toast.error(friendlyError(e, "Couldn't create the inbox")) } finally { setBusy(false) }
     }
 
     return (
         <section aria-labelledby="inbox-h" className="rounded-2xl border border-plum/12 bg-surface p-4 sm:p-5">
             <h2 id="inbox-h" className="flex items-center gap-2 text-sm font-semibold tracking-tight text-ink"><Mail className="size-4 text-brand" aria-hidden="true" />Email to task</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink/65">Forward or send an email to an address below and it becomes a task, or a post in a channel. Handy for customers and suppliers who live in email.</p>
-            {!data.ready && <p className="mt-3 rounded-lg bg-cream-deep2 px-3 py-2 text-xs text-ink/75">Email addresses aren&apos;t switched on for this site yet, so new inboxes won&apos;t get mail until they are.</p>}
+            <p className="mt-1 text-xs leading-relaxed text-ink/65">Get an email address for your team. Anything sent or forwarded to it becomes a task. Press the button, copy the address, done.</p>
             {!data.allowed ? (
                 <p className="mt-3 text-sm text-ink/70">Email inboxes come with the Startup plan and above.</p>
             ) : (
@@ -65,7 +67,16 @@ export const EmailInboxes = ({ workspaceId }: { workspaceId: Id<"workspaces"> })
                             </li>
                         ))}
                     </ul>
-                    <form className="mt-3 grid gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {data.inboxes.length === 0 && (
+                            <Button type="button" disabled={busy} className="h-10 bg-brand text-white hover:bg-brand-hover" onClick={() => { setName("Tasks"); setMode("task"); setSenders(""); setBusy(true); create({ workspaceId, name: "Tasks", mode: "task" }).catch((e) => toast.error(friendlyError(e, "Couldn't create the inbox"))).finally(() => setBusy(false)) }}>
+                                {busy && <Loader className="mr-2 size-4 animate-spin" />}Get my email address
+                            </Button>
+                        )}
+                        <Button type="button" variant="outline" className="h-10" onClick={() => setMore(true)}>{data.inboxes.length === 0 ? "More choices" : "Add another"}</Button>
+                    </div>
+                    <Dialog open={more} onOpenChange={setMore}><DialogContent className="max-w-md"><DialogTitle>New email address</DialogTitle><DialogDescription className="sr-only">Choose what happens to mail sent to this address</DialogDescription>
+                    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }}>
                         <label className="flex flex-col gap-1 text-xs font-medium text-ink">Name
                             <input className={field} value={name} maxLength={60} required onChange={(e) => setName(e.target.value)} placeholder="Customer requests" />
                         </label>
@@ -86,8 +97,8 @@ export const EmailInboxes = ({ workspaceId }: { workspaceId: Id<"workspaces"> })
                         <label className="flex flex-col gap-1 text-xs font-medium text-ink sm:col-span-2">Only accept mail from (optional)
                             <input className={field} value={senders} onChange={(e) => setSenders(e.target.value)} placeholder="ava@example.com, @mycompany.com" />
                         </label>
-                        <Button type="submit" disabled={busy} className="h-10 bg-brand text-white hover:bg-brand-hover sm:col-span-2 sm:w-fit">{busy && <Loader className="mr-2 size-4 animate-spin" />}Add inbox</Button>
-                    </form>
+                        <Button type="submit" disabled={busy} className="h-10 bg-brand text-white hover:bg-brand-hover sm:col-span-2 sm:w-fit">{busy && <Loader className="mr-2 size-4 animate-spin" />}Create address</Button>
+                    </form></DialogContent></Dialog>
                 </>
             )}
         </section>
