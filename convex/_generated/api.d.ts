@@ -48,6 +48,7 @@ import type * as imports from "../imports.js";
 import type * as inbox from "../inbox.js";
 import type * as embeds from "../embeds.js";
 import type * as recurring from "../recurring.js";
+import type * as insights from "../insights.js";
 import type * as integrations from "../integrations.js";
 import type * as limits from "../limits.js";
 import type * as liveblocks from "../liveblocks.js";
@@ -131,6 +132,7 @@ declare const fullApi: ApiFromModules<{
   inbox: typeof inbox;
   embeds: typeof embeds;
   recurring: typeof recurring;
+  insights: typeof insights;
   integrations: typeof integrations;
   limits: typeof limits;
   liveblocks: typeof liveblocks;
