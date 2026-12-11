@@ -40,7 +40,7 @@ export default function Included() {
           {["Cancel any time", "Full message history on every plan", "Free for up to 50 people, no card"].map((x) => (
             <li key={x} className="flex items-center gap-1.5"><Check className="size-4 text-emerald-600" aria-hidden="true" />{x}</li>
           ))}
-          <li><Link href="/setup" className="font-semibold text-[#a82d0a] underline-offset-4 hover:underline">Want us to set it up for you?</Link></li>
+          <li><Link href="/templates" className="font-semibold text-[#a82d0a] underline-offset-4 hover:underline">Start from a ready-made workspace</Link></li>
         </ul>
       </div>
     </section>

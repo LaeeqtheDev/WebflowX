@@ -19,7 +19,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/compare`, lastModified: CONTENT_UPDATED, changeFrequency: "monthly", priority: 0.8 },
     ...group("compare", COMPARISONS),
     { url: `${SITE_URL}/templates`, lastModified: CONTENT_UPDATED, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE_URL}/setup`, lastModified: new Date("2026-12-12"), changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/demo`, lastModified: new Date("2026-12-12"), changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/integrations`, lastModified: new Date("2026-12-04"), changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/changelog`, lastModified: CONTENT_UPDATED, changeFrequency: "weekly", priority: 0.5 },

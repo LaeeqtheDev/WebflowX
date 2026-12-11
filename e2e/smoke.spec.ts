@@ -73,7 +73,6 @@ for (const [path, h1] of [
   ["/templates", "Start from a template"],
   ["/integrations", "Connect your other tools"],
   ["/demo", "See it with your own team's work"],
-  ["/setup", "We set it up for you"],
 ] as const) {
   test(`${path} is public and renders`, async ({ page }) => {
     const problems = watch(page)
