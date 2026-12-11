@@ -36,6 +36,8 @@ export const pt: Record<Key, string> = {
   "tpl.startup": "Startup",
   "tpl.remote": "Equipe remota",
   "tpl.friends": "Amigos e projetos",
+  "tpl.dispatch": "Despacho e logística",
+  "tpl.students": "Turma ou grupo de estudo",
   "wiz.s2.h": "Nomeie seu espaço de trabalho",
   "wiz.s2.t": "Você será o proprietário. Quem você convidar entra como membro.",
   "wiz.s2.label": "Nome do espaço de trabalho",
