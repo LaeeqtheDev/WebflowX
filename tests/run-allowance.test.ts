@@ -31,9 +31,7 @@ describe("agent runs grow with the group", () => {
     expect(await t.run((c) => agentRunLimit(c, ws))).toEqual({ limit: 5, plan: "free" })
   })
 
-  it("adds a few for every other person, and guests don't count", async () => {
-    const free = await workspaceWith("free", 11, 3)
-    expect((await free.t.run((c) => agentRunLimit(c, free.ws))).limit).toBe(5 + 10)
+  it("adds a few for every other person on paid plans, and guests don't count", async () => {
     const startup = await workspaceWith("startup", 5)
     expect((await startup.t.run((c) => agentRunLimit(c, startup.ws))).limit).toBe(50 + 2 * 4)
     const growth = await workspaceWith("growth", 3)
@@ -41,8 +39,14 @@ describe("agent runs grow with the group", () => {
   })
 
   it("never grows past a full workspace", async () => {
-    const { t, ws } = await workspaceWith("free", 52)
-    expect((await t.run((c) => agentRunLimit(c, ws))).limit).toBe(5 + 49)
+    const { t, ws } = await workspaceWith("startup", 100)
+    expect((await t.run((c) => agentRunLimit(c, ws))).limit).toBe(50 + 2 * 74)
+  })
+
+  // Free is a flat allowance: every run costs us money, so a big free workspace must not keep adding runs.
+  it("keeps Free flat however many people join, and guests don't count", async () => {
+    const free = await workspaceWith("free", 40, 5)
+    expect(await free.t.run((c) => agentRunLimit(c, free.ws))).toEqual({ limit: 5, plan: "free" })
   })
 
   it("leaves Enterprise as it is", async () => {

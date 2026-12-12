@@ -10,6 +10,7 @@ import FinalCta from '@/components/landing/FinalCta'
 import HowItWorks from '@/components/landing/HowItWorks'
 import Proof from '@/components/landing/Proof'
 import QuickStart from '@/components/landing/QuickStart'
+import Results from '@/components/landing/Results'
 const StackCompare = dynamic(() => import('@/components/landing/StackCompare'))
 const FAQSection = dynamic(() => import('@/components/FAQ').then(m => m.FAQSection))
 const NewsletterSignup = dynamic(() => import('@/components/newslettersignup').then(m => m.NewsletterSignup))
@@ -38,6 +39,10 @@ const jsonLd = {
       url: 'https://northfoundry.co',
       email: 'hello@northfoundry.co',
       logo: `${SITE_URL}/northfoundry-logo.png`,
+      // Where we actually sell and support. No street address here: that belongs in a verified
+      // Google Business Profile, and a made-up one does more harm than good.
+      areaServed: [{ '@type': 'Country', name: 'United States' }, { '@type': 'Country', name: 'Pakistan' }, { '@type': 'Place', name: 'Worldwide, remote' }],
+      knowsAbout: ['team collaboration software', 'truck dispatch operations', 'fleet maintenance coordination', 'logistics coordination', 'AI meeting summaries'],
     },
     {
       '@type': 'WebSite',
@@ -62,6 +67,7 @@ const page = () => {
       <Navbar />
       <Hero />
       <Proof />
+      <Results />
       <AgentsSection />
       <StackCompare />
       <HowItWorks />

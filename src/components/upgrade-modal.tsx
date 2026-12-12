@@ -76,7 +76,7 @@ export const UpgradeModal = ({ info, fallbackPlan = "free", onClose, onViewPlans
                     </DialogTitle>
                     <DialogDescription className="text-sm text-ink/70">
                         {sentence(info.feature, limit, planName)}
-                        {info.feature === "agentRuns" && " It starts again next month, and every person you add brings a few more."}
+                        {info.feature === "agentRuns" && " It starts again next month. Paid plans get a bigger allowance that also grows with your team."}
                     </DialogDescription>
                 </DialogHeader>
 
