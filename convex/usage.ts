@@ -58,9 +58,11 @@ export const get = query({
             .take(capFor(limits.aiSummaries))
         const runs = await agentRunLimit(ctx, args.workspaceId)
         const runLimit = runs.limit
+        // during the first-two-weeks allowance, runs are counted from when the workspace was made,
+        // so a month boundary inside the window does not look like a fresh allowance
         const agentRuns = await ctx.db.query("agentRuns")
             .withIndex("by_workspace_id", (q) =>
-                q.eq("workspaceId", args.workspaceId).gte("_creationTime", startOfMonth)
+                q.eq("workspaceId", args.workspaceId).gte("_creationTime", runs.countFrom ?? startOfMonth)
             )
             .take(capFor(runLimit))
             .then((rows) => rows.filter((r) => !r.sample))
