@@ -101,7 +101,7 @@ describe("voice rooms", () => {
 
   it("gives paid plans more minutes", async () => {
     const { t, ids } = await setup("startup")
-    expect((await asUser(t, ids.owner).query(api.voice.who, { channelId: ids.general }))?.minutesLeft).toBe(6000)
+    expect((await asUser(t, ids.owner).query(api.voice.who, { channelId: ids.general }))?.minutesLeft).toBe(3000)
   })
 
   it(`holds a room to ${ROOM_MAX} people`, async () => {

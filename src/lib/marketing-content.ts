@@ -21,9 +21,9 @@ export type Page = {
 
 export const PLANS = [
   { name: "Free", price: "0", blurb: "Up to 10 members and 5 channels, full message history." },
-  { name: "Startup", price: "29", blurb: "Per workspace per month. API keys, incoming webhooks and 5 guests." },
-  { name: "Growth", price: "79", blurb: "Per workspace per month. Outgoing webhooks, GitHub connection, required two-step verification." },
-  { name: "Enterprise", price: "249", blurb: "Per workspace per month. No limit on members, workspaces, channels, pages or database rows." },
+  { name: "Startup", price: "39", blurb: "Per workspace per month. API keys, incoming webhooks and 5 guests." },
+  { name: "Growth", price: "99", blurb: "Per workspace per month. Outgoing webhooks, GitHub connection, required two-step verification." },
+  { name: "Enterprise", price: "299", blurb: "Per workspace per month. No limit on members, workspaces, channels, pages or database rows." },
 ] as const
 
 export const FEATURES: Page[] = [
@@ -151,10 +151,10 @@ export const USE_CASES: Page[] = [
     title: "Team chat, tasks and docs for startups",
     description: "Replace several subscriptions with one workspace for chat, tasks, docs and meetings. Start free, upgrade per workspace.",
     h1: "One workspace for a small, fast team",
-    lead: "Start on the Free plan with up to 10 members and 5 channels. Move to Startup at $29 per month for the workspace when you need more room.",
+    lead: "Start on the Free plan with up to 10 members and 5 channels. Move to Startup at $39 per month for the workspace when you need more room.",
     sections: [
       { title: "Start free", body: "Chat, tasks, pages and meetings are available from the start, with limits that grow as you upgrade." },
-      { title: "Grow without per-seat math", body: "Pricing is per workspace: Free $0, Startup $29, Growth $79, Enterprise $249 per month." },
+      { title: "Grow without per-seat math", body: "Pricing is per workspace: Free $0, Startup $39, Growth $99, Enterprise $299 per month." },
     ],
     faqs: [{ q: "What does the Free plan include?", a: "Up to 10 members and 5 channels, with full message history." }],
     related: ["agencies", "remote-teams"],
@@ -240,7 +240,7 @@ export const COMPARISONS: Compare[] = [
     lead: "Slack is a team messaging product. WebflowX adds tasks, pages, databases and meetings with AI summaries to the same workspace and prices per workspace.",
     rows: [
       ["Core idea", "Team messaging", "Chat, tasks, docs and meetings in one workspace"],
-      ["Pricing model", "Priced per user", "Priced per workspace: $0, $29, $79, $249 per month"],
+      ["Pricing model", "Priced per user", "Priced per workspace: $0, $39, $99, $299 per month"],
       ["Tasks and pages", "Typically via other apps", "Built in"],
       ["Video meetings", "Calls and huddles", "Meetings with live transcript and AI summary, metered per plan"],
       ["Ecosystem", "Large app directory", "API keys, webhooks, GitHub connection; Zapier and Make via API"],
@@ -262,7 +262,7 @@ export const COMPARISONS: Compare[] = [
     lead: "Notion is a documents and databases tool. WebflowX includes pages, spreadsheets and databases, and puts team chat, tasks and meetings in the same workspace.",
     rows: [
       ["Core idea", "Docs and databases", "Chat, tasks, docs and meetings in one workspace"],
-      ["Pricing model", "Priced per user", "Priced per workspace: $0, $29, $79, $249 per month"],
+      ["Pricing model", "Priced per user", "Priced per workspace: $0, $39, $99, $299 per month"],
       ["Team chat", "Comments and mentions on pages", "Channels, threads and direct messages"],
       ["Video meetings", "Not the main focus", "Built in with live transcript and AI summary"],
       ["Maturity of docs", "Very mature", "Real-time pages, spreadsheets and databases; younger product"],
@@ -284,7 +284,7 @@ export const COMPARISONS: Compare[] = [
     lead: "ClickUp is a project management product with many views and features. WebflowX is simpler on tasks and stronger on conversation, with chat and meetings built in.",
     rows: [
       ["Core idea", "Project management", "Chat, tasks, docs and meetings in one workspace"],
-      ["Pricing model", "Priced per user", "Priced per workspace: $0, $29, $79, $249 per month"],
+      ["Pricing model", "Priced per user", "Priced per workspace: $0, $39, $99, $299 per month"],
       ["Task depth", "Extensive project features", "Assignees, due dates, comments, reminders"],
       ["Team chat", "Available", "Channels, threads and direct messages at the center"],
       ["Video meetings", "Available", "Live transcript and AI summary with action items"],
@@ -326,7 +326,7 @@ export const COMPARISONS: Compare[] = [
 ]
 
 export const SITE_FAQS: Faq[] = [
-  { q: "How much does WebflowX cost?", a: "There are four plans per workspace per month: Free ($0), Startup ($29), Growth ($79) and Enterprise ($249)." },
+  { q: "How much does WebflowX cost?", a: "There are four plans per workspace per month: Free ($0), Startup ($39), Growth ($99) and Enterprise ($299)." },
   { q: "Is pricing per seat?", a: "No. Plans are priced per workspace, with member limits that rise with the plan." },
   { q: "Is there a WebflowX mobile app?", a: "Not in the app stores yet. WebflowX works in a phone's browser and can be installed to the home screen as an app with push notifications." },
   { q: "Where is WebflowX data stored?", a: "In one deployment in the United States (US East). Choosing a region isn't available yet." },
@@ -340,6 +340,15 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-18",
+    title: "New prices, and limits that match what things cost",
+    points: [
+      "Startup is now $39 a month, Growth $99 and Enterprise $299. Yearly billing still gives two months free. Member limits are unchanged: 75, 150 and unlimited.",
+      "Video meetings and live captions now have limits that match what they cost us to run, and the writing assistant has a monthly allowance on every plan.",
+      "Nothing changes for anyone already on a paid plan until their next renewal.",
+    ],
+  },
   {
     date: "2026-12-17",
     title: "Clearer Free plan, and customer stories",

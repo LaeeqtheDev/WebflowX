@@ -13,6 +13,7 @@ import "./mention-blot";
 import { useQuery } from "convex/react";
 import { api } from "../../../../../../convex/_generated/api";
 import { usePermissions } from "@/hooks/use-permissions";
+import { toast } from "sonner";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
 import { useGetMembers } from "@/features/members/api/use-get-members";
 import { Button } from "@/components/ui/button";
@@ -214,13 +215,15 @@ const Editor = ({
             const res = await fetch("/api/ai-editor", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text: currentText, command }),
+                body: JSON.stringify({ text: currentText, command, workspaceId }),
             });
             const data = await res.json();
             if (data.result) {
                 quill.setContents([]);
                 quill.insertText(0, data.result);
                 quill.setSelection(data.result.length, 0);
+            } else if (data.error) {
+                toast.error(data.error);
             }
         } catch (e) {
             console.error("AI command failed:", e);

@@ -61,7 +61,7 @@ const PLANS: {
     {
         key: "startup",
         label: "Startup",
-        price: 29,
+        price: 39,
         tagline: "For small teams that ship every week.",
         icon: Rocket20Regular,
         features: ["3 workspaces", "75 members", "20 channels", "100 pages", "5,000 database rows", "20 meetings / month", "10 AI summaries", "50 personal notes", "100 workspace notes", "5 guests", "API + 5 incoming webhooks"],
@@ -69,7 +69,7 @@ const PLANS: {
     {
         key: "growth",
         label: "Growth",
-        price: 79,
+        price: 99,
         tagline: "For growing teams that run on process.",
         icon: Crown20Regular,
         popular: true,
@@ -78,7 +78,7 @@ const PLANS: {
     {
         key: "enterprise",
         label: "Enterprise",
-        price: 249,
+        price: 299,
         tagline: "For organisations with no ceiling.",
         icon: Building20Regular,
         features: ["Unlimited workspaces", "Unlimited members", "Unlimited channels", "Unlimited pages and database rows", "200 meetings / month", "150 AI summaries / month", "Unlimited notes", "Unlimited guests + integrations", "Email support"],
@@ -214,7 +214,7 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                     <div>
                                         <p className="text-sm font-semibold">Ready to scale?</p>
                                         <p className="mt-1 text-xs text-white/65">
-                                            Startup is $29/month: more members, channels and pages.
+                                            Startup is $39/month: more members, channels and pages.
                                         </p>
                                     </div>
                                     <button

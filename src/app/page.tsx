@@ -11,6 +11,8 @@ import HowItWorks from '@/components/landing/HowItWorks'
 import Proof from '@/components/landing/Proof'
 import QuickStart from '@/components/landing/QuickStart'
 import Results from '@/components/landing/Results'
+import Problem from '@/components/landing/Problem'
+const Objections = dynamic(() => import('@/components/landing/Objections'))
 const StackCompare = dynamic(() => import('@/components/landing/StackCompare'))
 const FAQSection = dynamic(() => import('@/components/FAQ').then(m => m.FAQSection))
 const NewsletterSignup = dynamic(() => import('@/components/newslettersignup').then(m => m.NewsletterSignup))
@@ -67,6 +69,7 @@ const page = () => {
       <Navbar />
       <Hero />
       <Proof />
+      <Problem />
       <Results />
       <AgentsSection />
       <StackCompare />
@@ -75,6 +78,7 @@ const page = () => {
       <FeaturesSection />
       <SecuritySection />
       <PricingSection />
+      <Objections />
       <FAQSection />
       <FinalCta />
       <NewsletterSignup />
