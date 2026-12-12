@@ -70,14 +70,20 @@ export const save = mutation({
             if (!channel || channel.workspaceId !== args.workspaceId || !(await canViewChannel(ctx, channel._id, member.userId))) throw new ConvexError("Pick a channel for the message")
         }
         const fields = { name, trigger: args.trigger, action: args.action, channelId: args.action === "post" ? args.channelId : undefined, text: body, enabled: args.enabled }
+
+        // Two rules with the same name are almost always a double save or a ready-made rule added twice,
+        // and both of them fire, so the channel gets the message twice. Refuse it and say which one it is.
+        const existing = await ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", args.workspaceId)).take(500)
+        const clash = existing.find((r) => r._id !== args.id && r.name.trim().toLowerCase() === name.toLowerCase())
+        if (clash) throw new ConvexError(`You already have a rule called "${clash.name}". Edit that one, or give this a different name.`)
+
         if (args.id) {
             const row = await ctx.db.get(args.id)
             if (!row || row.workspaceId !== args.workspaceId) throw new ConvexError("Rule not found")
             await ctx.db.patch(args.id, fields)
             return args.id
         }
-        const count = (await ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", args.workspaceId)).take(500)).length
-        const { allowed, limit, plan } = await checkLimit(ctx, args.workspaceId, "rules", count)
+        const { allowed, limit, plan } = await checkLimit(ctx, args.workspaceId, "rules", existing.length)
         if (!allowed) throw new ConvexError(`LIMIT_REACHED:rules:${limit}:${plan}`)
         return await ctx.db.insert("automationRules", { workspaceId: args.workspaceId, createdBy: member._id, ...fields })
     },

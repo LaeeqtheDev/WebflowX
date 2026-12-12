@@ -45,7 +45,12 @@ export const RulesView = ({ rules, admin, limit, channels, onSave, onToggle, onR
         setBusy(true)
         try { await fn() } finally { setBusy(false) }
     }
-    const submit = () => draft && run(async () => { if (await onSave({ ...draft, channelId: draft.action === "post" ? draft.channelId : undefined })) setDraft(null) })
+    const submit = () => {
+        if (!draft || busy) return
+        return run(async () => { if (await onSave({ ...draft, channelId: draft.action === "post" ? draft.channelId : undefined })) setDraft(null) })
+    }
+    // A rule name has to be unique, so a ready-made one that is already here can't be added again.
+    const taken = new Set(rules.map((r) => r.name.trim().toLowerCase()))
     const startFrom = (r: Draft) => setDraft({ ...r, channelId: channelFallback })
 
     return (
@@ -124,14 +129,21 @@ export const RulesView = ({ rules, admin, limit, channels, onSave, onToggle, onR
                 <div className="mt-5 border-t border-plum/10 pt-4">
                     <p className="flex items-center gap-1.5 text-xs font-semibold text-ink"><Sparkles className="size-3.5 text-brand" aria-hidden="true" />Ready-made rules</p>
                     <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-                        {RECIPES.map((r) => (
-                            <li key={r.name}>
-                                <button type="button" onClick={() => startFrom(r)} className="flex h-full w-full flex-col items-start rounded-xl border border-plum/12 px-3 py-2.5 text-left hover:border-brand/40 hover:bg-cream-soft">
-                                    <span className="text-sm font-medium text-ink">{r.name}</span>
-                                    <span className="text-xs text-ink/60">{r.blurb}</span>
-                                </button>
-                            </li>
-                        ))}
+                        {RECIPES.map((r) => {
+                            const added = taken.has(r.name.trim().toLowerCase())
+                            return (
+                                <li key={r.name}>
+                                    <button type="button" disabled={added || busy} onClick={() => startFrom(r)}
+                                        className="flex h-full w-full flex-col items-start rounded-xl border border-plum/12 px-3 py-2.5 text-left hover:border-brand/40 hover:bg-cream-soft disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-plum/12 disabled:hover:bg-transparent">
+                                        <span className="flex w-full items-center gap-2 text-sm font-medium text-ink">
+                                            {r.name}
+                                            {added && <span className="ml-auto rounded-full bg-cream-deep2 px-2 py-0.5 text-[11px] font-semibold text-ink/70">Added</span>}
+                                        </span>
+                                        <span className="text-xs text-ink/60">{added ? "Already in your rules above." : r.blurb}</span>
+                                    </button>
+                                </li>
+                            )
+                        })}
                     </ul>
                 </div>
             )}
