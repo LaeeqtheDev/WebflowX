@@ -477,6 +477,13 @@ export type CaseStudy = {
   approach: string
   /** Real, checkable outcomes only. Do not add a number you cannot show evidence for. */
   results: string[]
+  /**
+   * Before and after, as the team themselves estimated it. Keep their ranges: rounding a range into a
+   * single number invents precision nobody measured. Every page that shows these says whose estimate it is.
+   */
+  metrics?: { label: string; before: string; after: string }[]
+  /** The one line worth putting on the landing page. Short enough to read at a glance. */
+  headline?: { stat: string; label: string }
   published: string
 }
 
@@ -500,6 +507,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Detention, route changes and pickup exceptions are tracked tasks with an owner and a due time",
       "A shift that ends mid-issue hands over with full context, instead of asking what happened on a load three times",
     ],
+    metrics: [
+      { label: "Shift handover", before: "35 to 45 minutes", after: "10 to 15 minutes" },
+      { label: "Chasing load and exception updates before billing", before: "20 to 30 minutes a day", after: "logged as they happen, in one place" },
+    ],
+    headline: { stat: "35–45 min → 10–15 min", label: "shift handovers" },
     published: "December 2026",
   },
   {
@@ -517,6 +529,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Coordinators can see what is blocked and what is cleared without booking extra status calls",
       "Time goes on vehicle uptime instead of playing status detective",
     ],
+    metrics: [
+      { label: "Maintenance follow-ups slipping between shifts", before: "2 to 3 at a time", after: "none missed in tracking" },
+      { label: "Places to check during a breakdown", before: "3 or more tools", after: "one thread per unit or issue" },
+    ],
+    headline: { stat: "3+ tools → 1 thread", label: "per breakdown" },
     published: "December 2026",
   },
   {
@@ -534,6 +551,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Gate procedures, tank and site notes and escalation steps live in shared documents linked to daily operations",
       "Less back and forth noise, which makes daily deliveries and customer updates easier to keep on track",
     ],
+    metrics: [
+      { label: "Daily schedule and site-note alignment", before: "25 to 30 minutes", after: "8 to 10 minutes" },
+      { label: "Schedule changes", before: "frequent ad-hoc calls", after: "visible to everyone on one board and document" },
+    ],
+    headline: { stat: "25–30 min → 8–10 min", label: "daily alignment" },
     published: "December 2026",
   },
   {
@@ -551,6 +573,11 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Automated reminders and structured summaries keep deliverables moving between check-ins",
       "No more rewriting meeting notes into action items by hand",
     ],
+    metrics: [
+      { label: "Turning calls and chats into tracked tasks", before: "45 to 60 minutes a week", after: "10 to 15 minutes a week" },
+      { label: "Finding a past decision", before: "split across threads, specs and tickets", after: "linked to the work itself" },
+    ],
+    headline: { stat: "45–60 min → 10–15 min", label: "a week on meeting notes" },
     published: "December 2026",
   },
 ]

@@ -30,8 +30,15 @@ export default function Results() {
         <ul className="mt-10 grid gap-5 lg:grid-cols-3">
           {studies.map((c) => (
             <li key={c.slug} className="flex flex-col rounded-2xl border border-[#381d2a]/10 bg-[#fbf9f7] p-6">
-              <Quote aria-hidden="true" className="h-5 w-5 text-[#ff5018]" />
-              <p className="mt-3 flex-1 text-[15px] leading-relaxed text-[#1b1017]/80">{c.results[0]}.</p>
+              {c.headline ? (
+                <p className="mb-4">
+                  <span className="block text-[1.6rem] font-semibold leading-tight tracking-tight text-[#1b1017]">{c.headline.stat}</span>
+                  <span className="mt-1 block text-[13px] font-medium uppercase tracking-wide text-[#1b1017]/65">{c.headline.label}</span>
+                </p>
+              ) : (
+                <Quote aria-hidden="true" className="h-5 w-5 text-[#ff5018]" />
+              )}
+              <p className="flex-1 text-[15px] leading-relaxed text-[#1b1017]/80">{c.results[0]}.</p>
               <p className="mt-5 text-[15px] font-semibold text-[#1b1017]">{c.name}</p>
               <p className="mt-0.5 text-[13px] text-[#1b1017]/65">{c.client.split(" · ")[1]}</p>
               <Link href={`/case-studies/${c.slug}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#c2370d] underline-offset-4 hover:underline">
@@ -50,6 +57,11 @@ export default function Results() {
           <span className="text-sm text-[#1b1017]/65">
             <Say t={"Free for up to 50 people. No card needed."} p={"Free for up to 50 people. No bank card needed."} />
           </span>
+        </div>
+        <div className="mt-4">
+          <p className="text-xs text-[#1b1017]/60">
+            <Say t={"Figures are each team's own estimate of their before and after, in their words."} p={"These figures are each team's own estimate of how things changed, in their words."} />
+          </p>
         </div>
       </div>
     </section>
