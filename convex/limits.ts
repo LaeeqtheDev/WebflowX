@@ -134,16 +134,33 @@ export const getPlan = (plan?: string): Plan => {
 // workspace would otherwise run up a bill before anyone has paid anything.
 export const RUNS_PER_PERSON: Record<Plan, number> = { free: 0, startup: 2, growth: 4, enterprise: 0 }
 
-export const agentRunLimit = async (ctx: QueryCtx, workspaceId: Id<"workspaces">): Promise<{ limit: number; plan: Plan }> => {
+// A new free workspace gets a bigger allowance for its first two weeks. Five runs a month is the right
+// long-run price for us, but it is the wrong number for someone deciding whether this is worth paying for:
+// nobody buys what they have not seen work. After the window it drops to the plan's normal allowance.
+export const TRIAL_DAYS = 14
+export const TRIAL_RUNS = 25
+
+export const trialRunsLeftDays = (createdAt: number, now = Date.now()) =>
+    Math.min(TRIAL_DAYS, Math.max(0, Math.ceil((createdAt + TRIAL_DAYS * DAY_MS - now) / DAY_MS)))
+
+export const agentRunLimit = async (
+    ctx: QueryCtx,
+    workspaceId: Id<"workspaces">,
+): Promise<{ limit: number; plan: Plan; trialDaysLeft: number }> => {
     const workspace = await ctx.db.get(workspaceId)
     const plan = getPlan(workspace?.plan)
     const base = PLANS[plan].agentRuns
-    if (base === -1) return { limit: -1, plan }
+    if (base === -1) return { limit: -1, plan, trialDaysLeft: 0 }
+
+    // first two weeks on Free: enough runs to actually try the agents out
+    const trialDaysLeft = plan === "free" && workspace ? trialRunsLeftDays(workspace._creationTime) : 0
+    if (trialDaysLeft > 0) return { limit: Math.max(base, TRIAL_RUNS), plan, trialDaysLeft }
+
     const bonus = RUNS_PER_PERSON[plan]
-    if (!bonus) return { limit: base, plan }
+    if (!bonus) return { limit: base, plan, trialDaysLeft: 0 }
     const cap = PLANS[plan].members === -1 ? 200 : PLANS[plan].members
     const people = (await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", workspaceId)).take(cap + 30)).filter((m) => m.role !== "guest").length
-    return { limit: base + bonus * Math.max(0, Math.min(people, cap) - 1), plan }
+    return { limit: base + bonus * Math.max(0, Math.min(people, cap) - 1), plan, trialDaysLeft: 0 }
 }
 
 export const checkLimit = async (

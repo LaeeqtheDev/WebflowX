@@ -1,6 +1,6 @@
 // @vitest-environment edge-runtime
 /// <reference types="vite/client" />
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { convexTest } from "convex-test"
 import schema from "../convex/schema"
 import { agentRunLimit } from "../convex/limits"
@@ -26,9 +26,9 @@ const workspaceWith = async (plan: "free" | "startup" | "growth" | "enterprise",
 }
 
 describe("agent runs grow with the group", () => {
-  it("a lone person gets the plan's base allowance", async () => {
+  it("a brand-new free workspace gets the bigger first-two-weeks allowance", async () => {
     const { t, ws } = await workspaceWith("free", 1)
-    expect(await t.run((c) => agentRunLimit(c, ws))).toEqual({ limit: 5, plan: "free" })
+    expect(await t.run((c) => agentRunLimit(c, ws))).toEqual({ limit: 25, plan: "free", trialDaysLeft: 14 })
   })
 
   it("adds a few for every other person on paid plans, and guests don't count", async () => {
@@ -43,10 +43,17 @@ describe("agent runs grow with the group", () => {
     expect((await t.run((c) => agentRunLimit(c, ws))).limit).toBe(50 + 2 * 74)
   })
 
-  // Free is a flat allowance: every run costs us money, so a big free workspace must not keep adding runs.
-  it("keeps Free flat however many people join, and guests don't count", async () => {
+  // Free is a flat allowance once the first two weeks are over: every run costs us money, so a big free
+  // workspace must not keep adding runs.
+  it("drops Free to a flat allowance after the first two weeks, however many people joined", async () => {
     const free = await workspaceWith("free", 40, 5)
-    expect(await free.t.run((c) => agentRunLimit(c, free.ws))).toEqual({ limit: 5, plan: "free" })
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(Date.now() + 15 * 24 * 60 * 60_000)
+      expect(await free.t.run((c) => agentRunLimit(c, free.ws))).toEqual({ limit: 5, plan: "free", trialDaysLeft: 0 })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("leaves Enterprise as it is", async () => {
