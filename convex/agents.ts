@@ -61,18 +61,20 @@ const startOfMonth = () => {
     return new Date(now.getFullYear(), now.getMonth(), 1).getTime()
 }
 
-const monthRuns = (ctx: Ctx, workspaceId: Id<"workspaces">) =>
+// Runs since `from`, which is the start of the month unless the workspace is inside its first-two-weeks
+// allowance; that one covers the whole window, so a month boundary must not refill it.
+const monthRuns = (ctx: Ctx, workspaceId: Id<"workspaces">, from?: number | null) =>
     ctx.db.query("agentRuns")
-        .withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId).gte("_creationTime", startOfMonth()))
+        .withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId).gte("_creationTime", from ?? startOfMonth()))
         .take(1_200)
 // sample-meeting tries are free, so they never use up the allowance
-const runsThisMonth = async (ctx: Ctx, workspaceId: Id<"workspaces">) => (await monthRuns(ctx, workspaceId)).filter((r) => !r.sample).length
+const runsThisMonth = async (ctx: Ctx, workspaceId: Id<"workspaces">, from?: number | null) => (await monthRuns(ctx, workspaceId, from)).filter((r) => !r.sample).length
 const FREE_SAMPLES_PER_MONTH = 3
 
 // Runs used this month against the plan allowance (all agents share it).
 const monthlyCheck = async (ctx: Ctx, workspaceId: Id<"workspaces">) => {
-    const { limit, plan } = await agentRunLimit(ctx, workspaceId)
-    return { allowed: limit === -1 || (await runsThisMonth(ctx, workspaceId)) < limit, limit, plan }
+    const { limit, plan, countFrom } = await agentRunLimit(ctx, workspaceId)
+    return { allowed: limit === -1 || (await runsThisMonth(ctx, workspaceId, countFrom)) < limit, limit, plan }
 }
 
 const enqueue = async (ctx: MutationCtx, agent: Doc<"agents">, meeting: Doc<"meetings">, startedBy: Id<"members">) => {
@@ -405,8 +407,8 @@ export const overview = query({
         const member = await signedInMember(ctx, args.workspaceId)
         if (!member) return null
         const runs = await ctx.db.query("agentRuns").withIndex("by_workspace_id", (q) => q.eq("workspaceId", args.workspaceId)).order("desc").take(20)
-        const { limit, plan } = await agentRunLimit(ctx, args.workspaceId)
-        const month = await monthRuns(ctx, args.workspaceId)
+        const { limit, plan, countFrom } = await agentRunLimit(ctx, args.workspaceId)
+        const month = await monthRuns(ctx, args.workspaceId, countFrom)
         const admin = await isAdmin(ctx, member)
         return {
             canManage: admin,

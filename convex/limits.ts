@@ -143,24 +143,34 @@ export const TRIAL_RUNS = 25
 export const trialRunsLeftDays = (createdAt: number, now = Date.now()) =>
     Math.min(TRIAL_DAYS, Math.max(0, Math.ceil((createdAt + TRIAL_DAYS * DAY_MS - now) / DAY_MS)))
 
+/**
+ * The plan's agent-run allowance, and the moment to start counting runs from.
+ *
+ * `countFrom` matters: during the first-two-weeks allowance the 25 runs are for the whole window, so they
+ * are counted from when the workspace was made. Counting them per calendar month instead would hand a
+ * workspace created near the end of a month a second 25 on the 1st. Outside the window, callers count from
+ * the start of the month as usual, which is what `countFrom: null` means.
+ */
 export const agentRunLimit = async (
     ctx: QueryCtx,
     workspaceId: Id<"workspaces">,
-): Promise<{ limit: number; plan: Plan; trialDaysLeft: number }> => {
+): Promise<{ limit: number; plan: Plan; trialDaysLeft: number; countFrom: number | null }> => {
     const workspace = await ctx.db.get(workspaceId)
     const plan = getPlan(workspace?.plan)
     const base = PLANS[plan].agentRuns
-    if (base === -1) return { limit: -1, plan, trialDaysLeft: 0 }
+    if (base === -1) return { limit: -1, plan, trialDaysLeft: 0, countFrom: null }
 
     // first two weeks on Free: enough runs to actually try the agents out
     const trialDaysLeft = plan === "free" && workspace ? trialRunsLeftDays(workspace._creationTime) : 0
-    if (trialDaysLeft > 0) return { limit: Math.max(base, TRIAL_RUNS), plan, trialDaysLeft }
+    if (trialDaysLeft > 0 && workspace) {
+        return { limit: Math.max(base, TRIAL_RUNS), plan, trialDaysLeft, countFrom: workspace._creationTime }
+    }
 
     const bonus = RUNS_PER_PERSON[plan]
-    if (!bonus) return { limit: base, plan, trialDaysLeft: 0 }
+    if (!bonus) return { limit: base, plan, trialDaysLeft: 0, countFrom: null }
     const cap = PLANS[plan].members === -1 ? 200 : PLANS[plan].members
     const people = (await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", workspaceId)).take(cap + 30)).filter((m) => m.role !== "guest").length
-    return { limit: base + bonus * Math.max(0, Math.min(people, cap) - 1), plan, trialDaysLeft: 0 }
+    return { limit: base + bonus * Math.max(0, Math.min(people, cap) - 1), plan, trialDaysLeft: 0, countFrom: null }
 }
 
 export const checkLimit = async (
