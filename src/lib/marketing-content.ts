@@ -477,6 +477,13 @@ export type CaseStudy = {
   approach: string
   /** Real, checkable outcomes only. Do not add a number you cannot show evidence for. */
   results: string[]
+  /**
+   * Before and after, as the team themselves estimated it. Keep their ranges: rounding a range into a
+   * single number invents precision nobody measured. Every page that shows these says whose estimate it is.
+   */
+  metrics?: { label: string; before: string; after: string }[]
+  /** The one line worth putting on the landing page. Short enough to read at a glance. */
+  headline?: { stat: string; label: string }
   published: string
 }
 
@@ -484,4 +491,93 @@ export type CaseStudy = {
  * Add a case study here only after the client has approved the text and every figure is real.
  * Until there is at least one entry, /case-studies is marked noindex and left out of the sitemap.
  */
-export const CASE_STUDIES: CaseStudy[] = []
+export const CASE_STUDIES: CaseStudy[] = [
+  {
+    slug: "routelane",
+    name: "Routelane LLC",
+    client: "Routelane LLC · Freight and dispatch operations",
+    title: "How Routelane keeps dispatch and billing on the same page",
+    description: "A truck dispatch team moved shift handovers, exception logs and load follow-ups out of scattered chat threads into one workspace.",
+    summary: "Routelane runs freight dispatch around the clock. Status updates used to live in chat threads and spreadsheets, so details went missing between the night and the day shift.",
+    challenge: "Dispatchers worked inside fragmented messaging channels while SOPs and rate and route checklists sat in separate documents. When a load ran late or a pickup moved, the context was lost between shifts, which meant missed check-ins, slow customer updates and billing delays when proof of delivery or detention details were not captured straight away.",
+    approach: "Operational coordination moved into WebflowX, so live discussion, action items and SOP documents sit together. When a dispatcher flags a route issue in chat or on a call, it becomes a task with an owner and automatic follow-ups.",
+    results: [
+      "Completed load notes and exception logs stay tied to the task, instead of being chased across chat threads and spreadsheets",
+      "Incoming dispatchers read one workspace view and the AI shift summary rather than scrolling hundreds of messages",
+      "Detention, route changes and pickup exceptions are tracked tasks with an owner and a due time",
+      "A shift that ends mid-issue hands over with full context, instead of asking what happened on a load three times",
+    ],
+    metrics: [
+      { label: "Shift handover", before: "35 to 45 minutes", after: "10 to 15 minutes" },
+      { label: "Chasing load and exception updates before billing", before: "20 to 30 minutes a day", after: "logged as they happen, in one place" },
+    ],
+    headline: { stat: "35–45 min → 10–15 min", label: "shift handovers" },
+    published: "December 2026",
+  },
+  {
+    slug: "arvex-fleet-solutions",
+    name: "Arvex Fleet Solutions",
+    client: "Arvex Fleet Solutions · Fleet maintenance and operations",
+    title: "How Arvex stopped losing maintenance follow-ups between tools",
+    description: "A fleet maintenance team put parts orders, inspection sign-offs and breakdown escalations next to the conversation about them.",
+    summary: "Arvex coordinates preventative maintenance, vehicle downtime and escalations across regional teams. Conversations lived in one tool and the next action in another, so items stalled.",
+    challenge: "A driver or coordinator would report a warning light or book a service bay in one place, while parts availability and shop estimates were discussed somewhere else. With no single thread tying the conversation to the next action, work stalled while everyone assumed someone else was following up.",
+    approach: "Discussion now sits next to the tasks, documents and AI follow-ups. Routine status checks happen in writing, with clear ownership and nudges on anything overdue.",
+    results: [
+      "Parts orders, inspection sign-offs and shop schedules are tracked tasks rather than informal reminders",
+      "When a unit goes down, service notes, vendor updates and next steps stay in one thread",
+      "Coordinators can see what is blocked and what is cleared without booking extra status calls",
+      "Time goes on vehicle uptime instead of playing status detective",
+    ],
+    metrics: [
+      { label: "Maintenance follow-ups slipping between shifts", before: "2 to 3 at a time", after: "none missed in tracking" },
+      { label: "Places to check during a breakdown", before: "3 or more tools", after: "one thread per unit or issue" },
+    ],
+    headline: { stat: "3+ tools → 1 thread", label: "per breakdown" },
+    published: "December 2026",
+  },
+  {
+    slug: "h2o-logistics",
+    name: "H2O Logistics",
+    client: "H2O Logistics · Liquid transport and distribution",
+    title: "How H2O Logistics keeps field and office on one daily plan",
+    description: "A distribution team centralised morning briefings, delivery changes and site access notes so a cover shift never misses a critical instruction.",
+    summary: "H2O Logistics runs tight delivery windows, where a small timing miss cascades across routes. Site instructions and schedule changes were scattered across messages and standalone files.",
+    challenge: "A new coordinator or a cover shift could miss a critical site access note or delay a follow-up call, because schedule changes and site-specific instructions lived in different places.",
+    approach: "Daily coordination, shared operational documents and follow-up tracking moved into one workspace, with structured summaries from check-in calls.",
+    results: [
+      "Morning briefings, delivery adjustments and site access notes sit in one place for field and office coordinators",
+      "When a client moves a window, the affected tasks and follow-ups update in the same workspace",
+      "Gate procedures, tank and site notes and escalation steps live in shared documents linked to daily operations",
+      "Less back and forth noise, which makes daily deliveries and customer updates easier to keep on track",
+    ],
+    metrics: [
+      { label: "Daily schedule and site-note alignment", before: "25 to 30 minutes", after: "8 to 10 minutes" },
+      { label: "Schedule changes", before: "frequent ad-hoc calls", after: "visible to everyone on one board and document" },
+    ],
+    headline: { stat: "25–30 min → 8–10 min", label: "daily alignment" },
+    published: "December 2026",
+  },
+  {
+    slug: "north-foundry",
+    name: "North Foundry",
+    client: "North Foundry · Engineering, product and client delivery studio",
+    title: "How North Foundry turns client calls into shipped work",
+    description: "The studio that builds WebflowX uses it to stop decisions and action items from fading between meetings, specs and delivery threads.",
+    summary: "North Foundry juggles several builds, client feedback loops and technical decisions at once. Tool sprawl was a silent tax on all of them.",
+    challenge: "Architectural calls and scope clarifications happened in a meeting or a chat thread, while specs lived in documents and tasks lived somewhere else. That caused duplicate questions, missed edge cases and late follow-ups.",
+    approach: "Chat, collaborative documents, meetings and task follow-ups moved under one roof, so decisions and next steps stay anchored to the work itself.",
+    results: [
+      "Action items, technical decisions and client requirements from calls become clear tasks instead of fading in notes",
+      "Engineers, product leads and client-facing people check decisions, documents and progress in one place",
+      "Automated reminders and structured summaries keep deliverables moving between check-ins",
+      "No more rewriting meeting notes into action items by hand",
+    ],
+    metrics: [
+      { label: "Turning calls and chats into tracked tasks", before: "45 to 60 minutes a week", after: "10 to 15 minutes a week" },
+      { label: "Finding a past decision", before: "split across threads, specs and tickets", after: "linked to the work itself" },
+    ],
+    headline: { stat: "45–60 min → 10–15 min", label: "a week on meeting notes" },
+    published: "December 2026",
+  },
+]

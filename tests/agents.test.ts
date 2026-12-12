@@ -245,8 +245,8 @@ describe("follow-up agent", () => {
       for (let i = 0; i < allowance; i++) await c.db.insert("agentRuns", { workspaceId: free.ids.ws, agentId: agent._id, startedBy: free.ids.ownerM, status: "done", actions: [] })
       await c.db.patch(free.ids.meeting, { summary: SUMMARY })
     })
-    // Free gives 5 runs plus 1 for every person beyond the first, so a two-person workspace has 6
-    expect(allowance).toBeGreaterThan(5)
+    // Free is a flat 5 runs a month however many people join (paid plans add runs per person)
+    expect(allowance).toBe(5)
     await expect(asUser(free.t, free.ids.owner).mutation(api.agents.runForMeeting, { meetingId: free.ids.meeting })).rejects.toThrow(new RegExp(`LIMIT_REACHED:agentRuns:${allowance}:free`))
   })
 

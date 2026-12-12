@@ -112,9 +112,11 @@ export const getPlan = (plan?: string): Plan => {
     return "free"
 }
 
-// Agent runs grow with the group: the plan's monthly runs plus a few for every other person (guests don't count),
-// so a full workspace doesn't hit the wall on day one. Enterprise has plenty already.
-export const RUNS_PER_PERSON: Record<Plan, number> = { free: 1, startup: 2, growth: 4, enterprise: 0 }
+// On paid plans agent runs grow with the group: the plan's monthly runs plus a few for every other person
+// (guests don't count), so a full workspace doesn't hit the wall on day one. Enterprise has plenty already.
+// Free stays a flat allowance however many people join: every run costs us money, and a 50-person free
+// workspace would otherwise run up a bill before anyone has paid anything.
+export const RUNS_PER_PERSON: Record<Plan, number> = { free: 0, startup: 2, growth: 4, enterprise: 0 }
 
 export const agentRunLimit = async (ctx: QueryCtx, workspaceId: Id<"workspaces">): Promise<{ limit: number; plan: Plan }> => {
     const workspace = await ctx.db.get(workspaceId)
