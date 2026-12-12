@@ -214,7 +214,7 @@ export const USE_CASES: Page[] = [
       { title: "Move in one evening", body: "You don't need anyone technical.", points: ["Create your space and pick the Friends and projects template.", "Copy the invite link and post it in your Discord.", "Turn your open plans into to-dos, each with one name and a date.", "Agree a day when new plans only go in WebflowX."] },
       { title: "Chat that turns into work", body: "Channels, threads and direct messages sit next to your to-dos and shared pages. Turn a message into a task so it doesn't get buried." },
       { title: "Help when you're stuck", body: "Press Help me do this on a to-do for simple steps and a first draft. AI can be wrong, so check it." },
-      { title: "What free includes", body: "Up to 10 people and 5 channels, with 5 AI helper jobs and 3 meetings a month for the whole group. Your full message history is kept. No bank card needed." },
+      { title: "What free includes", body: "Up to 10 people and 5 channels, with 3 meetings a month and 25 AI helper jobs in your first two weeks, then 5 a month. Your full message history is kept. No bank card needed." },
     ],
     faqs: [
       { q: "Can I bring my Discord messages with me?", a: "Yes, channel history can come across. Export each channel as JSON with the free DiscordChatExporter tool, then upload it in Settings › Import. Messages are posted under the person running the import, with the original author and time at the top. Files, voice chats and private channels are not included." },

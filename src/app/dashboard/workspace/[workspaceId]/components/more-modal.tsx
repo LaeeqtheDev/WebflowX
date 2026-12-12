@@ -85,11 +85,13 @@ const PLANS: {
     },
 ]
 
-const UsageCard = ({ label, icon: Icon, current, limit }: {
+const UsageCard = ({ label, icon: Icon, current, limit, note }: {
     label: string
     icon: IconLike
     current: number
     limit: number
+    /** small line under the number, e.g. the first-two-weeks agent allowance */
+    note?: string
 }) => {
     const unlimited = limit === -1
     const pct = unlimited ? 0 : Math.min((current / limit) * 100, 100)
@@ -114,6 +116,7 @@ const UsageCard = ({ label, icon: Icon, current, limit }: {
                 {current}
                 <span className="text-sm font-medium text-plum/40 dark:text-plum/60">/ {unlimited ? "∞" : limit}</span>
             </p>
+            {note && <p className="mt-1 text-[11px] font-medium text-orange-ink">{note}</p>}
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-plum/8">
                 <div
                     className={cn("h-full rounded-full transition-all", atLimit ? "bg-red-500" : near ? "bg-amber-500" : "bg-brand")}
@@ -202,7 +205,8 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                 <UsageCard label="Database rows" icon={DocumentText20Regular} current={usage?.usage.dbRows.current ?? 0} limit={usage?.usage.dbRows.limit ?? 0} />
                                 <UsageCard label="Meetings this month" icon={Video20Regular} current={usage?.usage.meetings.current ?? 0} limit={usage?.usage.meetings.limit ?? 0} />
                                 <UsageCard label="AI summaries this month" icon={Video20Regular} current={usage?.usage.aiSummaries.current ?? 0} limit={usage?.usage.aiSummaries.limit ?? 0} />
-                                <UsageCard label="Agent runs this month" icon={Bot20Regular} current={usage?.usage.agentRuns.current ?? 0} limit={usage?.usage.agentRuns.limit ?? 0} />
+                                <UsageCard label="Agent runs this month" icon={Bot20Regular} current={usage?.usage.agentRuns.current ?? 0} limit={usage?.usage.agentRuns.limit ?? 0}
+                                    note={(usage?.usage.agentRuns.trialDaysLeft ?? 0) > 0 ? `Extra runs while you try it out: ${usage?.usage.agentRuns.trialDaysLeft} ${usage?.usage.agentRuns.trialDaysLeft === 1 ? "day" : "days"} left` : undefined} />
                                 <UsageCard label="Storage (MB)" icon={Notebook20Regular} current={usage?.usage.storage.current ?? 0} limit={usage?.usage.storage.limit ?? 0} />
                                 <UsageCard label="Workspaces you own" icon={NumberSymbol20Regular} current={usage?.usage.workspaces.current ?? 0} limit={usage?.usage.workspaces.limit ?? 0} />
                                 <UsageCard label="Personal notes" icon={Book20Regular} current={usage?.usage.personalNotes.current ?? 0} limit={usage?.usage.personalNotes.limit ?? 0} />

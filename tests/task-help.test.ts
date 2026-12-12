@@ -50,11 +50,19 @@ describe("help me do this", () => {
     expect(fn).not.toHaveBeenCalled()
   })
 
+  // A brand-new free workspace is inside its first-two-weeks allowance (25 runs), which is above the
+  // hourly throttle, so this checks the ordinary monthly wall from a fortnight later.
   it("stops at the monthly plan limit", async () => {
     const { t, ids } = await setup()
     model()
-    for (let i = 0; i < 5; i++) await asUser(t, ids.dev).action(api.taskHelp.run, { taskId: ids.task })
-    await expect(asUser(t, ids.dev).action(api.taskHelp.run, { taskId: ids.task })).rejects.toThrow(/LIMIT_REACHED:agentRuns:5:free/)
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(Date.now() + 15 * 24 * 60 * 60_000)
+      for (let i = 0; i < 5; i++) await asUser(t, ids.dev).action(api.taskHelp.run, { taskId: ids.task })
+      await expect(asUser(t, ids.dev).action(api.taskHelp.run, { taskId: ids.task })).rejects.toThrow(/LIMIT_REACHED:agentRuns:5:free/)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("doesn't charge a run when the AI fails", async () => {
