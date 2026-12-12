@@ -42,7 +42,7 @@ describe("meeting caps", () => {
     expect(await asUser(t, ids.dev).query(api.meetings.authorizeRoom, { roomName: "room-1" })).toBeNull()
     // the same call is still fine on a plan with longer meetings
     const growth = await setup("growth", Date.now() - 41 * 60_000)
-    expect((await asUser(growth.t, growth.ids.dev).query(api.meetings.authorizeRoom, { roomName: "room-1" }))?.minutesLeft).toBeGreaterThan(200)
+    expect((await asUser(growth.t, growth.ids.dev).query(api.meetings.authorizeRoom, { roomName: "room-1" }))?.minutesLeft).toBeGreaterThan(130)
   })
 
   it("refuses a new person once the call is full, but lets someone already in it back", async () => {

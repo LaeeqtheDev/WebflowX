@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useDocImageUpload } from "./use-doc-image-upload"
+import { useWorkspaceId } from "@/hooks/use-workspace-id"
 
 interface DocToolbarProps {
     editor: Editor
@@ -53,6 +54,7 @@ const ToolbarButton = ({
 const Divider = () => <div className="w-px h-5 bg-plum/12 mx-1.5" />
 
 export const DocToolbar = ({ editor }: DocToolbarProps) => {
+    const workspaceId = useWorkspaceId()
     const imageInputRef = useRef<HTMLInputElement>(null)
     const uploadImage = useDocImageUpload()
     const [linkOpen, setLinkOpen] = useState(false)
@@ -88,7 +90,7 @@ export const DocToolbar = ({ editor }: DocToolbarProps) => {
             const res = await fetch("/api/ai-editor", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ text, command }),
+                body: JSON.stringify({ text, command, workspaceId }),
             })
             const data = await res.json()
             if (!res.ok || !data.result) throw new Error(data.error || "AI request failed")

@@ -171,7 +171,7 @@ export default function AgentsSection() {
 
         <Reveal>
           <p className="mt-8 text-sm text-white/55">
-            <Say t={"Stuck on a task? Help me do this gives you steps and a first draft. Included in every plan with a monthly allowance of agent runs: 5 on Free, 50 on Startup, 200 on Growth and 1,000 on Enterprise, plus a few more for every person you add."} p={"Stuck on a to-do? Press Help me do this for simple steps and a first draft. Every plan includes a number of helper jobs each month: 5 on Free, 50 on Startup, 200 on Growth and 1,000 on Enterprise, and every person you add brings a few more."} />
+            <Say t={"Stuck on a task? Help me do this gives you steps and a first draft. Included in every plan with a monthly allowance of agent runs: 5 a month on Free, 50 on Startup, 200 on Growth and 1,000 on Enterprise. Paid plans add a few more for every person on the team."} p={"Stuck on a to-do? Press Help me do this for simple steps and a first draft. Every plan includes a number of helper jobs each month: 5 a month on Free, 50 on Startup, 200 on Growth and 1,000 on Enterprise. On paid plans, every person you add brings a few more."} />
           </p>
         </Reveal>
       </div>

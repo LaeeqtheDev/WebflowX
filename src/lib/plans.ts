@@ -5,7 +5,7 @@ export type PlanKey = "free" | "startup" | "growth" | "enterprise"
 export type LimitFeature =
     | "workspaces" | "members" | "channels" | "personalNotes" | "workspaceNotes"
     | "docs" | "dbRows" | "meetings" | "aiSummaries" | "agentRuns" | "guests" | "apiKeys" | "incomingHooks" | "outgoingHooks" | "githubHooks" | "storage" | "voiceMinutes" | "rules" | "recurring"
-    | "transcriptMinutes" | "meetingMinutes" | "meetingPeople"
+    | "transcriptMinutes" | "meetingMinutes" | "meetingPeople" | "aiEdits"
 
 type PlanLimits = {
     name: string
@@ -33,6 +33,8 @@ type PlanLimits = {
     meetingMinutes: number
     /** how many people can be in one video meeting */
     meetingPeople: number
+    /** uses of the writing assistant a month: each one spends AI tokens we pay for */
+    aiEdits: number
     rules: number
     recurring: number
 }
@@ -41,10 +43,10 @@ export const PLAN_ORDER: PlanKey[] = ["free", "startup", "growth", "enterprise"]
 
 // -1 means unlimited
 export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
-    free: { name: "Free", price: 0, workspaces: 1, members: 10, channels: 5, personalNotes: 10, workspaceNotes: 20, docs: 10, dbRows: 300, meetings: 3, aiSummaries: 1, agentRuns: 5, guests: 0, apiKeys: 0, incomingHooks: 0, outgoingHooks: 0, githubHooks: 0, storageMb: 100, voiceMinutes: 120, transcriptMinutes: 60, meetingMinutes: 40, meetingPeople: 5, rules: 3, recurring: 2 },
-    startup: { name: "Startup", price: 29, workspaces: 3, members: 75, channels: 20, personalNotes: 50, workspaceNotes: 100, docs: 100, dbRows: 5_000, meetings: 20, aiSummaries: 10, agentRuns: 50, guests: 5, apiKeys: 3, incomingHooks: 5, outgoingHooks: 0, githubHooks: 0, storageMb: 5_000, voiceMinutes: 6_000, transcriptMinutes: 1_200, meetingMinutes: 180, meetingPeople: 20, rules: 15, recurring: 10 },
-    growth: { name: "Growth", price: 79, workspaces: 10, members: 150, channels: 50, personalNotes: -1, workspaceNotes: -1, docs: 500, dbRows: 50_000, meetings: 50, aiSummaries: 30, agentRuns: 200, guests: 25, apiKeys: 10, incomingHooks: 20, outgoingHooks: 10, githubHooks: 5, storageMb: 50_000, voiceMinutes: 30_000, transcriptMinutes: 6_000, meetingMinutes: 300, meetingPeople: 60, rules: 50, recurring: 50 },
-    enterprise: { name: "Enterprise", price: 249, workspaces: -1, members: -1, channels: -1, personalNotes: -1, workspaceNotes: -1, docs: -1, dbRows: -1, meetings: 200, aiSummaries: 150, agentRuns: 1_000, guests: -1, apiKeys: -1, incomingHooks: -1, outgoingHooks: -1, githubHooks: -1, storageMb: 1_000_000, voiceMinutes: 150_000, transcriptMinutes: 30_000, meetingMinutes: 600, meetingPeople: 150, rules: -1, recurring: -1 },
+    free: { name: "Free", price: 0, workspaces: 1, members: 10, channels: 5, personalNotes: 10, workspaceNotes: 20, docs: 10, dbRows: 300, meetings: 3, aiSummaries: 1, agentRuns: 5, guests: 0, apiKeys: 0, incomingHooks: 0, outgoingHooks: 0, githubHooks: 0, storageMb: 100, voiceMinutes: 120, transcriptMinutes: 60, meetingMinutes: 40, meetingPeople: 5, aiEdits: 20, rules: 3, recurring: 2 },
+    startup: { name: "Startup", price: 39, workspaces: 3, members: 75, channels: 20, personalNotes: 50, workspaceNotes: 100, docs: 100, dbRows: 5_000, meetings: 20, aiSummaries: 10, agentRuns: 50, guests: 5, apiKeys: 3, incomingHooks: 5, outgoingHooks: 0, githubHooks: 0, storageMb: 5_000, voiceMinutes: 3_000, transcriptMinutes: 600, meetingMinutes: 90, meetingPeople: 12, aiEdits: 300, rules: 15, recurring: 10 },
+    growth: { name: "Growth", price: 99, workspaces: 10, members: 150, channels: 50, personalNotes: -1, workspaceNotes: -1, docs: 500, dbRows: 50_000, meetings: 50, aiSummaries: 30, agentRuns: 200, guests: 25, apiKeys: 10, incomingHooks: 20, outgoingHooks: 10, githubHooks: 5, storageMb: 50_000, voiceMinutes: 12_000, transcriptMinutes: 2_400, meetingMinutes: 180, meetingPeople: 30, aiEdits: 1_000, rules: 50, recurring: 50 },
+    enterprise: { name: "Enterprise", price: 299, workspaces: -1, members: -1, channels: -1, personalNotes: -1, workspaceNotes: -1, docs: -1, dbRows: -1, meetings: 200, aiSummaries: 150, agentRuns: 1_000, guests: -1, apiKeys: -1, incomingHooks: -1, outgoingHooks: -1, githubHooks: -1, storageMb: 1_000_000, voiceMinutes: 50_000, transcriptMinutes: 10_000, meetingMinutes: 300, meetingPeople: 100, aiEdits: 5_000, rules: -1, recurring: -1 },
 }
 
 export type LimitInfo = {

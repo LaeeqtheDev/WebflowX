@@ -20,9 +20,9 @@ const TOOLS = [
 
 const PLANS = [
   { name: "Free", price: 0, members: 50 },
-  { name: "Startup", price: 29, members: 75 },
-  { name: "Growth", price: 79, members: 150 },
-  { name: "Enterprise", price: 249, members: Infinity },
+  { name: "Startup", price: 39, members: 75 },
+  { name: "Growth", price: 99, members: 150 },
+  { name: "Enterprise", price: 299, members: Infinity },
 ]
 
 // what one WebflowX workspace includes (all of it ships today)

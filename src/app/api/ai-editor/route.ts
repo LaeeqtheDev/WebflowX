@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { fetchQuery } from "convex/nextjs"
+import { fetchQuery, fetchMutation } from "convex/nextjs"
 import { api } from "../../../../convex/_generated/api"
+import type { Id } from "../../../../convex/_generated/dataModel"
 import { getAuthToken, unauthorized, limited, tooMany } from "@/lib/api-guard"
 import { AiError, complete, hasAi } from "../../../../convex/aiProviders"
 import { recordAiUsage } from "@/lib/ai-usage"
@@ -32,9 +33,25 @@ export async function POST(req: NextRequest) {
         const body = await req.json().catch(() => null)
         const text = typeof body?.text === "string" ? body.text.slice(0, MAX_TEXT) : ""
         const command = body?.command
+        const workspaceId = typeof body?.workspaceId === "string" ? body.workspaceId : ""
 
         if (!text || !command) {
             return NextResponse.json({ error: "Missing text or command" }, { status: 400 })
+        }
+        if (!workspaceId) {
+            return NextResponse.json({ error: "Missing workspace" }, { status: 400 })
+        }
+
+        // Each use spends tokens we pay for, so it is claimed against the workspace's month before we call out.
+        const claim = await fetchMutation(api.aiEdits.claim, { workspaceId: workspaceId as Id<"workspaces"> }, { token: authToken })
+        if (!claim.allowed) {
+            if (claim.reason === "limit") {
+                return NextResponse.json(
+                    { error: `This workspace has used its ${claim.cap} writing assistant requests for this month. The allowance resets next month.`, limit: true },
+                    { status: 402 },
+                )
+            }
+            return NextResponse.json({ error: "You can't use the writing assistant here." }, { status: 403 })
         }
 
         const systemPrompt = SYSTEM_PROMPTS[command]

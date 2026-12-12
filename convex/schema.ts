@@ -836,6 +836,13 @@ const schema = defineSchema({
         month: v.string(),
         minutes: v.number(),
     }).index("by_workspace_month", ["workspaceId", "month"]),
+    // Every use of the writing assistant ("improve this", "make it shorter") spends AI tokens we pay for,
+    // so each one is counted against the workspace's monthly allowance.
+    aiEditUsage: defineTable({
+        workspaceId: v.id("workspaces"),
+        month: v.string(),
+        count: v.number(),
+    }).index("by_workspace_month", ["workspaceId", "month"]),
     // Repeating tasks: a new task is made on each run
     recurringTasks: defineTable({
         workspaceId: v.id("workspaces"),
