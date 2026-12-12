@@ -29,7 +29,7 @@ const faqData = [
   {
     id: "pricing",
     question: "Is it really one price for the whole team?",
-    answer: "Yes. Each plan is a flat monthly price for the workspace, not per person: Free for up to 50 people, Startup $29 for up to 75, Growth $79 for up to 150 and Enterprise $249 with no member limit. Every limit is listed under Pricing.",
+    answer: "Yes. Each plan is a flat monthly price for the workspace, not per person: Free for up to 10 people, Startup $29 for up to 75, Growth $79 for up to 150 and Enterprise $249 with no member limit. Every limit is listed under Pricing.",
   },
   {
     id: "file-sharing",
@@ -109,7 +109,7 @@ const plainFaq: Record<string, { question: string; answer: string }> = {
   "agents-access": { question: "Can the AI helpers see everything?", answer: "No. When you ask a question, it only looks at what you’re allowed to open, and never at private messages. Helpers can’t do more than the person who asked or switched them on, they can wait for your OK before acting, and their messages are clearly marked." },
   "switch": { question: "We already use Slack and Notion. Is it hard to switch?", answer: "Your team’s owner or manager can bring in old Slack conversations and Notion pages (in Settings, under Import). Try it free with a few people first, invite everyone when you’re ready, and download your information whenever you like." },
   "getting-started": { question: "How do I get started?", answer: "Sign up free, create a space for your team and send everyone a link to join. Then switch on the helpers in Settings, and after your next meeting the to-dos are written for you." },
-  "pricing": { question: "Is it really one price for the whole team?", answer: "Yes. You pay one monthly price however your team is set up, not a price per person: Free for up to 50 people, Startup $29 for up to 75, Growth $79 for up to 150 and Enterprise $249 for any number of people. Every limit is listed under Pricing." },
+  "pricing": { question: "Is it really one price for the whole team?", answer: "Yes. You pay one monthly price however your team is set up, not a price per person: Free for up to 10 people, Startup $29 for up to 75, Growth $79 for up to 150 and Enterprise $249 for any number of people. Every limit is listed under Pricing." },
   "file-sharing": { question: "Can I share files with my team?", answer: "Yes. Add files and pictures to messages, and work on documents and spreadsheets together. Each plan comes with a set amount of space for files." },
   "video-calls": { question: "Can we do video calls?", answer: "Yes. Hold video meetings inside WebflowX, watch the words appear as people speak, and get a short summary of what was decided and who does what. The number of meetings and summaries depends on your plan." },
   "integrations": { question: "Does it work with our other tools?", answer: "Yes. From the Startup plan, other tools can send things into WebflowX, such as new messages and to-dos. Growth can also send updates out and connect to GitHub. Zapier and Make work too. Whoever looks after your tech can set this up." },

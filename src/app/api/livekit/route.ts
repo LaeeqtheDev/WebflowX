@@ -45,18 +45,21 @@ export async function GET(req: NextRequest) {
         const who = await fetchQuery(api.meetings.authorizeRoom, { roomName: room }, { token })
         if (!who) {
             return NextResponse.json(
-                { error: "You can't join this meeting (not a member, or it has ended)" },
+                { error: "You can't join this meeting. It may have ended, be full, or have reached your plan's meeting length." },
                 { status: 403 }
             )
         }
 
         if (!(await limited(token, "livekit", who.identity))) return tooMany()
 
+        // The token lasts only as long as the plan allows this call to run, so a forgotten tab cannot
+        // keep billing us: when it expires the browser asks again and the server decides afresh.
+        const ttlMinutes = Math.max(1, Math.min(who.oneToOne ? 16 : 60, who.minutesLeft ?? 60))
         const at = new AccessToken(apiKey!, apiSecret!, {
             identity: who.identity,
             name: who.name,
-            metadata: JSON.stringify({ host: who.host }),
-            ttl: who.oneToOne ? "16m" : "1h",
+            metadata: JSON.stringify({ host: who.host, minutesLeft: who.minutesLeft, capMinutes: who.capMinutes }),
+            ttl: `${ttlMinutes}m`,
         })
         at.addGrant({
             roomJoin: true,

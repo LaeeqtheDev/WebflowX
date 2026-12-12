@@ -20,7 +20,7 @@ export type Page = {
 }
 
 export const PLANS = [
-  { name: "Free", price: "0", blurb: "Up to 50 members and 5 channels, full message history." },
+  { name: "Free", price: "0", blurb: "Up to 10 members and 5 channels, full message history." },
   { name: "Startup", price: "29", blurb: "Per workspace per month. API keys, incoming webhooks and 5 guests." },
   { name: "Growth", price: "79", blurb: "Per workspace per month. Outgoing webhooks, GitHub connection, required two-step verification." },
   { name: "Enterprise", price: "249", blurb: "Per workspace per month. No limit on members, workspaces, channels, pages or database rows." },
@@ -151,12 +151,12 @@ export const USE_CASES: Page[] = [
     title: "Team chat, tasks and docs for startups",
     description: "Replace several subscriptions with one workspace for chat, tasks, docs and meetings. Start free, upgrade per workspace.",
     h1: "One workspace for a small, fast team",
-    lead: "Start on the Free plan with up to 50 members and 5 channels. Move to Startup at $29 per month for the workspace when you need more room.",
+    lead: "Start on the Free plan with up to 10 members and 5 channels. Move to Startup at $29 per month for the workspace when you need more room.",
     sections: [
       { title: "Start free", body: "Chat, tasks, pages and meetings are available from the start, with limits that grow as you upgrade." },
       { title: "Grow without per-seat math", body: "Pricing is per workspace: Free $0, Startup $29, Growth $79, Enterprise $249 per month." },
     ],
-    faqs: [{ q: "What does the Free plan include?", a: "Up to 50 members and 5 channels, with full message history." }],
+    faqs: [{ q: "What does the Free plan include?", a: "Up to 10 members and 5 channels, with full message history." }],
     related: ["agencies", "remote-teams"],
   },
   {
@@ -198,7 +198,7 @@ export const USE_CASES: Page[] = [
     sections: [
       { title: "See who is doing what", body: "Every to-do has a person and a date, so you can check progress without asking around." },
       { title: "Miss a meeting, still know what happened", body: "Meetings can be written down as people talk, with a short summary of what was decided and what happens next. AI can make mistakes, so check anything important." },
-      { title: "Start free", body: "Free for up to 50 people with no bank card. Send your team a link to join." },
+      { title: "Start free", body: "Free for up to 10 people with no bank card. Send your team a link to join." },
     ],
     faqs: [{ q: "Do I need someone technical to set it up?", a: "No. You create your team space, send a link, and choose which helpers to turn on." }],
     related: ["logistics-and-dispatch", "startups"],
@@ -214,7 +214,7 @@ export const USE_CASES: Page[] = [
       { title: "Move in one evening", body: "You don't need anyone technical.", points: ["Create your space and pick the Friends and projects template.", "Copy the invite link and post it in your Discord.", "Turn your open plans into to-dos, each with one name and a date.", "Agree a day when new plans only go in WebflowX."] },
       { title: "Chat that turns into work", body: "Channels, threads and direct messages sit next to your to-dos and shared pages. Turn a message into a task so it doesn't get buried." },
       { title: "Help when you're stuck", body: "Press Help me do this on a to-do for simple steps and a first draft. AI can be wrong, so check it." },
-      { title: "What free includes", body: "Up to 50 people and 5 channels, with 5 AI helper jobs and 5 meetings a month for the whole group. Your full message history is kept. No bank card needed." },
+      { title: "What free includes", body: "Up to 10 people and 5 channels, with 5 AI helper jobs and 3 meetings a month for the whole group. Your full message history is kept. No bank card needed." },
     ],
     faqs: [
       { q: "Can I bring my Discord messages with me?", a: "Yes, channel history can come across. Export each channel as JSON with the free DiscordChatExporter tool, then upload it in Settings › Import. Messages are posted under the person running the import, with the original author and time at the top. Files, voice chats and private channels are not included." },
@@ -309,7 +309,7 @@ export const COMPARISONS: Compare[] = [
       ["To-dos with owners and dates", "Typically through bots or other apps", "Built in"],
       ["Shared pages and databases", "Typically through other apps", "Built in"],
       ["Voice and video", "Voice channels you can drop into", "Video meetings you start, 5 a month on Free"],
-      ["Free size", "Built for large servers", "Up to 50 people and 5 channels"],
+      ["Free size", "Built for large servers", "Up to 10 people and 5 channels"],
       ["Free message history", "Kept", "Kept in full"],
     ],
     sections: [
@@ -340,6 +340,16 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-17",
+    title: "Clearer Free plan, and customer stories",
+    points: [
+      "The Free plan is now for small teams: up to 10 people, 3 meetings a month of up to 40 minutes with 5 people, and 5 AI helper jobs for the whole workspace. Full message history stays.",
+      "Video meetings now have a length and a size by plan: 40 minutes and 5 people on Free, 3 hours and 20 people on Startup, 5 hours and 60 people on Growth.",
+      "Live captions now have a monthly allowance by plan, because transcription is billed by the minute.",
+      "Four customer stories published, with the before and after each team gave us.",
+    ],
+  },
   {
     date: "2026-12-16",
     title: "One-click apps and smarter Insights",

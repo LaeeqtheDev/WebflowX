@@ -1,10 +1,10 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { getAuthToken, unauthorized, limited, tooMany } from "@/lib/api-guard"
-import { fetchQuery } from "convex/nextjs"
+import { fetchQuery, fetchMutation } from "convex/nextjs"
 import { api } from "../../../../convex/_generated/api"
 
 // Hands the browser a short-lived Deepgram key instead of the real one.
-export async function GET() {
+export async function GET(req: NextRequest) {
     try {
         const token = await getAuthToken()
         if (!token) return unauthorized()
@@ -12,6 +12,23 @@ export async function GET() {
         const me = await fetchQuery(api.users.current, {}, { token })
         if (!me) return unauthorized()
         if (!(await limited(token, "deepgram", me._id))) return tooMany()
+
+        // Transcription is billed to us per minute, so every credential is charged to the workspace's
+        // monthly allowance before it is minted. Without a meeting there is nothing to bill it to.
+        const room = req.nextUrl.searchParams.get("room")
+        if (!room || room.length > 200) {
+            return NextResponse.json({ error: "Live captions need a meeting." }, { status: 400 })
+        }
+        const claim = await fetchMutation(api.meetings.claimTranscriptMinutes, { roomName: room }, { token })
+        if (!claim.allowed) {
+            if (claim.reason === "limit") {
+                return NextResponse.json(
+                    { error: `This workspace has used its ${claim.cap} live caption minutes for this month. The meeting carries on without captions, and the allowance resets next month.`, limit: true },
+                    { status: 402 },
+                )
+            }
+            return NextResponse.json({ error: "You can't turn on captions for this meeting." }, { status: 403 })
+        }
 
         const apiKey = process.env.DEEPGRAM_API_KEY
         if (!apiKey) {

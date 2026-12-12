@@ -56,7 +56,7 @@ const PLANS: {
         price: 0,
         tagline: "For trying WebflowX with a small crew.",
         icon: Flash20Regular,
-        features: ["1 workspace", "50 members", "5 channels", "20 pages", "500 database rows", "5 meetings / month", "2 AI summaries", "10 personal notes", "20 workspace notes", "90 days of history"],
+        features: ["1 workspace", "10 members", "5 channels", "10 pages", "300 database rows", "3 meetings / month (40 min, 5 people)", "1 AI summary", "10 personal notes", "20 workspace notes", "Full message history"],
     },
     {
         key: "startup",

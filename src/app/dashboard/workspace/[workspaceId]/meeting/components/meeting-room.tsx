@@ -70,6 +70,8 @@ type Hooks = {
     onText: () => void
     speaker: () => string
     roomConnected: () => boolean
+    /** the meeting's room name: the server charges caption minutes to its workspace */
+    room: () => string
 }
 
 const MIME_CHOICES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]
@@ -95,9 +97,11 @@ async function startTranscription(h: Hooks) {
         }
         if (gen !== generation || closing) return
 
-        const res = await fetch("/api/deepgram-token", { cache: "no-store" })
+        const res = await fetch(`/api/deepgram-token?room=${encodeURIComponent(h.room())}`, { cache: "no-store" })
         const data = await res.json().catch(() => ({}))
         if (gen !== generation || closing) return
+        // 402 means the workspace is out of caption minutes: say so once and stop, rather than retrying.
+        if (res.status === 402) { attempts = 99; return fail(data.error || "This workspace is out of live caption minutes for the month.") }
         if (!res.ok || !data.key) return fail(data.error || `Couldn't start live captions (${res.status}).`)
 
         const mime = MIME_CHOICES.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m))
@@ -192,6 +196,7 @@ const MeetingRoomInner = ({ onDisconnect, roomName, title, startedAt, endsAt }: 
         onText: () => setTick((n) => n + 1),
         speaker: () => nameRef.current,
         roomConnected: () => roomRef.current.state === ConnectionState.Connected,
+        room: () => roomName,
     })
 
     const retry = () => {
