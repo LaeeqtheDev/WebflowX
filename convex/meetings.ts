@@ -8,7 +8,7 @@ import { notify } from "./notifications"
 import { findMember } from "./access"
 import { auth } from "./auth"
 import { can, assert2fa } from "./permissions"
-import { checkLimit } from "./limits"
+import { checkLimit, PLANS, getPlan } from "./limits"
 import { MAX, text } from "./validate"
 import { throttle } from "./rateLimit"
 import { fire } from "./rules"
@@ -412,12 +412,25 @@ export const authorizeRoom = query({
         if (meeting.scheduledFor && Date.now() < meeting.scheduledFor - EARLY_JOIN_MS) return null
         const user = await ctx.db.get(userId)
         const oneToOne = meeting.kind === "oneToOne"
+
+        // Video is billed by the participant-minute, so the plan caps how long one call runs and how many
+        // people are in it. Both are checked here, on the server, because this is where the token comes from.
+        const plan = PLANS[getPlan((await ctx.db.get(meeting.workspaceId))?.plan)]
+        const already = (meeting.activeMembers ?? []).includes(member._id)
+        if (!already && !oneToOne && (meeting.activeMembers ?? []).length >= plan.meetingPeople) return null
+        const elapsedMin = Math.max(0, Math.round((Date.now() - meeting.startedAt) / 60_000))
+        const minutesLeft = oneToOne ? 15 : Math.max(0, plan.meetingMinutes - elapsedMin)
+        if (minutesLeft <= 0) return null
+
         return {
             meetingId: meeting._id,
             oneToOne,
             host: meeting.createdBy === member._id || (!oneToOne && (await can(ctx, member, "moderateMeetings"))),
             identity: member._id as string,
             name: user?.name ?? user?.email ?? "Member",
+            minutesLeft,
+            capMinutes: plan.meetingMinutes,
+            maxPeople: plan.meetingPeople,
         }
     },
 })
@@ -588,5 +601,35 @@ export const endOverTime = internalMutation({
             n++
         }
         return n
+    },
+})
+
+// ---------- live transcription allowance ----------
+// Deepgram bills us per minute of audio, so every short-lived credential the browser asks for counts its
+// own lifetime (5 minutes) against the workspace's monthly allowance. Checked here, never in the browser.
+const TRANSCRIPT_GRANT_MINUTES = 5
+const txMonth = (t = Date.now()) => new Date(t).toISOString().slice(0, 7)
+
+export const claimTranscriptMinutes = mutation({
+    args: { roomName: v.string() },
+    handler: async (ctx, args) => {
+        const userId = await auth.getUserId(ctx)
+        if (!userId) return { allowed: false as const, reason: "auth" as const }
+        const meeting = await ctx.db.query("meetings").withIndex("by_room_name", (q) => q.eq("roomName", args.roomName)).first()
+        if (!meeting || meeting.endedAt) return { allowed: false as const, reason: "auth" as const }
+        const member = await findMember(ctx, meeting.workspaceId, userId)
+        if (!member || !visibleTo(meeting, member)) return { allowed: false as const, reason: "auth" as const }
+
+        const workspace = await ctx.db.get(meeting.workspaceId)
+        const plan = getPlan(workspace?.plan)
+        const cap = PLANS[plan].transcriptMinutes
+        const month = txMonth()
+        const row = await ctx.db.query("transcriptUsage").withIndex("by_workspace_month", (q) => q.eq("workspaceId", meeting.workspaceId).eq("month", month)).unique()
+        const used = row?.minutes ?? 0
+        if (used >= cap) return { allowed: false as const, reason: "limit" as const, cap, plan }
+
+        if (row) await ctx.db.patch(row._id, { minutes: used + TRANSCRIPT_GRANT_MINUTES })
+        else await ctx.db.insert("transcriptUsage", { workspaceId: meeting.workspaceId, month, minutes: TRANSCRIPT_GRANT_MINUTES })
+        return { allowed: true as const, minutesLeft: Math.max(0, cap - used - TRANSCRIPT_GRANT_MINUTES), cap, plan }
     },
 })

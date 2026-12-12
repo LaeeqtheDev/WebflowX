@@ -51,11 +51,14 @@ export default function Results() {
           <Link href="/auth?mode=signup" className="inline-flex items-center gap-2 rounded-lg bg-[#ff5018] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#e8430f]">
             <Say t={"Start free for your team"} p={"Start free for your team"} /> <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
+          <Link href="/use-cases/logistics-and-dispatch" className="text-sm font-semibold text-[#1b1017]/75 underline-offset-4 hover:underline">
+            <Say t={"For dispatch and logistics teams"} p={"For delivery and dispatch teams"} />
+          </Link>
           <Link href="/case-studies" className="text-sm font-semibold text-[#1b1017]/75 underline-offset-4 hover:underline">
             <Say t={"All customer stories"} p={"All customer stories"} />
           </Link>
           <span className="text-sm text-[#1b1017]/65">
-            <Say t={"Free for up to 50 people. No card needed."} p={"Free for up to 50 people. No bank card needed."} />
+            <Say t={"Free for up to 10 people. No card needed."} p={"Free for up to 10 people. No bank card needed."} />
           </span>
         </div>
         <div className="mt-4">

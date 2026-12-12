@@ -829,6 +829,13 @@ const schema = defineSchema({
         month: v.string(),
         seconds: v.number(),
     }).index("by_workspace_month", ["workspaceId", "month"]),
+    // Live transcription is billed to us per minute, so each short-lived Deepgram credential we hand out
+    // counts its own lifetime against the workspace's monthly allowance.
+    transcriptUsage: defineTable({
+        workspaceId: v.id("workspaces"),
+        month: v.string(),
+        minutes: v.number(),
+    }).index("by_workspace_month", ["workspaceId", "month"]),
     // Repeating tasks: a new task is made on each run
     recurringTasks: defineTable({
         workspaceId: v.id("workspaces"),

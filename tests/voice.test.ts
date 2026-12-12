@@ -91,11 +91,11 @@ describe("voice rooms", () => {
 
   it("stops at the plan's monthly minutes with a limit error the app can show", async () => {
     const { t, ids } = await setup("free")
-    await t.run((ctx) => ctx.db.insert("voiceUsage", { workspaceId: ids.ws, month: month(), seconds: 600 * 60 - 20 }))
+    await t.run((ctx) => ctx.db.insert("voiceUsage", { workspaceId: ids.ws, month: month(), seconds: 120 * 60 - 20 }))
     await asUser(t, ids.owner).mutation(api.voice.join, { channelId: ids.general })
     vi.advanceTimersByTime(25_000)
     expect(await asUser(t, ids.owner).mutation(api.voice.heartbeat, { channelId: ids.general })).toEqual({ active: false, reason: "limit" })
-    await expect(asUser(t, ids.dev).mutation(api.voice.join, { channelId: ids.general })).rejects.toThrow(/LIMIT_REACHED:voiceMinutes:600:free/)
+    await expect(asUser(t, ids.dev).mutation(api.voice.join, { channelId: ids.general })).rejects.toThrow(/LIMIT_REACHED:voiceMinutes:120:free/)
     expect((await asUser(t, ids.dev).query(api.voice.who, { channelId: ids.general }))?.minutesLeft).toBe(0)
   })
 

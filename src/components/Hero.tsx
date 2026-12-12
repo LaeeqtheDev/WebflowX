@@ -181,7 +181,7 @@ const Hero = () => {
           </h1>
 
           <p className="h-fade mt-5 max-w-xl text-lg leading-relaxed text-white/65">
-            <Say t={"Chat, docs, tasks and meetings in one workspace, with AI agents that turn every call and request into assigned work."} p={"Your team’s messages, files, to-do lists and video calls in one place. AI helpers note who agreed to do what, so nothing gets forgotten."} />
+            <Say t={"Chat, docs, tasks and meetings in one workspace. AI agents turn every call and request into assigned work, so nothing has to be chased twice."} p={"Your team’s messages, files, to-do lists and video calls in one place. AI helpers note who agreed to do what, so nobody has to chase anyone."} />
           </p>
 
           <div className="h-fade mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -203,9 +203,9 @@ const Hero = () => {
             </a>
           </div>
           <p className="h-fade mt-4 text-[13px] text-white/55">
-            <Say t={"Used by dispatch and fleet teams: Routelane, Arvex Fleet Solutions, H2O Logistics."} p={"Used by delivery and fleet teams: Routelane, Arvex Fleet Solutions, H2O Logistics."} />
+            <Say t={"Dispatch and fleet teams run on it. Routelane says shift handovers went from 35–45 minutes to 10–15."} p={"Delivery and fleet teams use it. Routelane says shift handovers went from 35–45 minutes down to 10–15."} />
           </p>
-          <p className="h-fade mt-3 text-sm text-white/60"><Say t={"One flat price for the whole team, not per seat. Free for up to 50 people, full history, no card needed."} p={"One monthly price for the whole team, not for each person. Free for up to 50 people, keeps every old message, no bank card needed."} /></p>
+          <p className="h-fade mt-3 text-sm text-white/60"><Say t={"One flat price for the whole team, not per seat. Free for up to 10 people, full history, no card needed."} p={"One monthly price for the whole team, not for each person. Free for up to 10 people, keeps every old message, no bank card needed."} /></p>
         </div>
 
         <div className="h-stage relative mt-10 w-full max-w-[1120px] lg:mt-12" style={{ perspective: 1800 }}>

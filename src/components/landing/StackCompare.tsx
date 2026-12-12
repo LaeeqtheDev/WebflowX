@@ -127,7 +127,7 @@ export default function StackCompare() {
               <p className="text-xs font-semibold uppercase tracking-wide text-white/55">WebflowX {plan.name}</p>
               <p className="mt-2 flex items-baseline gap-2"><span className="text-5xl font-semibold tracking-tight tabular-nums">{plan.price === 0 ? "$0" : whole(plan.price)}</span><span className="text-base font-medium text-white/65">a month, whole team</span></p>
               <p className="mt-1 text-sm text-white/65">
-                {plan.price === 0 ? "Free for up to 50 people." : `${money(plan.price / people)} per person, for the whole workspace.`}
+                {plan.price === 0 ? "Free for up to 10 people." : `${money(plan.price / people)} per person, for the whole workspace.`}
               </p>
 
               {saved > 0 && (
