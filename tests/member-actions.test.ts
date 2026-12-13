@@ -50,12 +50,27 @@ describe("what an admin may do to other people", () => {
     expect(await asUser(t, ids.plain).query(api.permissions.mine, { workspaceId: ids.ws })).toBeNull()
   })
 
+  it("lets an admin leave on their own, which is why their row keeps a leave button", async () => {
+    const { t, ids } = await setup()
+    await asUser(t, ids.admin).mutation(api.members.remove, { id: ids.adminM })
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await asUser(t, ids.admin).query(api.permissions.mine, { workspaceId: ids.ws })).toBeNull()
+  })
+
+  it("lets an ordinary member leave too", async () => {
+    const { t, ids } = await setup()
+    await asUser(t, ids.plain).mutation(api.members.remove, { id: ids.plainM })
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await asUser(t, ids.plain).query(api.permissions.mine, { workspaceId: ids.ws })).toBeNull()
+  })
+
   it("leaves the owner alone, whoever asks", async () => {
     const { t, ids } = await setup()
     const ownerM = await t.run(async (ctx) =>
       (await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", ids.ws)).collect()).find((m) => m.userId === ids.owner)!._id)
     await expect(asUser(t, ids.admin).mutation(api.members.update, { id: ownerM, role: "member" })).rejects.toThrow(/owner's role can't be changed/i)
     await expect(asUser(t, ids.admin).mutation(api.members.remove, { id: ownerM })).rejects.toThrow(/owner can't be removed/i)
+    await expect(asUser(t, ids.owner).mutation(api.members.remove, { id: ownerM })).rejects.toThrow(/owner can't be removed/i)
   })
 
   it("lets the owner do all of it", async () => {
