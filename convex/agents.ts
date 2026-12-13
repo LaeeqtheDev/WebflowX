@@ -12,7 +12,7 @@ import { logAudit } from "./audit"
 import { notify } from "./notifications"
 import { emit, plainToDelta } from "./integrations"
 import { MAX, deltaToText, snippetOf } from "./validate"
-import { noteReplyAdded } from "./messageHelpers"
+import { noteReplyAdded, notifyMentions } from "./messageHelpers"
 import { addSpend, monthOf } from "./aiSpend"
 import { addUsage } from "./aiBudget"
 
@@ -827,9 +827,18 @@ const apply = async (ctx: MutationCtx, run: Doc<"agentRuns">, agent: Doc<"agents
             if (!asker && source && channel && !channel.isPrivate && source.workspaceId === run.workspaceId) {
                 const who = assignee ? (await ctx.db.get(assignee.userId))?.name ?? "a teammate" : null
                 const text = `Added to the board: ${a.title}${who ? ` → ${who}` : " (no owner yet)"}${due(a.dueDate) ? `, due ${due(a.dueDate)}` : ""}`
+                // The owner's name is a real mention, not just letters: that is what tells them the task
+                // is theirs. Named in passing and never notified is the same as not being told.
+                const body = assignee && who
+                    ? JSON.stringify({ ops: [
+                        { insert: `Added to the board: ${a.title} → ` },
+                        { insert: who, attributes: { mention: assignee._id } },
+                        { insert: `${due(a.dueDate) ? `, due ${due(a.dueDate)}` : ""}\n` },
+                    ] })
+                    : plainToDelta(text)
                 const replyId = await ctx.db.insert("messages", {
                     memberId: actorId,
-                    body: plainToDelta(text),
+                    body,
                     workspaceId: run.workspaceId,
                     channelId: channel._id,
                     parentMessagesId: source._id,
@@ -838,6 +847,11 @@ const apply = async (ctx: MutationCtx, run: Doc<"agentRuns">, agent: Doc<"agents
                 })
                 const reply = await ctx.db.get(replyId)
                 if (reply) await noteReplyAdded(ctx, source._id, reply)
+                // The owner has already had a "task assigned" notification a few lines above, and both
+                // kinds can send an email and a push. One assignment, one ping: the mention is there so
+                // the name is clickable, not so they hear about it twice.
+                const alreadyNotified = new Set<string>(assigneeId && assigneeId !== actorId ? [assigneeId] : [])
+                await notifyMentions(ctx, { workspaceId: run.workspaceId, senderId: actorId, messageId: replyId, channelId: channel._id, body, alreadyNotified })
             }
             done.push({ ...a, assigneeId, taskId })
         } else {
@@ -855,6 +869,8 @@ const apply = async (ctx: MutationCtx, run: Doc<"agentRuns">, agent: Doc<"agents
                 integrationName: name,
                 agent: true,
             })
+            // anyone an agent mentions hears about it, exactly as if a person had written it
+            await notifyMentions(ctx, { workspaceId: run.workspaceId, senderId: actorId, messageId, channelId: channel._id, body: plainToDelta(a.text), alreadyNotified: new Set<string>() })
             if (parent) {
                 const reply = await ctx.db.get(messageId)
                 if (reply) await noteReplyAdded(ctx, parent._id, reply)
