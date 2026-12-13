@@ -283,10 +283,6 @@ export const create = mutation({
                     body: args.body,
                     read: false,
                 });
-            } else {
-                console.log(
-                    "Thread reply notification SKIPPED - same member or no parent"
-                );
             }
         }
 
