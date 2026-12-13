@@ -155,6 +155,9 @@ const schema = defineSchema({
         polarSubscriptionId: v.optional(v.string()),
         billingProvider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))),
         stripeSubscriptionId: v.optional(v.string()),
+        // Stripe subscriptions deliberately cut loose from this workspace (leftover test subscriptions). Any later event
+        // for one of them is ignored, so the old subscription cannot attach itself again.
+        ignoredStripeSubscriptions: v.optional(v.array(v.string())),
         billingStatus: v.optional(v.string()),
         billingInterval: v.optional(v.union(v.literal("month"), v.literal("year"))),
         billingPeriodEnd: v.optional(v.number()),
