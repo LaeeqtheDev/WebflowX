@@ -2,6 +2,7 @@ import { v, ConvexError } from "convex/values"
 import { query, internalQuery, internalMutation } from "./_generated/server"
 import { auth } from "./auth"
 import type { Plan } from "./limits"
+import { configured as polarConfigured, productEnv as polarProductEnv } from "./polar"
 
 const PAID = ["startup", "growth", "enterprise"] as const
 export type PaidPlan = (typeof PAID)[number]
@@ -32,7 +33,10 @@ export const get = query({
         if (!member || member.role === "guest") return null
         const w = await ctx.db.get(args.workspaceId)
         if (!w) return null
-        const configured = !!process.env.STRIPE_SECRET_KEY && PAID.every((p) => !!priceEnv(p, "month"))
+        // Polar first: it is the one that can actually take money, because Stripe does not support
+        // businesses based in Pakistan. Stripe stays wired up for the day that changes.
+        const viaPolar = polarConfigured()
+        const configured = viaPolar || (!!process.env.STRIPE_SECRET_KEY && PAID.every((p) => !!priceEnv(p, "month")))
         // refunds and disputes are shown to the owner only
         const adjustments = w.userId !== userId ? [] : await ctx.db
             .query("billingAdjustments")
@@ -44,10 +48,11 @@ export const get = query({
             disputeOpen: adjustments.some((a) => a.kind === "dispute" && DISPUTE_OPEN.includes(a.status)),
             isOwner: w.userId === userId,
             configured,
-            annualAvailable: configured && PAID.every((p) => !!priceEnv(p, "year")),
+            provider: (viaPolar ? "polar" : "stripe") as "polar" | "stripe",
+            annualAvailable: configured && PAID.every((p) => !!(viaPolar ? polarProductEnv(p, "year") : priceEnv(p, "year"))),
             trialDays: Number(process.env.STRIPE_TRIAL_DAYS ?? 14) || 0,
-            canTrial: !w.stripeSubscriptionId && !w.billingStatus,
-            hasCustomer: !!w.stripeCustomerId,
+            canTrial: !w.stripeSubscriptionId && !w.polarSubscriptionId && !w.billingStatus,
+            hasCustomer: !!(viaPolar ? w.polarCustomerId : w.stripeCustomerId),
             status: w.billingStatus ?? null,
             interval: w.billingInterval ?? null,
             periodEnd: w.billingPeriodEnd ?? null,
@@ -68,9 +73,10 @@ export const ownerContext = internalQuery({
             name: w.name,
             email: user?.email ?? null,
             customerId: w.stripeCustomerId ?? null,
-            subscriptionId: w.stripeSubscriptionId ?? null,
+            polarCustomerId: w.polarCustomerId ?? null,
+            subscriptionId: w.stripeSubscriptionId ?? w.polarSubscriptionId ?? null,
             status: w.billingStatus ?? null,
-            everSubscribed: !!w.billingStatus || !!w.stripeSubscriptionId,
+            everSubscribed: !!w.billingStatus || !!w.stripeSubscriptionId || !!w.polarSubscriptionId,
             plan: (w.plan ?? "free") as Plan,
         }
     },
@@ -88,11 +94,16 @@ export const saveCustomer = internalMutation({
 export const applySubscription = internalMutation({
     args: {
         eventId: v.string(),
+        // which provider's webhook this came from; each keeps its own ids on the workspace
+        provider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))),
         workspaceId: v.optional(v.string()),
         customerId: v.string(),
         subscriptionId: v.string(),
         status: v.string(),
         priceId: v.optional(v.string()),
+        // Polar sends the plan already worked out from its product; Stripe sends a price id to look up
+        plan: v.optional(v.union(v.literal("startup"), v.literal("growth"), v.literal("enterprise"))),
+        interval: v.optional(v.union(v.literal("month"), v.literal("year"))),
         periodEnd: v.optional(v.number()),
         trialEnd: v.optional(v.number()),
         cancelAtPeriodEnd: v.boolean(),
@@ -101,34 +112,42 @@ export const applySubscription = internalMutation({
         const seen = await ctx.db.query("stripeEvents").withIndex("by_event_id", (q) => q.eq("eventId", args.eventId)).first()
         if (seen) return "duplicate"
 
+        const polar = args.provider === "polar"
         const hinted = args.workspaceId ? ctx.db.normalizeId("workspaces", args.workspaceId) : null
         let w = hinted ? await ctx.db.get(hinted) : null
-        if (!w) w = await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
+        if (!w) {
+            w = polar
+                ? await ctx.db.query("workspaces").withIndex("by_polar_customer", (q) => q.eq("polarCustomerId", args.customerId)).first()
+                : await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
+        }
         if (!w) return "no-workspace"
 
         const live = ["active", "trialing", "past_due"].includes(args.status)
         const ended = ["canceled", "unpaid", "incomplete_expired", "paused"].includes(args.status)
         // a different, older subscription ending must not downgrade a workspace that has moved to a new one
-        if (ended && w.stripeSubscriptionId && w.stripeSubscriptionId !== args.subscriptionId) {
+        const currentSubscription = polar ? w.polarSubscriptionId : w.stripeSubscriptionId
+        if (ended && currentSubscription && currentSubscription !== args.subscriptionId) {
             await ctx.db.insert("stripeEvents", { eventId: args.eventId })
             return "stale"
         }
 
-        const patch: Record<string, unknown> = { stripeCustomerId: args.customerId, billingStatus: args.status }
+        const customerField = polar ? "polarCustomerId" : "stripeCustomerId"
+        const subscriptionField = polar ? "polarSubscriptionId" : "stripeSubscriptionId"
+        const patch: Record<string, unknown> = { [customerField]: args.customerId, billingStatus: args.status, billingProvider: args.provider ?? "stripe" }
         if (live) {
-            const hit = args.priceId ? planForPrice(args.priceId) : null
+            const hit = args.plan ? { plan: args.plan, interval: args.interval ?? "month" } : args.priceId ? planForPrice(args.priceId) : null
             if (hit) {
                 patch.plan = hit.plan
                 patch.billingInterval = hit.interval
             }
-            patch.stripeSubscriptionId = args.subscriptionId
+            patch[subscriptionField] = args.subscriptionId
             patch.billingPeriodEnd = args.periodEnd
             patch.billingTrialEnd = args.status === "trialing" ? args.trialEnd : undefined
             patch.cancelAtPeriodEnd = args.cancelAtPeriodEnd
         } else if (ended) {
             // back to Free. Existing content is kept, only creating beyond the Free limits is blocked.
             patch.plan = "free"
-            patch.stripeSubscriptionId = undefined
+            patch[subscriptionField] = undefined
             patch.billingPeriodEnd = undefined
             patch.billingTrialEnd = undefined
             patch.cancelAtPeriodEnd = false

@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           <li><strong>Account data:</strong> name, email, profile photo, title and bio; your sign-in method (password, Google or GitHub). Passwords are stored hashed, never in plain text.</li>
           <li><strong>Workspace content:</strong> messages, files, tasks, notes, documents, meeting records and transcripts, reactions, and workspace settings you or your teammates create.</li>
           <li><strong>Activity data:</strong> membership and role changes, audit log entries, notifications, and usage counts used to apply plan limits.</li>
-          <li><strong>Billing data:</strong> for paid plans, Stripe collects your payment details, billing address and email at checkout. We never receive or store card numbers. We keep the workspace&rsquo;s Stripe customer and subscription references, its plan and billing status, and a record of any refund or payment dispute (amount, currency, date and status).</li>
+          <li><strong>Billing data:</strong> for paid plans, Polar collects your payment details, billing address and email at checkout. We never receive or store card numbers. We keep the workspace&rsquo;s Stripe customer and subscription references, its plan and billing status, and a record of any refund or payment dispute (amount, currency, date and status).</li>
           <li><strong>Newsletter:</strong> if you subscribe on our website, your email address, where you signed up, whether you confirmed, and the sign-up and unsubscribe times.</li>
           <li><strong>Technical data:</strong> basic logs such as IP address, device and browser type, used for security, rate limiting and troubleshooting.</li>
         </ul>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <li>Cloudflare &mdash; backup AI provider for the same features;</li>
           <li>Liveblocks &mdash; real-time document collaboration;</li>
           <li>Resend &mdash; transactional and newsletter email;</li>
-          <li>Stripe &mdash; payments for paid plans;</li>
+          <li>Polar &mdash; payments for paid plans, as merchant of record, with Stripe handling the payout to us;</li>
           <li>Google, GitHub and Microsoft &mdash; if you choose to sign in with them.</li>
         </ul>
         <p>The full list, with what each handles, is on the <a href="/subprocessors">subprocessor page</a>. Workspace data is stored in the United States; see <a href="/trust">Trust</a>. Data may be processed in countries other than yours, with appropriate safeguards.</p>

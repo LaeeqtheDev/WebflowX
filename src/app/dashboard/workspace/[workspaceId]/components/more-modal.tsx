@@ -142,8 +142,15 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
     const workspaceId = workspaceIdProp ?? urlWorkspaceId
     const { data: usage, isLoading } = useGetUsage({ workspaceId })
     const billing = useQuery(api.billing.get, { workspaceId })
-    const startCheckout = useAction(api.stripe.createCheckout)
-    const openPortal = useAction(api.stripe.createPortal)
+    // Two payment providers are wired up. Polar is the one that can take money today, because Stripe
+    // does not support businesses based in Pakistan; the server says which is configured.
+    const startStripeCheckout = useAction(api.stripe.createCheckout)
+    const openStripePortal = useAction(api.stripe.createPortal)
+    const startPolarCheckout = useAction(api.polar.createCheckout)
+    const openPolarPortal = useAction(api.polar.createPortal)
+    const viaPolar = billing?.provider === "polar"
+    const startCheckout = viaPolar ? startPolarCheckout : startStripeCheckout
+    const openPortal = viaPolar ? openPolarPortal : openStripePortal
     const [interval, setInterval] = useState<"month" | "year">("month")
     const [busy, setBusy] = useState<string | null>(null)
     const [activeTab, setActiveTab] = useState<"usage" | "plans">(initialTab)
