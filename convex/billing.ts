@@ -232,8 +232,9 @@ export const applyAdjustments = internalMutation({
             // to an old refund or dispute changes the row it belongs to instead of adding a second one, whether or not
             // the one-time backfill has been run.
             if (!known) {
-                const mine = await ctx.db.query("billingAdjustments").withIndex("by_workspace", (q) => q.eq("workspaceId", w._id)).take(500)
-                known = mine.find((r) => !r.externalId && r.stripeId === item.externalId) ?? null
+                // by id, not by scanning the workspace's rows: a scan with any cap can miss the row and add a duplicate.
+                // The workspace check keeps one customer's id from ever matching another's row.
+                known = await ctx.db.query("billingAdjustments").withIndex("by_stripe_id", (q) => q.eq("stripeId", item.externalId)).filter((q) => q.and(q.eq(q.field("workspaceId"), w._id), q.eq(q.field("externalId"), undefined))).first()
             }
             if (known) await ctx.db.patch(known._id, { amount: item.amount, status: item.status, reason: item.reason, externalId: item.externalId, provider: known.provider ?? args.provider ?? "stripe" })
             else await ctx.db.insert("billingAdjustments", { workspaceId: w._id, provider: args.provider ?? "stripe", ...item })

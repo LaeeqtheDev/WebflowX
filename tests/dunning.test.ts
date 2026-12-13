@@ -96,6 +96,24 @@ describe("an update to a row written before the rename", () => {
   })
 })
 
+describe("a workspace with a long history", () => {
+  it("still finds an old-format row when more than 500 other rows come before it", async () => {
+    const { t, ids } = await setup()
+    await t.run(async (ctx) => {
+      await ctx.db.insert("billingAdjustments", { workspaceId: ids.ws, kind: "dispute", stripeId: "dp_old", chargeId: "ch_1", amount: 2900, currency: "usd", status: "needs_response", createdAt: 100000 })
+      // the workspace's list is oldest first, so a scan capped at 500 from the start stops before this newest row
+      for (let i = 0; i < 520; i++) await ctx.db.insert("billingAdjustments", { workspaceId: ids.ws, kind: "refund", externalId: `ref_${i}`, chargeId: `ch_${i}`, amount: 100, currency: "usd", status: "succeeded", createdAt: 1000 + i })
+    })
+    await t.mutation(internal.billing.applyAdjustments, {
+      provider: "polar", customerId: "cus_1",
+      items: [{ kind: "dispute", externalId: "dp_old", chargeId: "ch_1", amount: 2900, currency: "usd", status: "lost", createdAt: 5000 }],
+    })
+    const disputes = await t.run(async (ctx) => (await ctx.db.query("billingAdjustments").collect()).filter((r) => r.kind === "dispute"))
+    expect(disputes).toHaveLength(1)
+    expect(disputes[0]).toMatchObject({ status: "lost", externalId: "dp_old" })
+  })
+})
+
 describe("refunds and chargebacks through Polar", () => {
   it("shows a refund on the owner's billing screen", async () => {
     vi.useFakeTimers()
