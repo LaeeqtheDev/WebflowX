@@ -173,7 +173,9 @@ const schema = defineSchema({
     billingAdjustments: defineTable({
         workspaceId: v.id("workspaces"),
         kind: v.union(v.literal("refund"), v.literal("dispute")),
-        stripeId: v.string(),
+        // the provider's own id for it, and which provider: both can take payments
+        provider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))),
+        externalId: v.string(),
         chargeId: v.string(),
         amount: v.number(),
         currency: v.string(),
@@ -181,7 +183,7 @@ const schema = defineSchema({
         reason: v.optional(v.string()),
         createdAt: v.number(),
     })
-        .index("by_stripe_id", ["stripeId"])
+        .index("by_external_id", ["externalId"])
         .index("by_workspace", ["workspaceId", "createdAt"]),
 
     members: defineTable({

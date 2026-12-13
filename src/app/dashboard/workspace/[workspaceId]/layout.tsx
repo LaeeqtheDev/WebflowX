@@ -20,6 +20,7 @@ import { Id } from "../../../../../convex/_generated/dataModel"
 import dynamic from "next/dynamic"
 import { UsageWarning } from "./components/usage-warning"
 import { DemoBanner } from "./components/demo-banner"
+import { BillingBanner } from "./components/billing-banner"
 import { NotificationToasts } from "@/features/notifications/notification-toasts"
 import { ConnectionBanner } from "@/components/connection-banner"
 import { QuickSwitcher } from "./components/quick-switcher"
@@ -117,6 +118,7 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
     {/* Topbar */}
     <Toolbar />
     <DemoBanner />
+                        <BillingBanner />
     <UsageWarning />
         <ConnectionBanner />
 

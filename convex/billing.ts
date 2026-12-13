@@ -1,5 +1,7 @@
 import { v, ConvexError } from "convex/values"
-import { query, internalQuery, internalMutation } from "./_generated/server"
+import { query, internalQuery, internalMutation, internalAction } from "./_generated/server"
+import { internal } from "./_generated/api"
+import { esc, para, sendResend, shell, siteUrl } from "./emailLayout"
 import { auth } from "./auth"
 import type { Plan } from "./limits"
 import { configured as polarConfigured, productEnv as polarProductEnv } from "./polar"
@@ -160,6 +162,11 @@ export const applySubscription = internalMutation({
             patch.cancelAtPeriodEnd = false
             patch.billingInterval = undefined
         }
+        // A card that has just failed: tell the owner. Polar and Stripe both chase the card themselves,
+        // but silence in the app is how a paying customer quietly becomes a free one.
+        if (args.status === "past_due" && w.billingStatus !== "past_due") {
+            await ctx.scheduler.runAfter(0, internal.billing.paymentFailedEmail, { workspaceId: w._id })
+        }
         await ctx.db.patch(w._id, patch)
         await ctx.db.insert("stripeEvents", { eventId: args.eventId })
         return "ok"
@@ -180,11 +187,13 @@ export const stripeIds = internalQuery({
 
 // Before a lost dispute ends a subscription: what we already hold for that dispute and which subscription is live.
 export const disputeContext = internalQuery({
-    args: { customerId: v.string(), disputeId: v.string() },
+    args: { customerId: v.string(), disputeId: v.string(), provider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))) },
     handler: async (ctx, args) => {
-        const known = await ctx.db.query("billingAdjustments").withIndex("by_stripe_id", (q) => q.eq("stripeId", args.disputeId)).first()
-        const w = await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
-        return { status: known?.status ?? null, subscriptionId: w?.stripeSubscriptionId ?? null }
+        const known = await ctx.db.query("billingAdjustments").withIndex("by_external_id", (q) => q.eq("externalId", args.disputeId)).first()
+        const w = args.provider === "polar"
+            ? await ctx.db.query("workspaces").withIndex("by_polar_customer", (q) => q.eq("polarCustomerId", args.customerId)).first()
+            : await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
+        return { status: known?.status ?? null, subscriptionId: (args.provider === "polar" ? w?.polarSubscriptionId : w?.stripeSubscriptionId) ?? null }
     },
 })
 
@@ -193,10 +202,11 @@ export const disputeContext = internalQuery({
 export const applyAdjustments = internalMutation({
     args: {
         eventId: v.optional(v.string()),
+        provider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))),
         customerId: v.string(),
         items: v.array(v.object({
             kind: v.union(v.literal("refund"), v.literal("dispute")),
-            stripeId: v.string(),
+            externalId: v.string(),
             chargeId: v.string(),
             amount: v.number(),
             currency: v.string(),
@@ -211,15 +221,77 @@ export const applyAdjustments = internalMutation({
             const seen = await ctx.db.query("stripeEvents").withIndex("by_event_id", (q) => q.eq("eventId", eventId)).first()
             if (seen) return "duplicate"
         }
-        const w = await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
+        const w = args.provider === "polar"
+            ? await ctx.db.query("workspaces").withIndex("by_polar_customer", (q) => q.eq("polarCustomerId", args.customerId)).first()
+            : await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
         if (!w) return "no-workspace"
 
         for (const item of args.items) {
-            const known = await ctx.db.query("billingAdjustments").withIndex("by_stripe_id", (q) => q.eq("stripeId", item.stripeId)).first()
+            const known = await ctx.db.query("billingAdjustments").withIndex("by_external_id", (q) => q.eq("externalId", item.externalId)).first()
             if (known) await ctx.db.patch(known._id, { amount: item.amount, status: item.status, reason: item.reason })
-            else await ctx.db.insert("billingAdjustments", { workspaceId: w._id, ...item })
+            else await ctx.db.insert("billingAdjustments", { workspaceId: w._id, provider: args.provider ?? "stripe", ...item })
         }
         if (eventId) await ctx.db.insert("stripeEvents", { eventId })
         return "ok"
+    },
+})
+
+
+// ---- when a card fails ----
+
+/** Owner-only: anything about this workspace's billing that needs them to do something. */
+export const needsAttention = query({
+    args: { workspaceId: v.id("workspaces") },
+    handler: async (ctx, args) => {
+        const userId = await auth.getUserId(ctx)
+        if (!userId) return null
+        const w = await ctx.db.get(args.workspaceId)
+        if (!w || w.userId !== userId) return null
+        if (w.billingStatus === "past_due") return { reason: "past_due" as const }
+        if (w.billingStatus === "unpaid") return { reason: "unpaid" as const }
+        return null
+    },
+})
+
+export const ownerForBilling = internalQuery({
+    args: { workspaceId: v.id("workspaces") },
+    handler: async (ctx, args) => {
+        const w = await ctx.db.get(args.workspaceId)
+        if (!w) return null
+        const owner = await ctx.db.get(w.userId)
+        return { workspace: w.name, email: owner?.email ?? null, name: owner?.name ?? "", status: w.billingStatus ?? null }
+    },
+})
+
+/**
+ * Writes to the owner the first time a payment fails.
+ *
+ * Both providers retry the card and email about it themselves, but a customer who never hears from us
+ * finds out when their workspace quietly drops to Free. One email, with the thing they need to do.
+ */
+export const paymentFailedEmail = internalAction({
+    args: { workspaceId: v.id("workspaces") },
+    handler: async (ctx, args): Promise<null> => {
+        const info = await ctx.runQuery(internal.billing.ownerForBilling, { workspaceId: args.workspaceId })
+        if (!info?.email || info.status !== "past_due") return null
+        const url = `${siteUrl()}/dashboard/workspace/${args.workspaceId}`
+        await sendResend({
+            to: info.email,
+            subject: `We couldn't take payment for ${info.workspace}`,
+            html: shell({
+                title: "A payment didn't go through",
+                preheader: `The last payment for ${esc(info.workspace)} was declined.`,
+                heading: "We couldn't take your payment",
+                body:
+                    para(`Hello${info.name ? ` ${esc(info.name)}` : ""}, the last payment for <strong>${esc(info.workspace)}</strong> was declined. It is usually an expired card or a bank that wanted confirming.`) +
+                    para("We will try again over the next few days. Updating your card now settles it straight away, and nothing changes in the meantime: everyone keeps working and nothing is deleted.") +
+                    para("If the payments keep failing the workspace goes back to the Free plan. Your messages, tasks and pages stay exactly where they are."),
+                cta: { label: "Update payment details", url: `${url}` },
+                note: "Open the workspace, then Plans and billing.",
+            }),
+            text: `The last payment for "${info.workspace}" was declined. Update your card at ${url} (Plans and billing). We will try again over the next few days; if it keeps failing the workspace goes back to the Free plan, and nothing is deleted.`,
+            tag: "payment-failed",
+        })
+        return null
     },
 })
