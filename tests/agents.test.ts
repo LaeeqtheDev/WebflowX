@@ -180,7 +180,9 @@ describe("follow-up agent", () => {
     expect(run).toMatchObject({ model: "openai/gpt-oss-120b", tokensIn: 3_000, tokensOut: 300 })
     expect(run.costUsd).toBeCloseTo((3_000 * 0.33 + 300 * 0.71) / 1e6, 8)
     const o = await asUser(ctx.t, ctx.ids.owner).query(api.agents.overview, { workspaceId: ctx.ids.ws })
-    expect(o?.usage.tokens).toBe(3_300)
+    // The meter counts every bit of AI this workspace used, not only the run above: the 3,300 tokens of
+    // the three model calls plus the 320 the decision extraction spent on the same summary.
+    expect(o?.usage.tokens).toBe(3_620)
     // the cost meter is for admins only
     const forMember = await asUser(ctx.t, ctx.ids.dev).query(api.agents.overview, { workspaceId: ctx.ids.ws })
     expect(forMember?.usage).not.toHaveProperty("costUsd")

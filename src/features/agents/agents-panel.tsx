@@ -339,7 +339,7 @@ export const AgentsPanelView = ({ data, channels, onSave, onPostStandup, onTrySa
                 {limit > 0 && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream-deep"><div className={cn("h-full rounded-full", pct >= 100 ? "bg-red-500" : "bg-brand")} style={{ width: `${pct}%` }} /></div>}
                 {data.usage.costUsd !== undefined && (
                     <p className="mt-2.5 flex items-center justify-between text-[11px] text-ink/60">
-                        <span>AI cost this month (estimate, only admins see this)</span>
+                        <span>All AI this workspace used this month (estimate, admins only)</span>
                         <span className="tabular-nums font-semibold text-ink/75">
                             {data.usage.costUsd < 0.01 && (data.usage.tokens ?? 0) > 0 ? "under $0.01" : `$${data.usage.costUsd.toFixed(2)}`}
                             {(data.usage.tokens ?? 0) > 0 && <span className="font-normal text-ink/60"> · {(data.usage.tokens! / 1000).toFixed(1)}k tokens</span>}

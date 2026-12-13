@@ -112,6 +112,8 @@ const schema = defineSchema({
         // when on, members must have two-step verification switched on to use the workspace (Growth and up)
         require2fa: v.optional(v.boolean()),
         autoBackup: v.optional(v.boolean()),
+        // when we wrote to the owner that this free, unused workspace is about to be closed; cleared if they come back
+        dormantNoticeAt: v.optional(v.number()),
         // a filled-in example someone can look around before building their own; never counts toward plan limits
         isDemo: v.optional(v.boolean()),
         // when the example clears itself up, set once they have a workspace of their own
@@ -798,6 +800,15 @@ const schema = defineSchema({
         tokens: v.number(),
         calls: v.number(),
     }).index("by_day_model", ["day", "model"]),
+
+    // what one workspace's AI cost us in a month: the account-wide budget above can't say which customer is expensive
+    aiSpend: defineTable({
+        workspaceId: v.id("workspaces"),
+        month: v.string(), // YYYY-MM, UTC
+        tokens: v.number(),
+        calls: v.number(),
+        costUsd: v.number(),
+    }).index("by_workspace_month", ["workspaceId", "month"]),
 
     // Ask WebflowX: a private chat with the agent
     askThreads: defineTable({

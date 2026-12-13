@@ -59,4 +59,6 @@ crons.monthly("monthly workspace backups", { day: 1, hourUTC: 2, minuteUTC: 15 }
 // Example workspaces clear themselves up a week after the person made one of their own.
 crons.interval("remove finished example workspaces", { hours: 24 }, internal.demoWorkspace.pruneExpired, {})
 
+crons.interval("close free workspaces nobody ever used", { hours: 24 }, internal.dormant.sweep, {})
+
 export default crons

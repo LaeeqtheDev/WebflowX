@@ -2,6 +2,8 @@ import { v } from "convex/values"
 import { internalMutation, internalQuery, mutation, MutationCtx, QueryCtx } from "./_generated/server"
 import { auth } from "./auth"
 import { Candidate, candidates, Tier, usageProof } from "./aiProviders"
+import { costOf } from "./agentRunner"
+import { addSpend } from "./aiSpend"
 
 // Daily token budgets per model, shared by every workspace: the free tiers limit the whole account. Agents check
 // what's left across every configured model before they start, and switch to their plain, no-AI versions when it's
@@ -35,15 +37,34 @@ export const add = internalMutation({
 })
 
 // The writing assistant and meeting summaries run on the web server; it reports what they used here.
+// workspaceId (or the meeting it belongs to) also charges it to that workspace's own month, so we can
+// see which customer our AI bill comes from. Either is checked against the caller's membership first.
 export const report = mutation({
-    args: { proof: v.string(), model: v.string(), tokens: v.number() },
+    args: {
+        proof: v.string(), model: v.string(), tokens: v.number(),
+        workspaceId: v.optional(v.id("workspaces")),
+        meetingId: v.optional(v.id("meetings")),
+    },
     handler: async (ctx, args) => {
-        if (!(await auth.getUserId(ctx))) return false
+        const userId = await auth.getUserId(ctx)
+        if (!userId) return false
         const expected = await usageProof()
         if (!expected || args.proof !== expected) return false
         if (![...candidates("large"), ...candidates("small")].some((c) => c.model === args.model)) return false
         if (!Number.isFinite(args.tokens)) return false
-        await addUsage(ctx, args.model, Math.min(Math.round(args.tokens), 100_000))
+        const tokens = Math.min(Math.round(args.tokens), 100_000)
+        await addUsage(ctx, args.model, tokens)
+
+        let workspaceId = args.workspaceId ?? null
+        if (!workspaceId && args.meetingId) workspaceId = (await ctx.db.get(args.meetingId))?.workspaceId ?? null
+        if (workspaceId) {
+            const member = await ctx.db
+                .query("members")
+                .withIndex("byWorkspaceId_user_id", (q) => q.eq("workspaceId", workspaceId!).eq("userId", userId))
+                .unique()
+                .catch(() => null)
+            if (member) await addSpend(ctx, workspaceId, tokens, costOf(args.model, 0, tokens))
+        }
         return true
     },
 })

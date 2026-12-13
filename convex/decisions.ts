@@ -16,7 +16,7 @@ export const source = internalQuery({
     handler: async (ctx, args) => {
         const m = await ctx.db.get(args.meetingId)
         if (!m || m.deletedAt || m.sample || m.kind === "oneToOne" || !m.summary?.trim()) return null
-        return { title: m.title, summary: m.summary.slice(0, 8_000) }
+        return { title: m.title, summary: m.summary.slice(0, 8_000), workspaceId: m.workspaceId }
     },
 })
 
@@ -40,7 +40,10 @@ export const extract = internalAction({
         } catch (e) {
             console.error("decision extraction failed", e)
         }
-        for (const row of usageRows(usage)) await ctx.runMutation(internal.aiBudget.add, { model: row.model, tokens: row.tokensIn + row.tokensOut })
+        for (const row of usageRows(usage)) {
+            await ctx.runMutation(internal.aiBudget.add, { model: row.model, tokens: row.tokensIn + row.tokensOut })
+            if (m.workspaceId) await ctx.runMutation(internal.aiSpend.add, { workspaceId: m.workspaceId, tokens: row.tokensIn + row.tokensOut, costUsd: row.costUsd })
+        }
         await ctx.runMutation(internal.decisions.save, { meetingId: args.meetingId, items: lines.slice(0, MAX_DECISIONS) })
         return null
     },

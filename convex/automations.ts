@@ -257,7 +257,10 @@ export const digest = internalAction({
             } catch (e) {
                 console.error("weekly digest AI failed, posting the plain version", e)
             }
-            for (const row of usageRows(usage)) await ctx.runMutation(internal.aiBudget.add, { model: row.model, tokens: row.tokensIn + row.tokensOut })
+            for (const row of usageRows(usage)) {
+                await ctx.runMutation(internal.aiBudget.add, { model: row.model, tokens: row.tokensIn + row.tokensOut })
+                await ctx.runMutation(internal.aiSpend.add, { workspaceId: args.workspaceId, tokens: row.tokensIn + row.tokensOut, costUsd: row.costUsd })
+            }
         }
         await ctx.runMutation(internal.automations.post, { workspaceId: args.workspaceId, channelId: f.channelId, text })
         return null
