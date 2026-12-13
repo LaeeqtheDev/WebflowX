@@ -26,21 +26,26 @@ function Home() {
   const settingUp = !!params.get("setup") || justCreated
 
   // Go straight back to where they were while the workspace list loads (skipped after a stale link: ?fresh=1).
+  // The saved page belongs to an account, so this waits for the account: jumping in before it is known
+  // would find nothing and hand the person to the workspace root instead of the channel they were reading.
   useEffect(() => {
+    if (me === undefined) return
     if (params.get("fresh") || params.get("setup") || recentlyStartedSetup()) return
     const last = lastLocation(me?._id)
     if (last) router.replace(last)
-  }, [params, router, me?._id])
+  }, [params, router, me])
 
   const workSpaceId = useMemo(() => data?.[0]?._id, [data])
 
   useEffect(() => {
-    if (isLoading) return
+    // Wait for the account too, so this cannot overtake the jump above and lose the saved channel.
+    if (isLoading || me === undefined) return
     // People who already have a workspace go straight in, unless they are mid-way through the guided setup.
     if (workSpaceId && !settingUp) router.replace(`/dashboard/workspace/${workSpaceId}`)
-  }, [workSpaceId, isLoading, settingUp, router])
+  }, [workSpaceId, isLoading, settingUp, router, me])
 
-  if (isLoading || !verified || (workSpaceId && !settingUp)) {
+  // me === undefined means the account is still on its way: hold the loader rather than flashing the wizard
+  if (isLoading || me === undefined || !verified || (workSpaceId && !settingUp)) {
     return (
       <div className="min-h-screen bg-cream-soft flex items-center justify-center">
         <Loader className="size-6 animate-spin text-brand" />
