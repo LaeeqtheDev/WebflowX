@@ -21,7 +21,7 @@ type Msg =
 type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } }
 type Person = { id: string; name: string }
 type Line = { id: string; at: number; name: string; memberId: string; text: string }
-type Context =
+export type Context =
     | {
         kind: "meetingFollowUp"
         meeting: { title: string; startedAt: number; summary: string; transcript: string; participants: string[] }
@@ -104,7 +104,7 @@ const assistantTools = (canAssign: boolean) => [
     fn("finish", "Call once you have answered.", { note: { type: "string" } }, ["note"]),
 ]
 
-const tools = (hasRecap: boolean, triage = false) => [
+export const tools = (hasRecap: boolean, triage = false) => [
     {
         type: "function",
         function: {
@@ -186,7 +186,9 @@ export const chat = async (messages: Msg[], toolList: unknown[], usage: Usage, t
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16)
 
 // What the model is told, per agent.
-const prompt = (c: Context, now: number): Msg[] => {
+// Exported so the eval harness can send the agent exactly the request the product sends,
+// rather than a lookalike that drifts away from it. See evals/README.md.
+export const prompt = (c: Context, now: number): Msg[] => {
     const peopleOf = (list: Person[]) => list.slice(0, 60).map((p) => `- ${p.name} (member id: ${p.id})`).join("\n") || "- (none)"
     const openOf = (list: string[]) => list.map((t) => `- ${t}`).join("\n") || "- (none)"
     if (c.kind === "assistant") {
