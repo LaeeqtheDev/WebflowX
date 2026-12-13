@@ -48,6 +48,14 @@ describe("who can speak to every customer", () => {
     await expect(asUser(t, impostor).query(api.notices.listRecent, {})).rejects.toThrow(/confirm your email/i)
   })
 
+  it("tells the page who may send, without failing for everyone else", async () => {
+    vi.stubEnv("PLATFORM_ADMIN_EMAILS", "hello@northfoundry.co")
+    const { t, ids } = await setup()
+    expect(await asUser(t, ids.admin).query(api.notices.canSend, {})).toBe(true)
+    expect(await asUser(t, ids.customer).query(api.notices.canSend, {})).toBe(false)
+    expect(await t.query(api.notices.canSend, {})).toBe(false)
+  })
+
   it("accepts an address that Google or GitHub confirmed for us", async () => {
     vi.stubEnv("PLATFORM_ADMIN_EMAILS", "hello@northfoundry.co")
     const { t } = await setup()

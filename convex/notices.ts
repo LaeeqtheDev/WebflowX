@@ -46,6 +46,14 @@ const requirePlatformAdmin = async (ctx: QueryCtx) => {
     return user
 }
 
+/** Whether this person may send notices, so the page can say "nothing here" instead of failing. */
+export const canSend = query({
+    args: {},
+    handler: async (ctx) => {
+        try { await requirePlatformAdmin(ctx); return true } catch { return false }
+    },
+})
+
 /** The notice to show right now, if there is one. Everyone signed in can read it. */
 export const current = query({
     args: {},
