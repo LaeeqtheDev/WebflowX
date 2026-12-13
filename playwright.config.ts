@@ -15,7 +15,9 @@ export default defineConfig({
   },
   webServer: {
     command: `npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
+    // the home page, not /api/health: health now answers 503 when a dependency is missing, which is
+    // right for an uptime monitor but would read as "server never started" here
+    url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

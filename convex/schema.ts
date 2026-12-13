@@ -879,6 +879,12 @@ const schema = defineSchema({
         hourUTC: v.number(),
         weekday: v.optional(v.number()),
         dayOfMonth: v.optional(v.number()),
+        // The clock the person set this by, and the time they picked on it. Without these the rule keeps a
+        // fixed UTC hour and shifts by an hour where the clocks change; with them the hour stays put.
+        timeZone: v.optional(v.string()),
+        localHour: v.optional(v.number()),
+        localWeekday: v.optional(v.number()),
+        localDayOfMonth: v.optional(v.number()),
         priority: v.union(v.literal("urgent"), v.literal("high"), v.literal("medium"), v.literal("low")),
         assigneeId: v.optional(v.id("members")),
         checklist: v.optional(v.array(v.string())),

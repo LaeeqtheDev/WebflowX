@@ -16,7 +16,10 @@ const field = "h-10 rounded-lg border border-plum/15 bg-surface px-2 text-sm tex
 type Every = "day" | "week" | "month"
 type Priority = "urgent" | "high" | "medium" | "low"
 
-// The person picks a day and time in their own clock; the server stores UTC, so the day can shift. Done once here, using the current offset.
+// The person picks a day and time on their own clock. We send that straight through along with their
+// timezone, so the server can work the instant out afresh each time and the hour survives a clock change.
+// The UTC fields go with it for anything still reading them, worked out with today's offset as before.
+const myZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined } catch { return undefined } }
 const toUtc = (every: Every, weekday: number, dayOfMonth: number, hour: number) => {
   const d = new Date()
   const target = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 0, 0)
@@ -57,12 +60,16 @@ export const RepeatingDialog = ({ open, onClose, workspaceId, members }: { open:
     const u = toUtc(every, weekday, dayOfMonth, hour)
     const ok = await guard(() => save({
       workspaceId, title, every, hourUTC: u.hourUTC, weekday: every === "week" ? u.weekday : undefined, dayOfMonth: every === "month" ? u.dayOfMonth : undefined,
+      timeZone: myZone(), localHour: hour, localWeekday: every === "week" ? weekday : undefined, localDayOfMonth: every === "month" ? dayOfMonth : undefined,
       priority, assigneeId: (assigneeId || undefined) as Id<"members"> | undefined, checklist: checklist.split("\n"), enabled: true,
     }), "Couldn't save that")
     if (ok) { setTitle(""); setChecklist(""); toast.success("Repeating task added") }
   }
   const describe = (r: NonNullable<typeof data>["rules"][number]) => {
-    const l = fromUtc(r)
+    // a rule with a timezone keeps the time it was set to; older ones are still stored in UTC
+    const l = r.timeZone && r.localHour !== null
+      ? { hour: r.localHour, weekday: r.localWeekday ?? 1, dayOfMonth: r.localDayOfMonth ?? 1 }
+      : fromUtc(r)
     return `${r.every === "day" ? "Every day" : r.every === "week" ? `Every ${WEEKDAYS[l.weekday]}` : `On day ${l.dayOfMonth} of every month`} at ${clock(l.hour)}${r.assigneeName ? `, for ${r.assigneeName}` : ""}`
   }
 
