@@ -8,7 +8,6 @@ import { Id } from "./_generated/dataModel"
 import { isAdmin, signedInMember } from "./agents"
 import { checkLimit } from "./limits"
 import { consume } from "./rateLimit"
-import { plainToDelta } from "./integrations"
 import { canViewChannel } from "./permissions"
 import { text } from "./validate"
 
@@ -22,11 +21,35 @@ const MAX_TEXT = 500
 const RUNS_PER_DAY = 300
 
 type Ctx = QueryCtx | MutationCtx
-type Vars = { task?: string; person?: string; meeting?: string; member?: string }
+type Vars = {
+    task?: string; person?: string; meeting?: string; member?: string
+    /** who {person} and {member} are, so the posted message can mention them properly */
+    personId?: string; memberId?: string
+}
 
 // {task}, {person}, {meeting} and {member} in a rule's text are filled in from what happened
 export const fill = (template: string, vars: Vars) =>
-    template.replace(/\{(task|person|meeting|member)\}/g, (_, k: keyof Vars) => vars[k] ?? "")
+    template.replace(/\{(task|person|meeting|member)\}/g, (_, k: "task" | "person" | "meeting" | "member") => vars[k] ?? "")
+
+/**
+ * The same, but as a message body, with {person} and {member} turned into real mentions: highlighted,
+ * and they open that person's profile when clicked. A plain name in a welcome message looked like a bug.
+ */
+export const fillDelta = (template: string, vars: Vars): string => {
+    const ops: { insert: string; attributes?: { mention: string } }[] = []
+    let last = 0
+    for (const m of template.matchAll(/\{(task|person|meeting|member)\}/g)) {
+        const key = m[1] as "task" | "person" | "meeting" | "member"
+        const at = m.index ?? 0
+        if (at > last) ops.push({ insert: template.slice(last, at) })
+        const value = vars[key] ?? ""
+        const id = key === "person" ? vars.personId : key === "member" ? vars.memberId : undefined
+        if (value) ops.push(id ? { insert: value, attributes: { mention: id } } : { insert: value })
+        last = at + m[0].length
+    }
+    if (last < template.length) ops.push({ insert: template.slice(last) })
+    return JSON.stringify({ ops: [...ops.filter((o) => o.insert !== ""), { insert: "\n" }] })
+}
 
 const rulesFor = (ctx: Ctx, workspaceId: Id<"workspaces">, trigger: RuleTrigger) =>
     ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", workspaceId).eq("trigger", trigger)).take(50)
@@ -112,7 +135,7 @@ export const remove = mutation({
 })
 
 export const run = internalMutation({
-    args: { ruleIds: v.array(v.id("automationRules")), vars: v.object({ task: v.optional(v.string()), person: v.optional(v.string()), meeting: v.optional(v.string()), member: v.optional(v.string()) }) },
+    args: { ruleIds: v.array(v.id("automationRules")), vars: v.object({ task: v.optional(v.string()), person: v.optional(v.string()), meeting: v.optional(v.string()), member: v.optional(v.string()), personId: v.optional(v.string()), memberId: v.optional(v.string()) }) },
     handler: async (ctx, args) => {
         for (const id of args.ruleIds) {
             const rule = await ctx.db.get(id)
@@ -127,7 +150,7 @@ export const run = internalMutation({
                 const channel = await ctx.db.get(rule.channelId)
                 if (!channel || channel.workspaceId !== rule.workspaceId) continue
                 await ctx.db.insert("messages", {
-                    memberId: author._id, body: plainToDelta(out.slice(0, 2_000)), workspaceId: rule.workspaceId, channelId: rule.channelId,
+                    memberId: author._id, body: fillDelta(rule.text.slice(0, 2_000), args.vars), workspaceId: rule.workspaceId, channelId: rule.channelId,
                     integrationName: `Automation: ${rule.name}`.slice(0, 100), agent: true,
                 })
             } else if (rule.action === "task") {

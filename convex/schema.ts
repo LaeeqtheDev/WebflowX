@@ -31,6 +31,8 @@ const schema = defineSchema({
         })),
         // false turns off browser push notifications. Default is on once a device has subscribed.
         pushNotifications: v.optional(v.boolean()),
+        // a small toast in the corner when something arrives while the app is open (on unless turned off)
+        toastNotifications: v.optional(v.boolean()),
     })
         .index("email", ["email"])
         .index("phone", ["phone"]),

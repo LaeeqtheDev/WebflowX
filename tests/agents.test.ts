@@ -562,7 +562,10 @@ describe("@agent in chat", () => {
     expect(mentionsAgent("@agent what did we decide?")).toBe(true)
     expect(mentionsAgent("hey (@Agent) can you help")).toBe(true)
     expect(mentionsAgent("mail travel@agentur.de")).toBe(false)
-    expect(mentionsAgent("our @agents page")).toBe(false)
+    // "@agents" answers too: people type the plural and then think the agent is broken. The cost of the
+    // rare false positive ("our @agents page") is one reply in a thread, which is cheaper than looking broken.
+    expect(mentionsAgent("our @agents page")).toBe(true)
+    expect(mentionsAgent("@agency please")).toBe(false)
   })
 
   it("is on by default and stops when an admin switches it off", async () => {

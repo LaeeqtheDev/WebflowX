@@ -47,7 +47,13 @@ describe("automation rules", () => {
     const msgs = await t.run((ctx) => ctx.db.query("messages").collect())
     expect(msgs).toHaveLength(1)
     expect(msgs[0]).toMatchObject({ channelId: ids.general, memberId: ids.ownerM, agent: true, integrationName: "Automation: Celebrate" })
-    expect(msgs[0].body).toContain("Dev Patel finished Send invoices")
+    // the person is a real mention in the posted message, so it highlights and opens their profile
+    expect(JSON.parse(msgs[0].body).ops).toEqual([
+      { insert: "Dev Patel", attributes: { mention: ids.devM } },
+      { insert: " finished " },
+      { insert: "Send invoices" },
+      { insert: "\n" },
+    ])
   })
 
   it("creates a follow-up task when a meeting ends, and rules never trigger rules", async () => {

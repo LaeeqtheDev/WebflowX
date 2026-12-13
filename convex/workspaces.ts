@@ -468,12 +468,12 @@ export const join = mutation({
             throw new ConvexError(`LIMIT_REACHED:members:${limit}:${plan}`)
         }
 
-        await ctx.db.insert("members", {
+        const joinedId = await ctx.db.insert("members", {
             userId,
             workspaceId: workspace._id,
             role: "member"
         })
-        await fire(ctx, workspace._id, "member.joined", { member: (await ctx.db.get(userId))?.name ?? "Someone" })
+        await fire(ctx, workspace._id, "member.joined", { member: (await ctx.db.get(userId))?.name ?? "Someone", memberId: joinedId })
 
         return workspace._id;
     }

@@ -32,6 +32,7 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
   const [photo, setPhoto] = useState<{ storageId: string; preview: string } | null>(null)
   const [removePhoto, setRemovePhoto] = useState(false)
   const [emailNotifs, setEmailNotifs] = useState(user.emailNotifications !== false)
+  const [toastNotifs, setToastNotifs] = useState(user.toastNotifications !== false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -39,7 +40,8 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the form each time the dialog opens
     setName(user.name ?? ""); setTitle(user.title ?? ""); setBio(user.bio ?? ""); setPhoto(null); setRemovePhoto(false)
     setEmailNotifs(user.emailNotifications !== false)
-  }, [open, user.name, user.title, user.bio, user.emailNotifications])
+    setToastNotifs(user.toastNotifications !== false)
+  }, [open, user.name, user.title, user.bio, user.emailNotifications, user.toastNotifications])
 
   const shownImage = removePhoto ? undefined : photo?.preview ?? user.image
 
@@ -61,6 +63,7 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
       await update({
         name, title, bio,
         emailNotifications: emailNotifs,
+        toastNotifications: toastNotifs,
         ...(photo ? { imageStorageId: photo.storageId as never } : {}),
         ...(removePhoto && !photo ? { removeImage: true } : {}),
       })
@@ -127,6 +130,21 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
             <span className="flex flex-col">
               <span className="text-sm font-medium text-ink">Email notifications</span>
               <span className="text-xs text-ink/65">Get an email when you are mentioned, get a direct message or thread reply, or a task is assigned to you and you haven&apos;t seen it yet.</span>
+            </span>
+          </label>
+
+          <label htmlFor="pf-toast-notifs" className="flex items-start gap-3 rounded-xl border border-ink/10 bg-surface px-4 py-3 cursor-pointer">
+            <input
+              id="pf-toast-notifs"
+              type="checkbox"
+              checked={toastNotifs}
+              onChange={(e) => setToastNotifs(e.target.checked)}
+              disabled={saving}
+              className="mt-1 size-4 accent-brand"
+            />
+            <span className="flex flex-col">
+              <span className="text-sm font-medium text-ink">Pop-ups while I&apos;m working</span>
+              <span className="text-xs text-ink/65">A small note in the corner when something arrives and you have WebflowX open. Turn it off for quiet; everything still appears in Activity.</span>
             </span>
           </label>
 

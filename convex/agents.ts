@@ -152,7 +152,9 @@ export const maybeQueueTriage = async (ctx: MutationCtx, message: Doc<"messages"
 
 // ---------- "@agent" in chat ----------
 
-export const mentionsAgent = (text: string) => /(^|[\s(])@agent\b/i.test(text)
+// "@agents" is as common a typing as "@agent", and the mention list offers both spellings to the eye,
+// so both answer. Anything longer (an email address, @agentic) is left alone.
+export const mentionsAgent = (text: string) => /(^|[\s(])@agents?\b/i.test(text)
 export const MAX_ASKS_PER_HOUR = 20
 
 // Called after any new channel message (top level or in a thread). "@agent …" gets an answer in the thread,
