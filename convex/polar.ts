@@ -7,7 +7,7 @@
 // The two can live side by side. billing.get reports whichever is configured, and a workspace records
 // which provider its subscription came from, so nothing has to be migrated if that ever changes.
 import { v, ConvexError } from "convex/values"
-import { action, internalAction } from "./_generated/server"
+import { action, ActionCtx, internalAction } from "./_generated/server"
 import { internal } from "./_generated/api"
 import { auth } from "./auth"
 import { siteUrl } from "./emailLayout"
@@ -164,6 +164,77 @@ const verify = async (body: string, headers: { id: string; timestamp: string; si
     })
 }
 
+type PolarMoney = {
+    id?: string
+    status?: string
+    amount?: number
+    refunded_amount?: number
+    currency?: string
+    reason?: string | null
+    created_at?: string
+    order_id?: string
+    customer_id?: string
+    customer?: { id?: string }
+    subscription_id?: string
+}
+
+/** A refund, however it started: from Polar's dashboard, their support desk, or the customer's request. */
+const recordRefund = async (ctx: ActionCtx, event: { data?: PolarMoney }): Promise<{ ok: boolean; note?: string }> => {
+    const r = event.data ?? {}
+    const customerId = r.customer_id ?? r.customer?.id
+    const amount = r.amount ?? r.refunded_amount
+    if (!customerId || !r.id || !amount) return { ok: true, note: "incomplete" }
+    await ctx.runMutation(internal.billing.applyAdjustments, {
+        provider: "polar",
+        customerId,
+        items: [{
+            kind: "refund" as const,
+            externalId: r.id,
+            chargeId: r.order_id ?? "",
+            amount,
+            currency: (r.currency ?? "usd").toLowerCase(),
+            status: r.status ?? "succeeded",
+            reason: r.reason ?? undefined,
+            createdAt: ms(r.created_at) ?? Date.now(),
+        }],
+    })
+    return { ok: true, note: "refund" }
+}
+
+/**
+ * A chargeback, opened by the customer's bank. Kept for the owner to see, and a lost one ends the
+ * subscription it paid for: the money has gone back, so the plan has not been paid for.
+ */
+const recordDispute = async (ctx: ActionCtx, event: { data?: PolarMoney }): Promise<{ ok: boolean; note?: string }> => {
+    const d = event.data ?? {}
+    const customerId = d.customer_id ?? d.customer?.id
+    if (!customerId || !d.id || !d.amount) return { ok: true, note: "incomplete" }
+
+    if (d.status === "lost") {
+        // Cancel first. If that fails the event is not acknowledged and Polar sends it again, which is
+        // better than recording a loss and leaving a cancelled card on a live plan.
+        const known = await ctx.runQuery(internal.billing.disputeContext, { customerId, disputeId: d.id, provider: "polar" })
+        if (known.status !== "lost" && known.subscriptionId) {
+            await polar(`/v1/subscriptions/${known.subscriptionId}`, { cancel_at_period_end: false, revoke: true }, "PATCH")
+        }
+    }
+    await ctx.runMutation(internal.billing.applyAdjustments, {
+        provider: "polar",
+        customerId,
+        items: [{
+            kind: "dispute" as const,
+            externalId: d.id,
+            chargeId: d.order_id ?? "",
+            amount: d.amount,
+            currency: (d.currency ?? "usd").toLowerCase(),
+            status: d.status ?? "open",
+            reason: d.reason ?? undefined,
+            createdAt: ms(d.created_at) ?? Date.now(),
+        }],
+    })
+    return { ok: true, note: "dispute" }
+}
+
 type PolarSubscription = {
     id?: string
     status?: string
@@ -195,8 +266,15 @@ export const handleWebhook = internalAction({
         let event: { type?: string; data?: PolarSubscription }
         try { event = JSON.parse(args.body) } catch { return { ok: false, note: "unreadable" } }
 
-        // Only subscription events change what a workspace may do. Orders and refunds are money
-        // movements Polar already records; acknowledging them keeps it from retrying.
+        // Refunds and chargebacks: money going back out, which the owner needs to see on the billing
+        // screen the same way it showed for Stripe.
+        if (event.type?.startsWith("refund.")) return await recordRefund(ctx, event)
+        // order.refunded carries the Order (a cumulative refunded_amount), not the Refund; the refund.* events
+        // above already wrote the real rows, so recording this too would list the same money twice.
+        if (event.type === "order.refunded") return { ok: true, note: "order-level, covered by refund events" }
+        if (event.type?.startsWith("dispute.")) return await recordDispute(ctx, event)
+
+        // Everything else is a money movement Polar already records; acknowledging it stops the retries.
         if (!event.type?.startsWith("subscription.")) return { ok: true, note: "ignored" }
 
         const sub = event.data ?? {}

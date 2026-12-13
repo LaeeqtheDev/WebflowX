@@ -14,7 +14,7 @@ afterEach(() => vi.unstubAllEnvs())
 async function setup() {
   const t = convexTest(schema, modules)
   const ids = await t.run(async (ctx) => ({
-    admin: await ctx.db.insert("users", { name: "Shah", email: "hello@northfoundry.co" }),
+    admin: await ctx.db.insert("users", { name: "Shah", email: "hello@northfoundry.co", emailVerificationTime: Date.now() }),
     customer: await ctx.db.insert("users", { name: "A customer", email: "someone@example.com" }),
   }))
   return { t, ids }
@@ -37,6 +37,26 @@ describe("who can speak to every customer", () => {
   it("refuses everyone when the setting is missing, rather than letting everyone through", async () => {
     const { t, ids } = await setup()
     await expect(asUser(t, ids.admin).mutation(api.notices.send, { body: "Anything", level: "update", hours: 4, push: false })).rejects.toThrow(/not allowed/i)
+  })
+
+  it("refuses an address on the list that nobody has proved they own", async () => {
+    vi.stubEnv("PLATFORM_ADMIN_EMAILS", "hello@northfoundry.co")
+    const { t } = await setup()
+    // password sign-up skips the code check when email codes are not configured, so this account could be anyone's
+    const impostor = await t.run(async (ctx) => await ctx.db.insert("users", { name: "Not Shah", email: "hello@northfoundry.co" }))
+    await expect(asUser(t, impostor).mutation(api.notices.send, { body: "Pay us at this address", level: "update", hours: 4, push: false })).rejects.toThrow(/confirm your email/i)
+    await expect(asUser(t, impostor).query(api.notices.listRecent, {})).rejects.toThrow(/confirm your email/i)
+  })
+
+  it("accepts an address that Google or GitHub confirmed for us", async () => {
+    vi.stubEnv("PLATFORM_ADMIN_EMAILS", "hello@northfoundry.co")
+    const { t } = await setup()
+    const viaGoogle = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { name: "Shah", email: "hello@northfoundry.co" })
+      await ctx.db.insert("authAccounts", { userId: id, provider: "google", providerAccountId: "g-1" })
+      return id
+    })
+    await asUser(t, viaGoogle).mutation(api.notices.send, { body: "Back to normal.", level: "update", hours: 1, push: false })
   })
 
   it("ignores the case of the address", async () => {
@@ -88,5 +108,26 @@ describe("the notice itself", () => {
     await sendOne(t, ids.admin, { body: "Older", hours: 2 })
     await sendOne(t, ids.admin, { body: "Newer", hours: 8 })
     expect(await asUser(t, ids.customer).query(api.notices.current, {})).toMatchObject({ body: "Newer" })
+  })
+})
+
+describe("one notice at a time", () => {
+  it("shows the newest, even when an older one would have lasted longer", async () => {
+    vi.stubEnv("PLATFORM_ADMIN_EMAILS", "hello@northfoundry.co")
+    const { t, ids } = await setup()
+    const admin = asUser(t, ids.admin)
+    await admin.mutation(api.notices.send, { body: "Meetings are down. We are on it.", level: "incident", hours: 48, push: false })
+    await admin.mutation(api.notices.send, { body: "Meetings are back.", level: "update", hours: 1, push: false })
+    expect(await asUser(t, ids.customer).query(api.notices.current, {})).toMatchObject({ body: "Meetings are back." })
+  })
+
+  it("does not bring the old one back when the newest is taken down", async () => {
+    vi.stubEnv("PLATFORM_ADMIN_EMAILS", "hello@northfoundry.co")
+    const { t, ids } = await setup()
+    const admin = asUser(t, ids.admin)
+    await admin.mutation(api.notices.send, { body: "Meetings are down.", level: "incident", hours: 48, push: false })
+    const second = await admin.mutation(api.notices.send, { body: "Meetings are back.", level: "update", hours: 1, push: false })
+    await admin.mutation(api.notices.clear, { id: second })
+    expect(await asUser(t, ids.customer).query(api.notices.current, {})).toBeNull()
   })
 })

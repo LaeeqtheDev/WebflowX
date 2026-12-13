@@ -21,6 +21,7 @@ import dynamic from "next/dynamic"
 import { UsageWarning } from "./components/usage-warning"
 import { DemoBanner } from "./components/demo-banner"
 import { NoticeBanner } from "./components/notice-banner"
+import { BillingBanner } from "./components/billing-banner"
 import { NotificationToasts } from "@/features/notifications/notification-toasts"
 import { ConnectionBanner } from "@/components/connection-banner"
 import { QuickSwitcher } from "./components/quick-switcher"
@@ -76,6 +77,8 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
         <WorkspaceGuide />
         {/* Topbar */}
         <Toolbar onOpenMenu={() => setDrawerPath(pathname)} />
+        <NoticeBanner />
+        <BillingBanner />
         <UsageWarning />
         <ConnectionBanner />
 
@@ -119,6 +122,7 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
     <Toolbar />
     <NoticeBanner />
     <DemoBanner />
+    <BillingBanner />
     <UsageWarning />
         <ConnectionBanner />
 

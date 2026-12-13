@@ -163,6 +163,19 @@ describe("the Polar webhook", () => {
     expect(await planOf(t, ws)).toMatchObject({ plan: "growth", cancelAtPeriodEnd: true })
   })
 
+  it("does not list the same refund twice when the order-level event arrives too", async () => {
+    setEnv()
+    const t = convexTest(schema, modules)
+    const ws = await workspace(t)
+    await t.run(async (ctx) => await ctx.db.patch(ws, { polarCustomerId: "cus_1", billingProvider: "polar" }))
+    // the real refund, then the order saying it was refunded: only the first is a row
+    await send(t, { type: "refund.created", data: { id: "ref_9", customer_id: "cus_1", order_id: "ord_9", amount: 4900, currency: "usd", status: "succeeded" } }, { id: "msg_ref" })
+    expect(await send(t, { type: "order.refunded", data: { id: "ord_9", customer_id: "cus_1", refunded_amount: 4900 } }, { id: "msg_ord" })).toMatchObject({ ok: true })
+    const rows = await t.run(async (ctx) => await ctx.db.query("billingAdjustments").collect())
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ externalId: "ref_9", amount: 4900 })
+  })
+
   it("ignores events that are not about a subscription", async () => {
     setEnv()
     const t = convexTest(schema, modules)

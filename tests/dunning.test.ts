@@ -1,0 +1,123 @@
+// @vitest-environment edge-runtime
+/// <reference types="vite/client" />
+import { describe, expect, it, vi } from "vitest"
+import { convexTest } from "convex-test"
+import schema from "../convex/schema"
+import { api, internal } from "../convex/_generated/api"
+import type { Id } from "../convex/_generated/dataModel"
+
+const modules = import.meta.glob("../convex/**/*.ts")
+const asUser = (t: ReturnType<typeof convexTest>, id: Id<"users">) => t.withIdentity({ subject: `${id}|session` })
+
+// A card fails and nothing in the app says so: the workspace quietly drops to Free weeks later. Both
+// providers chase the card themselves, but silence from us is how a paying customer becomes a free one.
+async function setup() {
+  const t = convexTest(schema, modules)
+  const ids = await t.run(async (ctx) => {
+    const owner = await ctx.db.insert("users", { name: "Olivia", email: "olivia@example.com" })
+    const other = await ctx.db.insert("users", { name: "Sam" })
+    const ws = await ctx.db.insert("workspaces", {
+      name: "Routelane", userId: owner, joinCode: "ABC123", plan: "startup",
+      polarCustomerId: "cus_1", polarSubscriptionId: "sub_1", billingProvider: "polar", billingStatus: "active",
+    })
+    await ctx.db.insert("members", { userId: owner, workspaceId: ws, role: "admin" })
+    await ctx.db.insert("members", { userId: other, workspaceId: ws, role: "member" })
+    return { owner, other, ws }
+  })
+  return { t, ids }
+}
+
+const setStatus = (t: ReturnType<typeof convexTest>, ws: Id<"workspaces">, status: string) =>
+  t.mutation(internal.billing.applySubscription, {
+    provider: "polar", eventId: `evt-${status}-${Math.random()}`, workspaceId: ws,
+    customerId: "cus_1", subscriptionId: "sub_1", status, plan: "startup", interval: "month", cancelAtPeriodEnd: false,
+  })
+
+describe("when a card fails", () => {
+  it("tells the owner, and nobody else", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    await setStatus(t, ids.ws, "past_due")
+    expect(await asUser(t, ids.owner).query(api.billing.needsAttention, { workspaceId: ids.ws })).toEqual({ reason: "past_due" })
+    // the rest of the team cannot fix it, and telling them only worries them
+    expect(await asUser(t, ids.other).query(api.billing.needsAttention, { workspaceId: ids.ws })).toBeNull()
+  })
+
+  it("keeps the plan while the card is being retried", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    await setStatus(t, ids.ws, "past_due")
+    expect(await t.run(async (ctx) => (await ctx.db.get(ids.ws))?.plan)).toBe("startup")
+  })
+
+  it("says something different once the payments have stopped", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    await setStatus(t, ids.ws, "past_due")
+    await t.run(async (ctx) => await ctx.db.patch(ids.ws, { billingStatus: "unpaid", plan: "free" }))
+    expect(await asUser(t, ids.owner).query(api.billing.needsAttention, { workspaceId: ids.ws })).toEqual({ reason: "unpaid" })
+  })
+
+  it("says nothing at all while the card is working", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    await setStatus(t, ids.ws, "active")
+    expect(await asUser(t, ids.owner).query(api.billing.needsAttention, { workspaceId: ids.ws })).toBeNull()
+  })
+})
+
+describe("rows written before the stripeId rename", () => {
+  it("still validate, and the backfill gives them their new id", async () => {
+    const { t, ids } = await setup()
+    // the old shape: stripeId only. The schema must accept it, or the deploy is refused.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("billingAdjustments", { workspaceId: ids.ws, kind: "refund", stripeId: "re_old", chargeId: "ch_1", amount: 2900, currency: "usd", status: "succeeded", createdAt: 1 })
+    })
+    expect(await t.mutation(internal.billing.backfillAdjustmentIds, {})).toEqual({ fixed: 1 })
+    expect(await t.mutation(internal.billing.backfillAdjustmentIds, {})).toEqual({ fixed: 0 })
+    const rows = await t.run(async (ctx) => await ctx.db.query("billingAdjustments").collect())
+    expect(rows[0]).toMatchObject({ externalId: "re_old", provider: "stripe" })
+  })
+})
+
+describe("refunds and chargebacks through Polar", () => {
+  it("shows a refund on the owner's billing screen", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    await t.mutation(internal.billing.applyAdjustments, {
+      provider: "polar", customerId: "cus_1",
+      items: [{ kind: "refund", externalId: "ref_1", chargeId: "ord_1", amount: 4900, currency: "usd", status: "succeeded", createdAt: Date.now() }],
+    })
+    const billing = await asUser(t, ids.owner).query(api.billing.get, { workspaceId: ids.ws })
+    expect(billing?.adjustments).toMatchObject([{ kind: "refund", amount: 4900, status: "succeeded" }])
+  })
+
+  it("updates a chargeback rather than listing it twice", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    const dispute = (status: string) => t.mutation(internal.billing.applyAdjustments, {
+      provider: "polar", customerId: "cus_1",
+      items: [{ kind: "dispute" as const, externalId: "dis_1", chargeId: "ord_1", amount: 4900, currency: "usd", status, createdAt: Date.now() }],
+    })
+    await dispute("open")
+    await dispute("lost")
+    const billing = await asUser(t, ids.owner).query(api.billing.get, { workspaceId: ids.ws })
+    expect(billing?.adjustments).toHaveLength(1)
+    expect(billing?.adjustments[0]).toMatchObject({ status: "lost" })
+  })
+
+  it("keeps one workspace's refunds away from another's", async () => {
+    vi.useFakeTimers()
+    const { t, ids } = await setup()
+    await t.run(async (ctx) => {
+      const u = await ctx.db.insert("users", { name: "Someone else" })
+      await ctx.db.insert("workspaces", { name: "Other", userId: u, joinCode: "ZZZ999", plan: "startup", polarCustomerId: "cus_2" })
+    })
+    await t.mutation(internal.billing.applyAdjustments, {
+      provider: "polar", customerId: "cus_2",
+      items: [{ kind: "refund", externalId: "ref_2", chargeId: "ord_2", amount: 100, currency: "usd", status: "succeeded", createdAt: Date.now() }],
+    })
+    const billing = await asUser(t, ids.owner).query(api.billing.get, { workspaceId: ids.ws })
+    expect(billing?.adjustments).toHaveLength(0)
+  })
+})

@@ -6,17 +6,17 @@ import { CountUp } from "./ui";
 // Real numbers only. Each line was given by the WebflowX team (Oct–Nov 2026); update or remove here when they change.
 const PROOF = [
   { n: "100+", l: <Say t={"teams onboarded"} p={"teams have joined"} /> },
-  { n: "50", l: <Say t={"people free, no card needed"} p={"people can use it for free"} /> },
+  { n: "10", l: <Say t={"people free, no card needed"} p={"people can use it for free"} /> },
   { n: "Apr 2025", l: <Say t={"live and shipping since"} p={"running and improving since"} /> },
 ];
 
 // Teams using WebflowX, as named by the WebflowX team (Nov 2026). We draw a simple monogram for each instead of
 // using anyone's real logo; swap in their logo files only with their OK.
 const TEAMS = [
+  { name: "North Foundry", what: "Software studio", mark: "NF", from: "#381d2a", to: "#7c3aed" },
   { name: "Arvex Fleet Solutions", what: "Fleet management", mark: "AF", from: "#ff5018", to: "#ff8a63" },
   { name: "Robert and Co Trucking", what: "Trucking", mark: "R&", from: "#7c3aed", to: "#a78bfa" },
   { name: "Routelane LLC", what: "Truck dispatch", mark: "RL", from: "#ff5018", to: "#7c3aed" },
-  { name: "North Foundry", what: "Digital studio", mark: "NF", from: "#381d2a", to: "#7c3aed" },
   { name: "H2O Logistics", what: "Logistics", mark: "H₂O", from: "#7c3aed", to: "#ff5018" },
 ];
 

@@ -5,15 +5,15 @@ import { wrap } from "./tokens";
 
 // The cost of the way they work now, next to the way it works here. Static, no client JS.
 const before = [
-  { t: "Someone asks for something in chat", b: "It scrolls away. Nobody owns it. It comes back as a complaint." },
-  { t: "The call ends", b: "Whoever took notes rewrites them into tasks, if they remember." },
-  { t: "The shift changes", b: "The next person reads 200 messages, or asks what happened three times." },
-  { t: "You need last month's decision", b: "It is in a thread, a doc, or somebody's head." },
+  { t: "Someone reports a bug in chat", b: "It scrolls away. Nobody owns it. It comes back in the retro as a complaint." },
+  { t: "The planning call ends", b: "Whoever took notes rewrites them into tickets, if they remember." },
+  { t: "A new person joins the project", b: "They read 200 messages, or ask what happened three times." },
+  { t: "You need last month's decision", b: "It is in a thread, a spec, or somebody's head." },
 ];
 const after = [
-  { t: "Someone asks for something in chat", b: "The triage agent makes a task, assigns it and replies in the thread." },
-  { t: "The call ends", b: "Action items are already tasks with owners and due dates, and a recap is posted." },
-  { t: "The shift changes", b: "One workspace view and a written summary. Routelane says 35–45 minutes became 10–15." },
+  { t: "Someone reports a bug in chat", b: "The triage agent makes a task, assigns it and replies in the thread." },
+  { t: "The planning call ends", b: "Action items are already tasks with owners and due dates, and a recap is posted. North Foundry says 45–60 minutes a week became 10–15." },
+  { t: "A new person joins the project", b: "One workspace view and a written summary of what changed." },
   { t: "You need last month's decision", b: "Ask @agent. It answers and says where it found it." },
 ];
 
@@ -28,8 +28,8 @@ export default function Problem() {
           </Heading>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-[#1b1017]/75">
             <Say
-              t={"No team loses a load or a deadline on purpose. It goes missing between the chat, the spreadsheet and the call nobody wrote up."}
-              p={"No team forgets a job on purpose. It gets lost between the chat, the spreadsheet and the call nobody wrote down."}
+              t={"No team drops a bug or a deadline on purpose. It goes missing between the chat, the ticket tracker and the call nobody wrote up."}
+              p={"No team forgets a job on purpose. It gets lost between the chat, the to-do list and the call nobody wrote down."}
             />
           </p>
         </Reveal>

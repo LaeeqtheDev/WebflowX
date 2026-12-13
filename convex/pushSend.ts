@@ -38,14 +38,14 @@ export const send = internalAction({
  * batches so a failing device cannot hold up the rest, and dead endpoints are forgotten as usual.
  */
 export const broadcast = internalAction({
-    args: { noticeId: v.id("platformNotices") },
+    args: { noticeId: v.id("platformNotices"), cursor: v.optional(v.string()) },
     handler: async (ctx, args): Promise<void> => {
         const pub = process.env.VAPID_PUBLIC_KEY
         const priv = process.env.VAPID_PRIVATE_KEY
         if (!pub || !priv) return
         webpush.setVapidDetails("mailto:support@northfoundry.co", pub, priv)
 
-        let cursor: string | null = null
+        let cursor: string | null = args.cursor ?? null
         for (let page = 0; page < 50; page++) {
             const batch: { payload: string; subs: { endpoint: string; p256dh: string; authKey: string }[]; cursor: string | null } =
                 await ctx.runMutation(internal.push.noticeBatch, { noticeId: args.noticeId, cursor })
@@ -63,5 +63,8 @@ export const broadcast = internalAction({
             cursor = batch.cursor
             if (!cursor) return
         }
+        // 50 pages is as much as one run should do. More people than that is not a reason to stop: carry on
+        // from where this one left off, so the last subscriber hears about the outage too.
+        if (cursor) await ctx.scheduler.runAfter(0, internal.pushSend.broadcast, { noticeId: args.noticeId, cursor })
     },
 })
