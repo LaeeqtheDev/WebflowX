@@ -149,6 +149,11 @@ const schema = defineSchema({
         ),
         // Stripe billing (written only by the webhook and the checkout actions)
         stripeCustomerId: v.optional(v.string()),
+        // Polar is a merchant of record, which is how we take money at all: Stripe does not support
+        // businesses based in Pakistan directly. Kept in its own fields so both can exist side by side.
+        polarCustomerId: v.optional(v.string()),
+        polarSubscriptionId: v.optional(v.string()),
+        billingProvider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))),
         stripeSubscriptionId: v.optional(v.string()),
         billingStatus: v.optional(v.string()),
         billingInterval: v.optional(v.union(v.literal("month"), v.literal("year"))),
@@ -157,7 +162,8 @@ const schema = defineSchema({
         cancelAtPeriodEnd: v.optional(v.boolean()),
     })
         .index("by_user_id", ["userId"])
-        .index("by_stripe_customer", ["stripeCustomerId"]),
+        .index("by_stripe_customer", ["stripeCustomerId"])
+        .index("by_polar_customer", ["polarCustomerId"]),
 
     // Stripe webhook events already handled (Stripe can deliver the same event more than once)
     stripeEvents: defineTable({ eventId: v.string() }).index("by_event_id", ["eventId"]),
