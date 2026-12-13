@@ -35,11 +35,16 @@ export const LimitModalHost = () => {
     const { isLoading: authLoading, isAuthenticated } = useConvexAuth()
     const twoFactor = useQuery(api.twoFactor.status, urlWorkspaceId && isAuthenticated ? {} : "skip")
     const throughTwoStep = !authLoading && isAuthenticated && twoFactor != null && !(twoFactor.enabled && !twoFactor.verified)
+    // The plan note is for someone who signed up to buy a plan, so it only opens on a Free workspace. A workspace that
+    // already pays (or was agreed by hand) has nothing to choose: the note is thrown away instead of popping the plans
+    // over a workspace that is already set up. This reads the workspace the page already has open, so it costs nothing.
+    const current = useQuery(api.workspaces.getById, urlWorkspaceId && throughTwoStep ? { id: urlWorkspaceId } : "skip")
     useEffect(() => {
-        if (!urlWorkspaceId || !throughTwoStep) return
+        if (!urlWorkspaceId || !throughTwoStep || !current) return
+        const wanted = takePlanIntent()
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handoff from localStorage
-        if (takePlanIntent()) setPlansOpen(true)
-    }, [urlWorkspaceId, throughTwoStep])
+        if (wanted && (current.plan ?? "free") === "free") setPlansOpen(true)
+    }, [urlWorkspaceId, throughTwoStep, current])
 
     return (
         <>

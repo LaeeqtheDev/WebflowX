@@ -155,3 +155,53 @@ describe("refunds and chargebacks through Polar", () => {
     expect(billing?.adjustments).toHaveLength(0)
   })
 })
+
+describe("moving a workspace off a Stripe test subscription", () => {
+  const withStripe = async () => {
+    const { t, ids } = await setup()
+    await t.run(async (ctx) => {
+      await ctx.db.patch(ids.ws, { plan: "enterprise", stripeCustomerId: "cus_s", stripeSubscriptionId: "sub_s", billingProvider: "stripe", billingStatus: "active", polarCustomerId: undefined, polarSubscriptionId: undefined })
+    })
+    return { t, ids }
+  }
+  const run = async (key: string | undefined, f: (r: Awaited<ReturnType<typeof withStripe>>) => Promise<unknown>) => {
+    const was = process.env.STRIPE_SECRET_KEY
+    if (key === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = key
+    try { return await f(await withStripe()) } finally { if (was === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = was }
+  }
+
+  it("clears the Stripe fields and returns the workspace to Free, so checkout goes through Polar", async () => {
+    // Polar has to be set up for "goes through Polar" to be true: a workspace with no provider takes whichever one is configured
+    const polar = { POLAR_ACCESS_TOKEN: "t", POLAR_PRODUCT_STARTUP_MONTH: "a", POLAR_PRODUCT_GROWTH_MONTH: "b", POLAR_PRODUCT_ENTERPRISE_MONTH: "c" }
+    const was = Object.fromEntries(Object.keys(polar).map((k) => [k, process.env[k]]))
+    Object.assign(process.env, polar)
+    try { await run("sk_test_abc", async ({ t, ids }) => {
+      const r = await t.mutation(internal.billing.detachTestStripe, { workspaceId: ids.ws })
+      expect(r.done).toBe(true)
+      const ws = await t.run(async (ctx) => await ctx.db.get(ids.ws))
+      expect(ws).toMatchObject({ plan: "free" })
+      expect(ws?.stripeSubscriptionId).toBeUndefined()
+      expect(ws?.billingProvider).toBeUndefined()
+      const billing = await asUser(t, ids.owner).query(api.billing.get, { workspaceId: ids.ws })
+      expect(billing?.provider).toBe("polar")
+    }) } finally { for (const [k, v] of Object.entries(was)) { if (v === undefined) delete process.env[k]; else process.env[k] = v } }
+  })
+
+  it("refuses when Stripe is on a live key, because that subscription may be real", async () => {
+    await run("sk_live_abc", async ({ t, ids }) => {
+      const r = await t.mutation(internal.billing.detachTestStripe, { workspaceId: ids.ws })
+      expect(r.done).toBe(false)
+      const ws = await t.run(async (ctx) => await ctx.db.get(ids.ws))
+      expect(ws).toMatchObject({ plan: "enterprise", stripeSubscriptionId: "sub_s" })
+    })
+  })
+
+  it("leaves a workspace that already pays through Polar alone", async () => {
+    await run("sk_test_abc", async ({ t, ids }) => {
+      await t.run(async (ctx) => { await ctx.db.patch(ids.ws, { polarSubscriptionId: "sub_p" }) })
+      const r = await t.mutation(internal.billing.detachTestStripe, { workspaceId: ids.ws })
+      expect(r.done).toBe(false)
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))?.plan).toBe("enterprise")
+    })
+  })
+})

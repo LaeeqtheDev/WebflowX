@@ -318,3 +318,33 @@ export const backfillAdjustmentIds = internalMutation({
         return { fixed }
     },
 })
+
+
+/**
+ * Moves one workspace off a Stripe TEST subscription, so it can be sold through Polar.
+ *
+ * Stripe was only ever set up in test mode (it cannot pay out to Pakistan), so any workspace that went through that
+ * checkout holds a fake subscription. It keeps the workspace on Stripe's portal and on the old prices for ever.
+ * Run by hand: npx convex run billing:detachTestStripe '{"workspaceId":"..."}'
+ *
+ * It refuses unless the Stripe key is a test key, so it can never cut a real paying customer loose, and it leaves a
+ * workspace alone if it already has a Polar subscription.
+ */
+export const detachTestStripe = internalMutation({
+    args: { workspaceId: v.id("workspaces") },
+    handler: async (ctx, args) => {
+        const key = process.env.STRIPE_SECRET_KEY ?? ""
+        if (key && !key.startsWith("sk_test_") && !key.startsWith("rk_test_")) return { done: false, reason: "Stripe is set to a live key, so this subscription may be real. Nothing changed." }
+        const w = await ctx.db.get(args.workspaceId)
+        if (!w) return { done: false, reason: "No such workspace." }
+        if (w.polarSubscriptionId) return { done: false, reason: "This workspace already pays through Polar. Nothing changed." }
+        if (!w.stripeCustomerId && !w.stripeSubscriptionId) return { done: false, reason: "It has no Stripe subscription." }
+        await ctx.db.patch(w._id, {
+            plan: "free",
+            stripeCustomerId: undefined, stripeSubscriptionId: undefined,
+            billingProvider: undefined, billingStatus: undefined, billingInterval: undefined,
+            billingPeriodEnd: undefined, billingTrialEnd: undefined, cancelAtPeriodEnd: undefined,
+        })
+        return { done: true, reason: "Moved to Free with no billing provider. Its next checkout goes through Polar." }
+    },
+})
