@@ -66,6 +66,7 @@ import type * as messageHelpers from "../messageHelpers.js";
 import type * as messages from "../messages.js";
 import type * as newsletter from "../newsletter.js";
 import type * as notes from "../notes.js";
+import type * as notices from "../notices.js";
 import type * as notifications from "../notifications.js";
 import type * as permissions from "../permissions.js";
 import type * as polar from "../polar.js";
@@ -158,6 +159,7 @@ declare const fullApi: ApiFromModules<{
   messages: typeof messages;
   newsletter: typeof newsletter;
   notes: typeof notes;
+  notices: typeof notices;
   notifications: typeof notifications;
   permissions: typeof permissions;
   polar: typeof polar;

@@ -170,6 +170,17 @@ const schema = defineSchema({
 
     // Refunds and disputes on a workspace's payments, as Stripe reports them (written only by the webhook and the
     // refund action). Amounts are in the currency's smallest unit, so 2900 is $29.00.
+    // one notice from us to everyone using WebflowX, shown in every workspace: an incident, planned
+    // maintenance, or a change worth knowing. Not the same thing as an announcement inside a channel.
+    platformNotices: defineTable({
+        body: v.string(),
+        level: v.union(v.literal("incident"), v.literal("maintenance"), v.literal("update")),
+        link: v.optional(v.string()),
+        startsAt: v.number(),
+        until: v.number(),
+        sentBy: v.id("users"),
+    }).index("by_until", ["until"]),
+
     billingAdjustments: defineTable({
         workspaceId: v.id("workspaces"),
         kind: v.union(v.literal("refund"), v.literal("dispute")),
