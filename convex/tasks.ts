@@ -159,7 +159,7 @@ export const create = mutation({
             assigneeId: args.assigneeId ?? null,
             dueDate: args.dueDate === undefined ? null : new Date(args.dueDate).toISOString().slice(0, 10),
         })
-        await fire(ctx, args.workspaceId, "task.created", { task: title, person: (await ctx.db.get(member.userId))?.name ?? "Someone" })
+        await fire(ctx, args.workspaceId, "task.created", { task: title, person: (await ctx.db.get(member.userId))?.name ?? "Someone", personId: member._id })
 
         return taskId
     }
@@ -236,7 +236,7 @@ export const update = mutation({
 
         if (updates.status === "done" && task.status !== "done") {
             await emit(ctx, task.workspaceId, "task.completed", { id: task._id, title: updates.title ?? task.title, priority: task.priority })
-            await fire(ctx, task.workspaceId, "task.completed", { task: updates.title ?? task.title, person: (await ctx.db.get(member.userId))?.name ?? "Someone" })
+            await fire(ctx, task.workspaceId, "task.completed", { task: updates.title ?? task.title, person: (await ctx.db.get(member.userId))?.name ?? "Someone", personId: member._id })
         }
 
         const emptied: Partial<Record<"sprintId" | "dueDate" | "storyPoints" | "description", undefined>> = {}

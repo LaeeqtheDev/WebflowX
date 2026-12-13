@@ -20,6 +20,7 @@ import { Id } from "../../../../../convex/_generated/dataModel"
 import dynamic from "next/dynamic"
 import { UsageWarning } from "./components/usage-warning"
 import { DemoBanner } from "./components/demo-banner"
+import { NotificationToasts } from "@/features/notifications/notification-toasts"
 import { ConnectionBanner } from "@/components/connection-banner"
 import { QuickSwitcher } from "./components/quick-switcher"
 import { BillingReturn } from "./components/billing-return"
@@ -167,6 +168,7 @@ const WorkspaceLayout = ({ children }: WorkspaceIdLayoutProps) => {
     <PresenceProvider workspaceId={workspaceId}>
       <Suspense fallback={null}><BillingReturn /></Suspense>
       <PanelActionsProvider>
+        <NotificationToasts />
         <WorkspaceShell>{children}</WorkspaceShell>
       </PanelActionsProvider>
     </PresenceProvider>
