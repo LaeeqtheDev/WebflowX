@@ -4,6 +4,7 @@ import { internal } from "./_generated/api"
 import { esc, para, sendResend, shell, siteUrl } from "./emailLayout"
 import { auth } from "./auth"
 import type { Plan } from "./limits"
+import type { Doc, Id } from "./_generated/dataModel"
 import { configured as polarConfigured, productEnv as polarProductEnv } from "./polar"
 
 const PAID = ["startup", "growth", "enterprise"] as const
@@ -128,6 +129,13 @@ export const applySubscription = internalMutation({
                 : await ctx.db.query("workspaces").withIndex("by_stripe_customer", (q) => q.eq("stripeCustomerId", args.customerId)).first()
         }
         if (!w) return "no-workspace"
+
+        // A subscription we cut loose on purpose, or a workspace agreed by hand: no event may change either. Without this
+        // a stray event from an old test subscription would put its provider and plan straight back on the workspace.
+        if ((!polar && w.ignoredStripeSubscriptions?.includes(args.subscriptionId)) || w.plan === "custom") {
+            await ctx.db.insert("stripeEvents", { eventId: args.eventId })
+            return "ignored"
+        }
 
         const live = ["active", "trialing", "past_due"].includes(args.status)
         // trial_ended is Polar's: a trial that ran out without a card. It leaves no paid subscription
@@ -320,31 +328,66 @@ export const backfillAdjustmentIds = internalMutation({
 })
 
 
+// Only a Stripe TEST key proves a subscription is fake. A missing key proves nothing, so it counts as "not proven".
+const stripeIsTestMode = () => {
+    const key = process.env.STRIPE_SECRET_KEY ?? ""
+    return key.startsWith("sk_test_") || key.startsWith("rk_test_")
+}
+const NOT_PROVEN = "Stripe is not confirmed to be in test mode (its key is missing or live), so this subscription may be real. Nothing changed."
+
+type Db = { patch: (id: Id<"workspaces">, p: Record<string, unknown>) => Promise<void> }
+
+/** Cuts a workspace loose from its Stripe subscription and remembers the subscription so it cannot come back. */
+const cutStripeLoose = async (db: Db, w: Doc<"workspaces">, plan: "free" | "custom") => {
+    await db.patch(w._id, {
+        plan,
+        ignoredStripeSubscriptions: w.stripeSubscriptionId ? [...(w.ignoredStripeSubscriptions ?? []), w.stripeSubscriptionId] : w.ignoredStripeSubscriptions,
+        stripeCustomerId: undefined, stripeSubscriptionId: undefined,
+        billingProvider: undefined, billingStatus: undefined, billingInterval: undefined,
+        billingPeriodEnd: undefined, billingTrialEnd: undefined, cancelAtPeriodEnd: undefined,
+    })
+}
+
 /**
  * Moves one workspace off a Stripe TEST subscription, so it can be sold through Polar.
  *
  * Stripe was only ever set up in test mode (it cannot pay out to Pakistan), so any workspace that went through that
  * checkout holds a fake subscription. It keeps the workspace on Stripe's portal and on the old prices for ever.
- * Run by hand: npx convex run billing:detachTestStripe '{"workspaceId":"..."}'
+ * Run by hand: npx convex run billing:detachTestStripe "{workspaceId:'...'}"
  *
  * It refuses unless the Stripe key is a test key, so it can never cut a real paying customer loose, and it leaves a
- * workspace alone if it already has a Polar subscription.
+ * workspace alone if it already has a Polar subscription. Later events from the old subscription are ignored.
  */
 export const detachTestStripe = internalMutation({
     args: { workspaceId: v.id("workspaces") },
     handler: async (ctx, args) => {
-        const key = process.env.STRIPE_SECRET_KEY ?? ""
-        if (key && !key.startsWith("sk_test_") && !key.startsWith("rk_test_")) return { done: false, reason: "Stripe is set to a live key, so this subscription may be real. Nothing changed." }
+        if (!stripeIsTestMode()) return { done: false, reason: NOT_PROVEN }
         const w = await ctx.db.get(args.workspaceId)
         if (!w) return { done: false, reason: "No such workspace." }
         if (w.polarSubscriptionId) return { done: false, reason: "This workspace already pays through Polar. Nothing changed." }
         if (!w.stripeCustomerId && !w.stripeSubscriptionId) return { done: false, reason: "It has no Stripe subscription." }
-        await ctx.db.patch(w._id, {
-            plan: "free",
-            stripeCustomerId: undefined, stripeSubscriptionId: undefined,
-            billingProvider: undefined, billingStatus: undefined, billingInterval: undefined,
-            billingPeriodEnd: undefined, billingTrialEnd: undefined, cancelAtPeriodEnd: undefined,
-        })
+        await cutStripeLoose(ctx.db, w, "free")
         return { done: true, reason: "Moved to Free with no billing provider. Its next checkout goes through Polar." }
+    },
+})
+
+/**
+ * Puts one workspace on the Custom plan (everything unlimited, with fair-use ceilings), for the owner's own workspace.
+ * Run by hand: npx convex run billing:giveCustomPlan "{workspaceId:'...'}"
+ *
+ * If the workspace still holds a Stripe test subscription it is cut loose first (same test-key rule as above).
+ * A workspace that pays through Polar is left alone. Once Custom, no billing event can change the plan.
+ */
+export const giveCustomPlan = internalMutation({
+    args: { workspaceId: v.id("workspaces") },
+    handler: async (ctx, args) => {
+        const w = await ctx.db.get(args.workspaceId)
+        if (!w) return { done: false, reason: "No such workspace." }
+        if (w.polarSubscriptionId) return { done: false, reason: "This workspace pays through Polar. Cancel that first. Nothing changed." }
+        const hasStripe = !!(w.stripeCustomerId || w.stripeSubscriptionId)
+        if (hasStripe && !stripeIsTestMode()) return { done: false, reason: NOT_PROVEN }
+        if (hasStripe) await cutStripeLoose(ctx.db, w, "custom")
+        else await ctx.db.patch(w._id, { plan: "custom" })
+        return { done: true, reason: "Now on the Custom plan." }
     },
 })

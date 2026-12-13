@@ -205,3 +205,81 @@ describe("moving a workspace off a Stripe test subscription", () => {
     })
   })
 })
+
+describe("cutting a workspace loose from a Stripe test subscription", () => {
+  const polarEnv = { POLAR_ACCESS_TOKEN: "t", POLAR_PRODUCT_STARTUP_MONTH: "a", POLAR_PRODUCT_GROWTH_MONTH: "b", POLAR_PRODUCT_ENTERPRISE_MONTH: "c" }
+  const withEnv = async (env: Record<string, string | undefined>, f: () => Promise<void>) => {
+    const was = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]))
+    for (const [k, v] of Object.entries(env)) { if (v === undefined) delete process.env[k]; else process.env[k] = v }
+    try { await f() } finally { for (const [k, v] of Object.entries(was)) { if (v === undefined) delete process.env[k]; else process.env[k] = v } }
+  }
+  const stripeWorkspace = async () => {
+    const { t, ids } = await setup()
+    await t.run(async (ctx) => {
+      await ctx.db.patch(ids.ws, { plan: "enterprise", stripeCustomerId: "cus_s", stripeSubscriptionId: "sub_s", billingProvider: "stripe", billingStatus: "active", polarCustomerId: undefined, polarSubscriptionId: undefined })
+    })
+    return { t, ids }
+  }
+  const stripeEvent = (t: ReturnType<typeof convexTest>, ws: Id<"workspaces">, status: string) =>
+    t.mutation(internal.billing.applySubscription, {
+      provider: "stripe", eventId: `evt-${status}-${Math.random()}`, workspaceId: ws,
+      customerId: "cus_s", subscriptionId: "sub_s", status, plan: "enterprise", interval: "month", cancelAtPeriodEnd: false,
+    })
+
+  it("refuses when the Stripe key is missing, because nothing then proves the subscription is fake", async () => {
+    await withEnv({ STRIPE_SECRET_KEY: undefined }, async () => {
+      const { t, ids } = await stripeWorkspace()
+      expect((await t.mutation(internal.billing.detachTestStripe, { workspaceId: ids.ws })).done).toBe(false)
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))).toMatchObject({ plan: "enterprise", stripeSubscriptionId: "sub_s" })
+    })
+  })
+
+  it("ignores a later event from the old subscription, so it cannot attach itself again", async () => {
+    await withEnv({ STRIPE_SECRET_KEY: "sk_test_abc", ...polarEnv }, async () => {
+      const { t, ids } = await stripeWorkspace()
+      await t.mutation(internal.billing.detachTestStripe, { workspaceId: ids.ws })
+      expect(await stripeEvent(t, ids.ws, "active")).toBe("ignored")
+      expect(await stripeEvent(t, ids.ws, "canceled")).toBe("ignored")
+      const ws = await t.run(async (ctx) => await ctx.db.get(ids.ws))
+      expect(ws).toMatchObject({ plan: "free" })
+      expect(ws?.stripeSubscriptionId).toBeUndefined()
+      expect(ws?.billingProvider).toBeUndefined()
+    })
+  })
+
+  it("puts the workspace on Custom, and no billing event can change that afterwards", async () => {
+    await withEnv({ STRIPE_SECRET_KEY: "sk_test_abc" }, async () => {
+      const { t, ids } = await stripeWorkspace()
+      expect((await t.mutation(internal.billing.giveCustomPlan, { workspaceId: ids.ws })).done).toBe(true)
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))).toMatchObject({ plan: "custom" })
+      // the old subscription ending, and a brand-new one starting, both leave it alone
+      expect(await stripeEvent(t, ids.ws, "canceled")).toBe("ignored")
+      expect(await t.mutation(internal.billing.applySubscription, {
+        provider: "polar", eventId: "polar:new", workspaceId: ids.ws, customerId: "cus_p", subscriptionId: "sub_p", status: "active", plan: "startup", interval: "month", cancelAtPeriodEnd: false,
+      })).toBe("ignored")
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))?.plan).toBe("custom")
+    })
+  })
+
+  it("sets Custom on a workspace with no Stripe history without needing any Stripe key", async () => {
+    await withEnv({ STRIPE_SECRET_KEY: undefined }, async () => {
+      const { t, ids } = await setup()
+      await t.run(async (ctx) => { await ctx.db.patch(ids.ws, { plan: "free", polarCustomerId: undefined, polarSubscriptionId: undefined, billingProvider: undefined }) })
+      expect((await t.mutation(internal.billing.giveCustomPlan, { workspaceId: ids.ws })).done).toBe(true)
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))?.plan).toBe("custom")
+    })
+  })
+
+  it("will not set Custom over a live Stripe key, or over a workspace that pays through Polar", async () => {
+    await withEnv({ STRIPE_SECRET_KEY: "sk_live_abc" }, async () => {
+      const { t, ids } = await stripeWorkspace()
+      expect((await t.mutation(internal.billing.giveCustomPlan, { workspaceId: ids.ws })).done).toBe(false)
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))?.plan).toBe("enterprise")
+    })
+    await withEnv({ STRIPE_SECRET_KEY: "sk_test_abc" }, async () => {
+      const { t, ids } = await setup() // pays through Polar
+      expect((await t.mutation(internal.billing.giveCustomPlan, { workspaceId: ids.ws })).done).toBe(false)
+      expect((await t.run(async (ctx) => await ctx.db.get(ids.ws)))?.plan).toBe("startup")
+    })
+  })
+})
