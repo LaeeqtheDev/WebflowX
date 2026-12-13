@@ -134,3 +134,33 @@ export const removeEndpoints = internalMutation({
         }
     },
 })
+
+/** One page of devices to send a platform notice to, with the payload already built. */
+export const noticeBatch = internalMutation({
+    args: { noticeId: v.id("platformNotices"), cursor: v.optional(v.union(v.string(), v.null())) },
+    handler: async (ctx, args) => {
+        const notice = await ctx.db.get(args.noticeId)
+        if (!notice || notice.until < Date.now()) return { payload: "", subs: [], cursor: null }
+
+        const page = await ctx.db.query("pushSubscriptions").paginate({ numItems: 200, cursor: args.cursor ?? null })
+        const title = notice.level === "incident" ? "WebflowX is having trouble"
+            : notice.level === "maintenance" ? "Planned maintenance" : "WebflowX update"
+
+        // One device per person: a notice is about the service, not about them, so three phones buzzing
+        // for the same sentence is just noise.
+        const seen = new Set<string>()
+        const subs: { endpoint: string; p256dh: string; authKey: string }[] = []
+        for (const s of page.page) {
+            const user = await ctx.db.get(s.userId)
+            if (!user || user.pushNotifications === false) continue
+            if (seen.has(s.userId)) continue
+            seen.add(s.userId)
+            subs.push({ endpoint: s.endpoint, p256dh: s.p256dh, authKey: s.authKey })
+        }
+        return {
+            payload: JSON.stringify({ title, body: clip(notice.body, 160), url: notice.link ?? "/status", tag: `notice:${notice._id}` }),
+            subs,
+            cursor: page.isDone ? null : page.continueCursor,
+        }
+    },
+})

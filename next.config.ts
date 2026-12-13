@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { connectSrc } from "./src/lib/csp";
+import { withSentryConfig } from "@sentry/nextjs";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -88,4 +89,18 @@ const nextConfig: NextConfig = {
   }
 };
 
-export default nextConfig;
+// Sentry wraps the build only when a DSN is set, so a deployment without one is byte-for-byte what it
+// was before: no plugin, no source-map upload, no extra step that can fail a deploy.
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      // uploading source maps needs SENTRY_AUTH_TOKEN; without it the build still works, untraced
+      silent: true,
+      widenClientFileUpload: true,
+      // Sentry's own tunnel route would need its own CSP entry and middleware exception; reports go
+      // straight to the ingest host named in connectSrc instead.
+      tunnelRoute: undefined,
+      disableLogger: true,
+    })
+  : nextConfig;
