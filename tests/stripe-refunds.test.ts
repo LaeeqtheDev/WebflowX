@@ -126,7 +126,7 @@ describe("refund events", () => {
     expect(first.status).toBe(200)
     await post(t, "charge.refunded", { id: "ch_1" }, first.id)
     await post(t, "refund.updated", { id: "re_dash", charge: "ch_1" })
-    expect(await rows(t)).toMatchObject([{ workspaceId: ws, kind: "refund", stripeId: "re_dash", chargeId: "ch_1", amount: 2900, currency: "usd", status: "succeeded", createdAt: 1_800_000_000_000 }])
+    expect(await rows(t)).toMatchObject([{ workspaceId: ws, kind: "refund", externalId: "re_dash", chargeId: "ch_1", amount: 2900, currency: "usd", status: "succeeded", createdAt: 1_800_000_000_000 }])
     expect(await rows(t)).toHaveLength(1)
   })
 
@@ -137,11 +137,11 @@ describe("refund events", () => {
     await post(t, "charge.refunded", { id: "ch_1" })
     refunds.push(refundOf({ id: "re_b", amount: 500, status: "pending" }))
     await post(t, "charge.refunded", { id: "ch_1" })
-    expect((await rows(t)).map((r) => [r.stripeId, r.amount, r.status])).toEqual([["re_a", 1000, "succeeded"], ["re_b", 500, "pending"]])
+    expect((await rows(t)).map((r) => [r.externalId, r.amount, r.status])).toEqual([["re_a", 1000, "succeeded"], ["re_b", 500, "pending"]])
 
     refunds[1].status = "failed"
     await post(t, "refund.failed", { id: "re_b", charge: "ch_1" })
-    expect((await rows(t)).map((r) => [r.stripeId, r.status])).toEqual([["re_a", "succeeded"], ["re_b", "failed"]])
+    expect((await rows(t)).map((r) => [r.externalId, r.status])).toEqual([["re_a", "succeeded"], ["re_b", "failed"]])
   })
 
   it("finds the payment through its payment intent when the refund event carries no charge", async () => {
@@ -150,7 +150,7 @@ describe("refund events", () => {
     refunds = [refundOf({ id: "re_pi" })]
     intents = { pi_1: "ch_1" }
     await post(t, "refund.created", { id: "re_pi", charge: null, payment_intent: "pi_1" })
-    expect(await rows(t)).toMatchObject([{ stripeId: "re_pi" }])
+    expect(await rows(t)).toMatchObject([{ externalId: "re_pi" }])
   })
 
   it("does not change the plan: a refund on its own leaves the subscription running", async () => {
@@ -190,7 +190,7 @@ describe("dispute events", () => {
     charges = [charge()]
     disputes = [dispute()]
     await post(t, "charge.dispute.created", { id: "dp_1" })
-    expect(await rows(t)).toMatchObject([{ workspaceId: ws, kind: "dispute", stripeId: "dp_1", chargeId: "ch_1", amount: 2900, status: "needs_response", reason: "fraudulent" }])
+    expect(await rows(t)).toMatchObject([{ workspaceId: ws, kind: "dispute", externalId: "dp_1", chargeId: "ch_1", amount: 2900, status: "needs_response", reason: "fraudulent" }])
     expect((await workspace(t, ws))?.plan).toBe("growth")
     expect(cancels()).toHaveLength(0)
   })
@@ -206,7 +206,7 @@ describe("dispute events", () => {
     await post(t, "charge.dispute.closed", { id: "dp_1" })
     await post(t, "charge.dispute.funds_withdrawn", { id: "dp_1" })
     expect(cancels().map((c) => c.path)).toEqual(["/v1/subscriptions/sub_1"])
-    expect(await rows(t)).toMatchObject([{ stripeId: "dp_1", status: "lost" }])
+    expect(await rows(t)).toMatchObject([{ externalId: "dp_1", status: "lost" }])
 
     // Stripe follows the cancellation with customer.subscription.deleted
     await post(t, "customer.subscription.deleted", { id: "sub_1" })
@@ -239,7 +239,7 @@ describe("dispute events", () => {
 
     expect((await post(t, "charge.dispute.closed", { id: "dp_1" }, "evt_lost")).status).toBe(200)
     expect(subs.sub_1.status).toBe("canceled")
-    expect(await rows(t)).toMatchObject([{ stripeId: "dp_1", status: "lost" }])
+    expect(await rows(t)).toMatchObject([{ externalId: "dp_1", status: "lost" }])
   })
 
   it("a lost dispute on a workspace with no live subscription is recorded without calling Stripe to cancel", async () => {
@@ -263,7 +263,7 @@ describe("refund action", () => {
     const sent = calls.find((c) => c.method === "POST" && c.path === "/v1/refunds")
     expect(sent?.params).toMatchObject({ charge: "ch_new", amount: "2900", reason: "requested_by_customer", "metadata[workspaceId]": ws, "metadata[source]": "webflowx" })
     expect(sent?.key).toBe("wfx-refund-ch_new-2900-1")
-    expect(await rows(t)).toMatchObject([{ workspaceId: ws, kind: "refund", stripeId: "re_1", chargeId: "ch_new", amount: 2900, status: "succeeded" }])
+    expect(await rows(t)).toMatchObject([{ workspaceId: ws, kind: "refund", externalId: "re_1", chargeId: "ch_new", amount: 2900, status: "succeeded" }])
     expect(cancels()).toHaveLength(0)
 
     // the webhook that follows brings the same row up to date instead of adding a second one

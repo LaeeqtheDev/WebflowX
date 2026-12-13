@@ -149,7 +149,7 @@ type Dispute = { id: string; charge: string; amount: number; currency: string; s
 
 const refundRow = (r: Refund, chargeId: string) => ({
     kind: "refund" as const,
-    stripeId: r.id,
+    externalId: r.id,
     chargeId,
     amount: r.amount,
     currency: r.currency,
@@ -227,6 +227,7 @@ const syncRefunds = async (ctx: ActionCtx, event: StripeEvent): Promise<"ok"> =>
     const refunds = await stripeCall<{ data: Refund[] }>("/v1/refunds", { charge: chargeId, limit: 100 }, "GET")
     await ctx.runMutation(internal.billing.applyAdjustments, {
         eventId: event.id,
+        provider: "stripe" as const,
         customerId: charge.customer,
         items: refunds.data.map((r) => refundRow(r, charge.id)),
     })
@@ -247,10 +248,11 @@ const syncDispute = async (ctx: ActionCtx, event: StripeEvent): Promise<"ok"> =>
     }
     await ctx.runMutation(internal.billing.applyAdjustments, {
         eventId: event.id,
+        provider: "stripe" as const,
         customerId: charge.customer,
         items: [{
             kind: "dispute" as const,
-            stripeId: dispute.id,
+            externalId: dispute.id,
             chargeId: charge.id,
             amount: dispute.amount,
             currency: dispute.currency,
