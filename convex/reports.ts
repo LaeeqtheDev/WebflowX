@@ -152,8 +152,9 @@ export const backupNow = mutation({
 export const listForBackup = internalQuery({
     args: {},
     handler: async (ctx) => {
-        const all = await ctx.db.query("workspaces").take(5_000)
-        return all.filter((w) => w.autoBackup).map((w) => w._id)
+        // by index: reading every workspace and filtering stopped at 5,000, so past that some would have been skipped silently
+        const on = await ctx.db.query("workspaces").withIndex("by_auto_backup", (q) => q.eq("autoBackup", true)).take(5_000)
+        return on.map((w) => w._id)
     },
 })
 

@@ -166,7 +166,9 @@ const schema = defineSchema({
     })
         .index("by_user_id", ["userId"])
         .index("by_stripe_customer", ["stripeCustomerId"])
-        .index("by_polar_customer", ["polarCustomerId"]),
+        .index("by_polar_customer", ["polarCustomerId"])
+        // the weekly backup finds the workspaces that switched it on without reading every workspace
+        .index("by_auto_backup", ["autoBackup"]),
 
     // Stripe webhook events already handled (Stripe can deliver the same event more than once)
     stripeEvents: defineTable({ eventId: v.string() }).index("by_event_id", ["eventId"]),
