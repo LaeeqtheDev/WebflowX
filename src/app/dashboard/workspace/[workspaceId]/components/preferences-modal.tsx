@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import { useRouter } from "next/navigation"
-import { Camera, Loader, TrashIcon, Trash2, Crown, Shield, ShieldCheck, Download, Plus, Pencil, Settings2, Users, KeyRound, Plug, ScrollText, Upload, FileBarChart } from "lucide-react"
+import { Camera, Loader, TrashIcon, Trash2, Crown, Shield, ShieldCheck, Download, Plus, Pencil, Settings2, Users, KeyRound, Plug, ScrollText, Upload, FileBarChart, LogOut } from "lucide-react"
 import { ReportsPanel } from "@/features/reports/reports-panel"
 import { PERMISSION_INFO, byGroup } from "@/lib/permission-info"
 import { toast } from "sonner"
@@ -352,7 +352,14 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                 </div>
                 <div className="flex flex-col gap-1.5">
                   {!members && <Loader className="size-5 animate-spin text-brand mx-auto my-6" />}
-                  {[...shownMembers].sort((a, b) => order(a) - order(b)).map((m) => (
+                  {[...shownMembers].sort((a, b) => order(a) - order(b)).map((m) => {
+                    const isSelf = m._id === perms.memberId
+                    // Only the owner may make or unmake an admin, so an admin looking at another admin
+                    // (or at themselves) gets the plain label instead of a selector the server would refuse.
+                    const canChangeRank = perms.isAdmin && !m.isOwner && (perms.isOwner || m.role !== "admin")
+                    // Nobody can remove someone of equal rank, but anyone except the owner may leave on their own.
+                    const canRemove = !m.isOwner && (isSelf || canChangeRank)
+                    return (
                     <div key={m._id} className="flex flex-wrap items-center gap-3 bg-surface rounded-xl border border-plum/10 px-3 py-2.5">
                       <button type="button" onClick={() => { onOpenProfile(m._id); setOpen(false) }} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                         <Avatar className="size-9 rounded-lg">
@@ -364,9 +371,7 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                           <p className="text-xs text-ink/65 truncate">{m.user.title || m.user.email}</p>
                         </div>
                       </button>
-                      {/* Only the owner may make or unmake an admin, and nobody can remove someone of equal rank,
-                          so an admin looking at another admin gets the plain label rather than controls that fail. */}
-                      {m.isOwner || !perms.isAdmin || (m.role === "admin" && !perms.isOwner) ? (
+                      {!canChangeRank ? (
                         <span className="flex items-center gap-1 text-xs font-semibold capitalize text-ink/70">
                           <RoleIcon role={m.role} isOwner={m.isOwner} />
                           {m.isOwner ? "Owner" : rolePerms?.customRoles.find((r) => r.id === m.customRoleId)?.name ?? m.role}
@@ -388,31 +393,38 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                               </optgroup>
                             )}
                           </select>
-                          <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${m.user.name}`} disabled={workingOn === m._id}
-                            className="text-rose-600 dark:text-rose-400"
-                            onClick={() => {
-                              if (!window.confirm(`Remove ${m.user.name} from this workspace? They lose access straight away.`)) return
-                              setWorkingOn(m._id)
-                              removeMember({ id: m._id as Id<"members"> })
-                                .then(() => toast.success(`${m.user.name} removed`))
-                                .catch((e) => toast.error(errMsg(e, "Couldn't remove them")))
-                                .finally(() => setWorkingOn(null))
-                            }}>
-                            <Trash2 className="size-4" aria-hidden="true" />
-                          </Button>
                         </>
                       )}
+                      {canRemove && (
+                        <Button type="button" size="icon" variant="ghost" disabled={workingOn === m._id}
+                          aria-label={isSelf ? "Leave this workspace" : `Remove ${m.user.name}`}
+                          title={isSelf ? "Leave this workspace" : `Remove ${m.user.name}`}
+                          className="text-rose-600 dark:text-rose-400"
+                          onClick={() => {
+                            if (!window.confirm(isSelf
+                              ? "Leave this workspace? You lose access straight away and need a new invite to come back."
+                              : `Remove ${m.user.name} from this workspace? They lose access straight away.`)) return
+                            setWorkingOn(m._id)
+                            removeMember({ id: m._id as Id<"members"> })
+                              .then(() => toast.success(isSelf ? "You left this workspace" : `${m.user.name} removed`))
+                              .catch((e) => toast.error(errMsg(e, isSelf ? "Couldn't leave" : "Couldn't remove them")))
+                              .finally(() => setWorkingOn(null))
+                          }}>
+                          {isSelf ? <LogOut className="size-4" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+                        </Button>
+                      )}
                     </div>
-                  ))}
+                    )
+                  })}
                   {members && shownMembers.length === 0 && <p className="text-sm text-ink/65 text-center py-6">No one matches that search.</p>}
                 </div>
-                {perms.isAdmin && (
-                  <p className="text-xs text-ink/65">
-                    {perms.isOwner
-                      ? "You own this workspace, so you can change anyone's rank. Removing someone takes their access away at once; their messages stay."
-                      : "Only the owner can make or unmake an admin, so admins are shown here without controls. Removing someone takes their access away at once; their messages stay."}
-                  </p>
-                )}
+                <p className="text-xs text-ink/65">
+                  {perms.isOwner
+                    ? "You own this workspace, so you can change anyone's rank. Removing someone takes their access away at once; their messages stay. You can't leave your own workspace \u2014 transfer it or delete it instead."
+                    : perms.isAdmin
+                      ? "Only the owner can make or unmake an admin, so admins are shown here without rank controls. Removing someone takes their access away at once; their messages stay. Use the button on your own row to leave."
+                      : "Use the button on your own row to leave this workspace. You'd lose access straight away and need a new invite to come back."}
+                </p>
               </div>
             )}
 
