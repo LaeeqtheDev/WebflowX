@@ -7,8 +7,8 @@ import type { Id } from "./_generated/dataModel"
 import { requireActor, isOwner, isAdminLike, permissionList, roleOf } from "./permissions"
 import { logAudit } from "./audit"
 
-/** Oldest backups are dropped so storage does not grow forever. */
-export const KEEP_BACKUPS = 4
+/** Three months of copies, oldest dropped, so storage does not grow forever. */
+export const KEEP_BACKUPS = 3
 /** A snapshot stops here and says it is partial, rather than timing out on a huge workspace. */
 export const BACKUP_ROW_CAP = 20_000
 
@@ -133,7 +133,7 @@ export const setAutoBackup = mutation({
         const { member, workspace } = await requireActor(ctx, args.workspaceId)
         if (!isOwner(workspace, member)) throw new ConvexError("Only the workspace owner can change backups")
         await ctx.db.patch(args.workspaceId, { autoBackup: args.on })
-        await logAudit(ctx, args.workspaceId, member._id, "workspace.backup", args.on ? "Weekly backup on" : "Weekly backup off")
+        await logAudit(ctx, args.workspaceId, member._id, "workspace.backup", args.on ? "Monthly backup on" : "Monthly backup off")
         return args.on
     },
 })
@@ -228,8 +228,8 @@ export const runBackup = internalAction({
     },
 })
 
-/** Runs the weekly pass, one workspace at a time so a big account cannot stall the rest. */
-export const weeklyBackups = internalAction({
+/** Runs the monthly pass, one workspace at a time so a big account cannot stall the rest. */
+export const monthlyBackups = internalAction({
     args: {},
     handler: async (ctx) => {
         const ids = (await ctx.runQuery(internal.reports.listForBackup, {})) as Id<"workspaces">[]

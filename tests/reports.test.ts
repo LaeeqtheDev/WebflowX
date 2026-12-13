@@ -101,19 +101,19 @@ describe("automatic backup", () => {
     expect(snapshot.tasks[0]).toMatchObject({ title: "Check the loads", assignee: null })
   })
 
-  it("keeps only the last four copies", async () => {
+  it("keeps only the last three copies", async () => {
     const { t, ids } = await setup()
     for (let i = 0; i < 6; i++) await t.action(internal.reports.runBackup, { workspaceId: ids.ws })
-    expect((await asUser(t, ids.owner).query(api.reports.backups, { workspaceId: ids.ws }))?.rows).toHaveLength(4)
-    expect(await t.run(async (ctx) => (await ctx.db.query("backups").collect()).length)).toBe(4)
+    expect((await asUser(t, ids.owner).query(api.reports.backups, { workspaceId: ids.ws }))?.rows).toHaveLength(3)
+    expect(await t.run(async (ctx) => (await ctx.db.query("backups").collect()).length)).toBe(3)
   })
 
   it("only visits workspaces that asked for one", async () => {
     const { t, ids } = await setup()
-    await t.action(internal.reports.weeklyBackups, {})
+    await t.action(internal.reports.monthlyBackups, {})
     expect(await t.run(async (ctx) => (await ctx.db.query("backups").collect()).length)).toBe(0)
     await asUser(t, ids.owner).mutation(api.reports.setAutoBackup, { workspaceId: ids.ws, on: true })
-    await t.action(internal.reports.weeklyBackups, {})
+    await t.action(internal.reports.monthlyBackups, {})
     expect(await t.run(async (ctx) => (await ctx.db.query("backups").collect()).length)).toBe(1)
   })
 })

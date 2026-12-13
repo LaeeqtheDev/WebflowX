@@ -88,7 +88,11 @@ export const assert2fa = async (ctx: QueryCtx | MutationCtx, member: Doc<"member
 // Loads the signed-in member + workspace, or throws a friendly error.
 export const requireActor = async (ctx: QueryCtx | MutationCtx, workspaceId: Id<"workspaces">) => {
     const userId = await auth.getUserId(ctx)
-    if (!userId) throw new ConvexError("Please sign in")
+    if (!userId) {
+        // Signed in, but the second step is still owed: say that, rather than sending them back to sign in.
+        if (await auth.needsSecondStep(ctx)) throw new ConvexError("Enter your two-step code to carry on")
+        throw new ConvexError("Please sign in")
+    }
     const member = await ctx.db
         .query("members")
         .withIndex("byWorkspaceId_user_id", (q) => q.eq("workspaceId", workspaceId).eq("userId", userId))

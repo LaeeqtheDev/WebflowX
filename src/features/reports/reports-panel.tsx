@@ -155,18 +155,18 @@ export const ReportsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces"> })
             </Panel>
 
             {backups !== null && backups !== undefined && (
-                <Panel title="Automatic backup" line="A copy of the workspace every Sunday, kept for the last four weeks. Only you, the owner, can see or download them.">
+                <Panel title="Automatic backup" line="A copy of the workspace on the 1st of each month, keeping the last three. Only you, the owner, can see or download them.">
                     <div className="flex flex-wrap items-center gap-3">
-                        <Switch on={backups.on} label="Weekly backup" disabled={busy}
-                            onChange={(on) => { setBusy(true); setAuto({ workspaceId, on }).then(() => toast.success(on ? "Weekly backup is on" : "Weekly backup is off")).catch((e) => toast.error(friendlyError(e, "Couldn't change that"))).finally(() => setBusy(false)) }} />
-                        <span className="text-sm text-ink/80">{backups.on ? "On, every Sunday" : "Off"}</span>
+                        <Switch on={backups.on} label="Monthly backup" disabled={busy}
+                            onChange={(on) => { setBusy(true); setAuto({ workspaceId, on }).then(() => toast.success(on ? "Monthly backup is on" : "Monthly backup is off")).catch((e) => toast.error(friendlyError(e, "Couldn't change that"))).finally(() => setBusy(false)) }} />
+                        <span className="text-sm text-ink/80">{backups.on ? "On, on the 1st of each month" : "Off"}</span>
                         <Button type="button" variant="outline" size="sm" disabled={busy} className="ml-auto h-9 gap-1.5"
                             onClick={() => { setBusy(true); now({ workspaceId }).then(() => toast.success("Taking a copy now. It appears here in a moment.")).catch((e) => toast.error(friendlyError(e, "Couldn't start that"))).finally(() => setBusy(false)) }}>
                             <HardDriveDownload aria-hidden className="size-4" />Take one now
                         </Button>
                     </div>
                     {backups.rows.length === 0 ? (
-                        <p className="mt-4 text-sm text-ink/70">No copies yet. Switch it on, or take one now to see what is in it.</p>
+                        <p className="mt-4 text-sm text-ink/70">No copies yet. Switch it on, or take one now to see what goes into it.</p>
                     ) : (
                         <ul className="mt-4 divide-y divide-plum/8 text-sm">
                             {backups.rows.map((b) => (

@@ -39,6 +39,8 @@ import type * as demoReset from "../demoReset.js";
 import type * as demoSeedData from "../demoSeedData.js";
 import type * as demoSeedInfo from "../demoSeedInfo.js";
 import type * as demoSeedPatch from "../demoSeedPatch.js";
+import type * as demoContent from "../demoContent.js";
+import type * as demoWorkspace from "../demoWorkspace.js";
 import type * as docs from "../docs.js";
 import type * as emailLayout from "../emailLayout.js";
 import type * as emails from "../emails.js";
@@ -126,6 +128,8 @@ declare const fullApi: ApiFromModules<{
   demoSeedData: typeof demoSeedData;
   demoSeedInfo: typeof demoSeedInfo;
   demoSeedPatch: typeof demoSeedPatch;
+  demoContent: typeof demoContent;
+  demoWorkspace: typeof demoWorkspace;
   docs: typeof docs;
   emailLayout: typeof emailLayout;
   emails: typeof emails;

@@ -19,6 +19,7 @@ import { useVisibleHeight } from "@/hooks/use-visible-height"
 import { Id } from "../../../../../convex/_generated/dataModel"
 import dynamic from "next/dynamic"
 import { UsageWarning } from "./components/usage-warning"
+import { DemoBanner } from "./components/demo-banner"
 import { ConnectionBanner } from "@/components/connection-banner"
 import { QuickSwitcher } from "./components/quick-switcher"
 import { BillingReturn } from "./components/billing-return"
@@ -114,6 +115,7 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
         <WorkspaceGuide />
     {/* Topbar */}
     <Toolbar />
+    <DemoBanner />
     <UsageWarning />
         <ConnectionBanner />
 

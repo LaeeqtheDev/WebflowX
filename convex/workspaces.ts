@@ -3,6 +3,7 @@ import { mutation, query, internalMutation } from './_generated/server';
 import { internal } from './_generated/api';
 import { consume } from './rateLimit';
 import { requireActor, requirePermission, hasPermission, isOwner } from './permissions';
+import { startGrace } from './demoWorkspace';
 import { logAudit } from './audit';
 import { Doc, Id } from './_generated/dataModel';
 import { auth } from './auth';
@@ -35,14 +36,16 @@ export const create = mutation({
             .query("workspaces")
             .withIndex("by_user_id", (q) => q.eq("userId", userId))
             .take(100)
-        if (owned.length > 0) {
-            const bestLimit = owned.reduce((best, w) => {
+        // the filled-in example doesn't use up their allowance
+        const real = owned.filter((w) => !w.isDemo)
+        if (real.length > 0) {
+            const bestLimit = real.reduce((best, w) => {
                 const limit = PLANS[getPlan(w.plan)].workspaces
                 if (best === -1 || limit === -1) return -1
                 return Math.max(best, limit)
             }, 0)
-            if (bestLimit !== -1 && owned.length >= bestLimit) {
-                const topPlan = owned
+            if (bestLimit !== -1 && real.length >= bestLimit) {
+                const topPlan = real
                     .map((w) => getPlan(w.plan))
                     .sort((a, b) => PLANS[b].price - PLANS[a].price)[0]
                 throw new ConvexError(`LIMIT_REACHED:workspaces:${bestLimit}:${topPlan}`)
@@ -67,6 +70,9 @@ export const create = mutation({
             name: "general",
             workspaceId: workSpaceId
         })
+
+        // They have a real workspace now, so the example is given a week and then clears itself up.
+        await startGrace(ctx, userId)
 
         return workSpaceId;
     }
