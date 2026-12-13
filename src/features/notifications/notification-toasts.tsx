@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { api } from "../../../convex/_generated/api"
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
 import { plainTextOf } from "@/lib/delta-text"
+import { playNotificationSound } from "@/lib/notification-sound"
 
 // What each kind of notification says in the corner. Short: the toast is a nudge, the Activity page is the record.
 const LINE: Record<string, (who: string) => string> = {
@@ -32,6 +33,7 @@ export const NotificationToasts = () => {
     const workspaceId = useWorkspaceId()
     const me = useQuery(api.users.current)
     const on = me ? me.toastNotifications !== false : false
+    const sound = me ? me.notificationSound !== false : false
     const notifications = useQuery(api.notifications.get, on ? { workspaceId } : "skip")
     const router = useRouter()
 
@@ -48,17 +50,32 @@ export const NotificationToasts = () => {
             for (const n of notifications) shown.current.add(n._id)
             return
         }
+        // Looking at another tab or another window: the toast has to survive until they come back,
+        // and a sound is the only part of this they will actually notice.
+        const away = typeof document !== "undefined" && (document.visibilityState === "hidden" || !document.hasFocus())
+        let chimed = false
+
         for (const n of [...notifications].reverse()) {
             if (shown.current.has(n._id) || n.read) continue
             shown.current.add(n._id)
             const who = n.sender?.user?.name ?? "Someone"
             const line = (LINE[n.type] ?? ((w: string) => `${w} sent you something`))(who)
+            const open = n.type === "dm_received" && n.sender?._id
+                ? `/dashboard/workspace/${workspaceId}/member/${n.sender._id}`
+                : `/dashboard/workspace/${workspaceId}/activity`
             toast(line, {
                 description: n.body ? plainTextOf(n.body).slice(0, 120) || undefined : undefined,
-                action: { label: "Open", onClick: () => router.push(`/dashboard/workspace/${workspaceId}/activity`) },
+                // away: stay up until they come back and dismiss it, rather than disappearing unseen
+                duration: away ? 60_000 : undefined,
+                action: { label: "Open", onClick: () => router.push(open) },
             })
+            // one chime however many arrived at once
+            if (away && sound && !chimed) {
+                chimed = true
+                playNotificationSound()
+            }
         }
-    }, [notifications, on, router, workspaceId])
+    }, [notifications, on, sound, router, workspaceId])
 
     return null
 }

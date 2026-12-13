@@ -180,6 +180,35 @@ export const markAllRead = mutation({
     }
 })
 
+/**
+ * Clears the unread marks for one conversation, called when its messages are on screen.
+ *
+ * Without this, opening a direct message left the badge sitting there: the only way to clear it was
+ * "mark everything read", which also wipes mentions and replies the person has not looked at.
+ */
+export const markConversationRead = mutation({
+    args: { workspaceId: v.id("workspaces"), conversationId: v.id("conversations") },
+    handler: async (ctx, args) => {
+        const userId = await auth.getUserId(ctx)
+        if (!userId) return 0
+
+        const member = await ctx.db
+            .query("members")
+            .withIndex("byWorkspaceId_user_id", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", userId))
+            .unique()
+        if (!member) return 0
+
+        const unread = await ctx.db
+            .query("notifications")
+            .withIndex("by_recipient_read_type", (q) => q.eq("recipientId", member._id).eq("read", false).eq("type", "dm_received"))
+            .take(500)
+
+        const mine = unread.filter((n) => n.conversationId === args.conversationId)
+        await Promise.all(mine.map((n) => ctx.db.patch(n._id, { read: true })))
+        return mine.length
+    },
+})
+
 export const clearAll = mutation({
     args: { workspaceId: v.id("workspaces") },
     handler: async (ctx, args) => {

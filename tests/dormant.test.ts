@@ -19,7 +19,7 @@ const JUST_AFTER_CREATION = BASE + 1_000
 // This sweep deletes people's workspaces, so what it must NOT touch matters more than what it does.
 async function make(t: ReturnType<typeof convexTest>, o: {
   plan?: "free" | "startup"; members?: number; messages?: number; createdAt?: number; touchedAt?: number
-  isDemo?: boolean; warnedAt?: number; task?: boolean; doc?: boolean; note?: boolean; seenAt?: number
+  isDemo?: boolean; warnedAt?: number; task?: boolean; doc?: boolean; note?: boolean; template?: boolean; rule?: boolean; file?: boolean; seenAt?: number
 }) {
   return await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { name: "Owner", email: "owner@example.com" })
@@ -40,6 +40,9 @@ async function make(t: ReturnType<typeof convexTest>, o: {
     if (o.task) await ctx.db.insert("tasks", { workspaceId: ws, title: "Pay the insurance", status: "todo", priority: "medium", createdBy: mems[0] })
     if (o.doc) await ctx.db.insert("docs", { workspaceId: ws, title: "Notes from the call", createdBy: mems[0], type: "document", liveblocksRoomId: `r-${ws}` })
     if (o.note) await ctx.db.insert("notes", { workspaceId: ws, title: "Scratch", body: "", authorId: mems[0], type: "workspace" })
+    if (o.template) await ctx.db.insert("docTemplates", { workspaceId: ws, createdBy: mems[0], name: "Weekly report", html: "<p>x</p>" })
+    if (o.rule) await ctx.db.insert("automationRules", { workspaceId: ws, name: "Welcome", trigger: "member.joined", action: "post", text: "hi", enabled: true, createdBy: mems[0] })
+    if (o.file) await ctx.db.insert("files", { workspaceId: ws, storageId: await ctx.storage.store(new Blob(["rates"])), uploadedBy: owner, kind: "file", size: 10, contentType: "application/pdf" })
     if (o.seenAt) await ctx.db.insert("presence", { userId: owner, lastSeen: o.seenAt })
     return ws
   })
@@ -124,8 +127,8 @@ describe("closing free workspaces nobody ever used", () => {
     expect(await t.run(async (ctx) => (await ctx.db.get(ws))?.dormantNoticeAt)).toBeFalsy()
   })
 
-  it("never touches one holding a task, a page or a note, however old", async () => {
-    for (const kind of ["task", "doc", "note"] as const) {
+  it("never touches one holding anything somebody made, however old", async () => {
+    for (const kind of ["task", "doc", "note", "template", "rule", "file"] as const) {
       start()
       const t = convexTest(schema, modules)
       const ws = await make(t, { [kind]: true, warnedAt: JUST_AFTER_CREATION })

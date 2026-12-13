@@ -179,7 +179,7 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                         <span className="flex flex-col">
                             <span className="text-lg font-semibold leading-none tracking-tight">Workspace overview</span>
                             <span className="mt-1.5 text-xs font-normal text-white/65">
-                                {current.label} plan · {current.price === 0 ? "Free forever" : `$${current.price}/month`}
+                                {current.label} plan · {current.price < 0 ? "Priced with us" : current.price === 0 ? "Free forever" : `$${current.price}/month`}
                             </span>
                         </span>
                     </DialogTitle>
@@ -344,11 +344,16 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                                         </button>
                                                     )
                                                 }
-                                                if (plan.key === "custom") {
-                                                    // nothing to buy here: this plan is arranged with us
+                                                // Nothing on this screen is bought while the workspace is on Custom: the
+                                                // plan is an agreement with us, and a second Stripe subscription beside it
+                                                // would bill them twice for a plan smaller than the one they have.
+                                                if (plan.key === "custom" || currentPlan === "custom") {
+                                                    if (plan.key === "free") {
+                                                        return <div className="mt-4 rounded-full py-2 text-center text-xs font-medium text-plum/40 dark:text-plum/60">Included</div>
+                                                    }
                                                     return (
-                                                        <a href="mailto:sales@northfoundry.co?subject=WebflowX%20Custom%20plan" className={cn(base, plan.popular ? "bg-white/15 text-white hover:bg-white/25" : "border border-plum/15 text-ink hover:bg-cream-soft")}>
-                                                            Talk to us
+                                                        <a href="mailto:sales@northfoundry.co?subject=WebflowX%20plan" className={cn(base, plan.popular ? "bg-white/15 text-white hover:bg-white/25" : "border border-plum/15 text-ink hover:bg-cream-soft")}>
+                                                            {currentPlan === "custom" && plan.key !== "custom" ? "Ask us to change" : "Talk to us"}
                                                         </a>
                                                     )
                                                 }

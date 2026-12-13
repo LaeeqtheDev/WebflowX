@@ -27,15 +27,17 @@ export const updateProfile = mutation({
         emailNotifications: v.optional(v.boolean()),
         pushNotifications: v.optional(v.boolean()),
         toastNotifications: v.optional(v.boolean()),
+        notificationSound: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
         const userId = await auth.getUserId(ctx)
         if (!userId) throw new ConvexError("Please sign in")
 
-        const patch: { name?: string; title?: string; bio?: string; image?: string; emailNotifications?: boolean; pushNotifications?: boolean; toastNotifications?: boolean } = {}
+        const patch: { name?: string; title?: string; bio?: string; image?: string; emailNotifications?: boolean; pushNotifications?: boolean; toastNotifications?: boolean; notificationSound?: boolean } = {}
         if (args.emailNotifications !== undefined) patch.emailNotifications = args.emailNotifications
         if (args.pushNotifications !== undefined) patch.pushNotifications = args.pushNotifications
         if (args.toastNotifications !== undefined) patch.toastNotifications = args.toastNotifications
+        if (args.notificationSound !== undefined) patch.notificationSound = args.notificationSound
         if (args.name !== undefined) {
             const name = args.name.trim().replace(/\s+/g, " ")
             if (!name) throw new ConvexError("Name can't be empty")

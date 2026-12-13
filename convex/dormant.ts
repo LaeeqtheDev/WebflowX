@@ -39,18 +39,23 @@ const lastTouched = async (ctx: QueryCtx, workspaceId: Id<"workspaces">) => {
 /**
  * Does this workspace hold anything somebody made and would miss?
  *
- * A handful of messages is chatter and ages out. A task, a page, a note or a booked meeting is saved
- * work, and age does not make it worthless: a to-do list written eight months ago is still that
+ * A handful of messages is chatter and ages out. Everything below is something a person sat down and
+ * created, and age does not make it worthless: a to-do list written eight months ago is still that
  * person's to-do list. One of any of them, however old, puts the workspace out of reach for good.
+ *
+ * If you add a table that holds something people author, add it here too, or the sweep can delete it.
  */
 const holdsSavedWork = async (ctx: QueryCtx, workspaceId: Id<"workspaces">) => {
-    const [task, doc, meeting, note] = await Promise.all([
-        ctx.db.query("tasks").withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId)).first(),
-        ctx.db.query("docs").withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId)).first(),
-        ctx.db.query("meetings").withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId)).first(),
-        ctx.db.query("notes").withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId)).first(),
+    const byWorkspaceId = ["tasks", "docs", "notes", "meetings", "docTemplates", "files"] as const
+    const byWorkspace = ["recurringTasks", "ideas"] as const
+    const rows = await Promise.all([
+        ...byWorkspaceId.map((table) =>
+            ctx.db.query(table).withIndex("by_workspace_id", (q) => q.eq("workspaceId", workspaceId)).first()),
+        ...byWorkspace.map((table) =>
+            ctx.db.query(table).withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).first()),
+        ctx.db.query("automationRules").withIndex("by_workspace_trigger", (q) => q.eq("workspaceId", workspaceId)).first(),
     ])
-    return !!(task || doc || meeting || note)
+    return rows.some(Boolean)
 }
 
 /**
