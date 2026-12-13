@@ -40,7 +40,8 @@ const plans = [
   { name: "Free", price: "$0", v: ["1", "10", "5", "10", "20", "10", "300", "3", "1", "5", "100 MB", "Unlimited", "None", "None", "None", "None", "None", "120", "60", "20", "40 min", "5", "3"] },
   { key: "startup", name: "Startup", price: "$49", v: ["3", "75", "20", "50", "100", "100", "5,000", "20", "10", "50", "5 GB", "Unlimited", "5", "3", "5", "None", "None", "3,000", "600", "300", "90 min", "12", "15"] },
   { key: "growth", name: "Growth", price: "$129", v: ["10", "150", "50", "Unlimited", "Unlimited", "500", "50,000", "50", "30", "200", "50 GB", "Unlimited", "25", "10", "20", "10", "5", "12,000", "2,400", "1,000", "3 hours", "30", "50"] },
-  { key: "enterprise", name: "Enterprise", price: "$399", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "200", "150", "1,000", "1 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "50,000", "10,000", "5,000", "5 hours", "100", "Unlimited"] },
+  { key: "enterprise", name: "Enterprise", price: "$399", v: ["25", "500", "200", "2,000", "2,000", "2,000", "250,000", "200", "150", "1,000", "250 GB", "Unlimited", "100", "50", "100", "50", "25", "50,000", "10,000", "5,000", "5 hours", "100", "200"] },
+  { key: "custom", name: "Custom", price: "Let's talk", v: ["Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "By agreement", "By agreement", "By agreement", "2 TB", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "Unlimited", "By agreement", "By agreement", "By agreement", "24 hours", "300", "Unlimited"] },
 ];
 
 // Matches STRIPE_TRIAL_DAYS on the Convex deployment (default 14). Checkout gives a no-card trial to workspaces that never subscribed.
@@ -51,7 +52,8 @@ const cards = [
   { key: "free", name: "Free", price: "$0", for: "Try it with a small team", cta: "Start free", points: ["Up to 10 people", <Say key="s66" t={"Chat, docs, tasks and meetings"} p={"Messages, files, to-dos and video calls"} />, <Say key="s65" t={"3 meetings a month, 40 minutes each"} p={"3 video calls a month, 40 minutes each"} />, <Say key="s64" t={"25 agent runs in your first two weeks, then 5 a month"} p={"25 AI helper jobs in your first two weeks, then 5 a month"} />, "Voice rooms in every channel", <Say key="s63" t={"Full message history"} p={"Keep every old message"} />] },
   { key: "startup", name: "Startup", price: "$49", for: <Say t={"Small teams moving off four apps"} p={"Small teams tired of juggling apps"} />, cta: "Start with Startup", popular: true, points: ["Up to 75 people", <Say key="s62a" t={"90-minute meetings, up to 12 people"} p={"90-minute video calls, up to 12 people"} />, <Say key="s62" t={"Unlimited message history"} p={"Keep every message"} />, <Say key="s61" t={"20 meetings and 10 AI summaries a month"} p={"20 meetings and 10 meeting summaries a month"} />, <Say key="s60" t={"50 agent runs a month, plus 2 per person"} p={"50 AI helper jobs a month, plus 2 per person"} />, <Say key="s59" t={"Guests, API keys and webhooks"} p={"Invite clients and connect other tools"} />] },
   { key: "growth", name: "Growth", price: "$129", for: <Say t={"Growing teams that run on meetings"} p={"Growing teams with lots of meetings"} />, cta: "Start with Growth", points: ["Up to 150 people", <Say key="s58a" t={"3-hour meetings, up to 30 people"} p={"3-hour video calls, up to 30 people"} />, <Say key="s58" t={"50 meetings and 30 AI summaries a month"} p={"50 meetings and 30 meeting summaries a month"} />, <Say key="s57" t={"200 agent runs a month, plus 4 per person"} p={"200 AI helper jobs a month, plus 4 per person"} />, <Say key="s56" t={"GitHub and outgoing webhooks"} p={"Send updates to your other tools"} />, <Say key="s55" t={"Require two-step verification"} p={"Make extra sign-in protection compulsory"} />] },
-  { key: "enterprise", name: "Enterprise", price: "$399", for: "Whole companies", cta: "Start with Enterprise", points: [<Say key="s54" t={"Unlimited people and workspaces"} p={"Unlimited people and team spaces"} />, <Say key="s53" t={"200 meetings and 150 AI summaries a month"} p={"200 meetings and 150 meeting summaries a month"} />, <Say key="s52" t={"1,000 agent runs a month"} p={"1,000 AI helper jobs a month"} />, <Say key="s51" t={"1 TB of storage"} p={"1 TB of space for files"} />, "Everything in Growth"] },
+  { key: "enterprise", name: "Enterprise", price: "$399", for: "Whole companies", cta: "Start with Enterprise", points: [<Say key="s54" t={"Up to 500 people across 25 workspaces"} p={"Up to 500 people across 25 team spaces"} />, <Say key="s53" t={"200 meetings and 150 AI summaries a month"} p={"200 meetings and 150 meeting summaries a month"} />, <Say key="s52" t={"1,000 agent runs a month"} p={"1,000 AI helper jobs a month"} />, <Say key="s51" t={"250 GB of storage"} p={"250 GB of space for files"} />, "Everything in Growth"] },
+  { key: "custom", name: "Custom", price: "Let's talk", for: <Say t={"More than 500 people, or limits of your own"} p={"Bigger than 500 people, or your own limits"} />, cta: "Talk to us", points: [<Say key="s50" t={"Unlimited people, workspaces and channels"} p={"No limit on people, team spaces or group chats"} />, <Say key="s49" t={"Meetings, voice and AI agreed with you"} p={"Video calls, voice and AI helper agreed with you"} />, <Say key="s48" t={"A price set once we know how you work"} p={"A price we agree together"} />, "Everything in Enterprise"] },
 ];
 
 const PricingSection = () => {
@@ -80,7 +82,7 @@ const PricingSection = () => {
             </button>
           ))}
         </div>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {cards.map((p, i) => {
             const hot = !!p.popular;
             return (
@@ -89,13 +91,15 @@ const PricingSection = () => {
                 {hot && <span className="absolute -top-3 left-7 rounded-full bg-[#ff5018] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">Most popular</span>}
                 <p className={`lp-label ${hot ? "text-white/65" : "text-[#381d2a]/75"}`}>{p.name}</p>
                 {(() => {
-                  const n = Number(p.price.slice(1));
+                  const n = p.key === "custom" ? 0 : Number(p.price.slice(1));
                   const per = yearly && n > 0 ? `$${(Math.round((n * 10 * 100) / 12) / 100).toFixed(2).replace(/\.00$/, "")}` : p.price;
                   return (
                     <>
-                      <p className="lp-h mt-4 text-5xl">{per}</p>
+                      <p className={`lp-h mt-4 ${p.key === "custom" ? "text-4xl" : "text-5xl"}`}>{per}</p>
                       <p className={`mt-1 text-sm ${hot ? "text-white/65" : "text-[#1b1017]/65"}`}>
-                        {yearly && n > 0 ? `per month, billed $${n * 10} a year` : "per month, for the whole team"}
+                        {p.key === "custom"
+                          ? "monthly or yearly, whichever suits you"
+                          : yearly && n > 0 ? `per month, billed $${n * 10} a year` : "per month, for the whole team"}
                       </p>
                     </>
                   );
@@ -112,7 +116,7 @@ const PricingSection = () => {
                 {/* the same footer on every card, so the buttons line up */}
                 <div className="mt-8">
                   <Link
-                    href={p.key === "free" ? "/auth?mode=signup" : `/auth?mode=signup&plan=${p.key}`}
+                    href={p.key === "custom" ? "/demo?plan=custom" : p.key === "free" ? "/auth?mode=signup" : `/auth?mode=signup&plan=${p.key}`}
                     className={`block rounded-lg px-5 py-3 text-center text-sm font-semibold transition-colors ${
                       hot ? "bg-[#ff5018] text-white hover:bg-[#ff6a3a]" : "bg-[#381d2a] text-white hover:bg-[#ff5018]"
                     }`}
@@ -120,7 +124,7 @@ const PricingSection = () => {
                     {p.cta}
                   </Link>
                   <p className={`mt-2.5 text-center text-xs ${hot ? "text-white/70" : "text-[#1b1017]/60"}`}>
-                    {p.key === "free" ? "Free forever, no card needed" : `${TRIAL_DAYS}-day free trial, no card`}
+                    {p.key === "custom" ? "We reply within two working days" : p.key === "free" ? "Free forever, no card needed" : `${TRIAL_DAYS}-day free trial, no card`}
                   </p>
                   {(p.key === "growth" || p.key === "enterprise") && (
                     <p className="mt-1.5 text-center text-xs">
@@ -159,7 +163,7 @@ const PricingSection = () => {
             </tbody>
           </table>
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#1b1017]/70">
-            <Say t={"Every plan keeps full message history. The number of workspaces is per owner. Enterprise storage is 1 TB under fair use. Quick one-to-one calls from a direct message end after 15 minutes on every plan and don’t count as meetings. When a workspace reaches a limit, WebflowX tells you which one and shows the next plan."} p={"Every plan keeps all your messages. The number of team spaces is counted per owner. Enterprise file space is 1 TB under fair use. Quick one-to-one calls from a private message end after 15 minutes on every plan and don’t count as meetings. When you reach a limit, WebflowX tells you which one and shows the next plan."} />
+            <Say t={"Every plan keeps full message history. The number of workspaces is per owner. Enterprise storage is 250 GB under fair use. Quick one-to-one calls from a direct message end after 15 minutes on every plan and don’t count as meetings. When a workspace reaches a limit, WebflowX tells you which one and shows the next plan."} p={"Every plan keeps all your messages. The number of team spaces is counted per owner. Enterprise file space is 1 TB under fair use. Quick one-to-one calls from a private message end after 15 minutes on every plan and don’t count as meetings. When you reach a limit, WebflowX tells you which one and shows the next plan."} />
           </p>
         </div>
       </details>

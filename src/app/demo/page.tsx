@@ -4,7 +4,7 @@ import { CalendarCheck, MessagesSquare, ShieldCheck, Users } from "lucide-react"
 
 export const metadata: Metadata = {
   title: "Book a demo",
-  description: "See WebflowX with your own team's work in a short walkthrough. For teams of about 20 or more, or anyone choosing between Growth and Enterprise.",
+  description: "See WebflowX with your own team's work in a short walkthrough. For teams of about 20 or more, or anyone choosing between Growth, Enterprise and a Custom plan.",
   alternates: { canonical: "/demo" },
   openGraph: { title: "Book a demo | WebflowX", description: "A short walkthrough of WebflowX using your team's real work.", url: "/demo" },
 }
@@ -32,7 +32,7 @@ export default function DemoPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-[#a82d0a]">Book a demo</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">See it with your own team&apos;s work</h1>
         <p className="mt-5 max-w-xl text-lg text-[#1b1017]/75">
-          A short call with the people who build WebflowX. Best if your team is about 20 or more, or you are choosing between Growth and Enterprise. Small team? Starting free is quicker.
+          A short call with the people who build WebflowX. Best if your team is about 20 or more, or you are choosing between Growth, Enterprise and a Custom plan. Small team? Starting free is quicker.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-4">
           <a href={MAIL} className="inline-flex items-center gap-2 rounded-lg bg-[#ff5018] px-6 py-3 text-sm font-semibold text-white hover:bg-[#e6430f]">
