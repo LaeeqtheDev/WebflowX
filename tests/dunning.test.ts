@@ -66,6 +66,20 @@ describe("when a card fails", () => {
   })
 })
 
+describe("rows written before the stripeId rename", () => {
+  it("still validate, and the backfill gives them their new id", async () => {
+    const { t, ids } = await setup()
+    // the old shape: stripeId only. The schema must accept it, or the deploy is refused.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("billingAdjustments", { workspaceId: ids.ws, kind: "refund", stripeId: "re_old", chargeId: "ch_1", amount: 2900, currency: "usd", status: "succeeded", createdAt: 1 })
+    })
+    expect(await t.mutation(internal.billing.backfillAdjustmentIds, {})).toEqual({ fixed: 1 })
+    expect(await t.mutation(internal.billing.backfillAdjustmentIds, {})).toEqual({ fixed: 0 })
+    const rows = await t.run(async (ctx) => await ctx.db.query("billingAdjustments").collect())
+    expect(rows[0]).toMatchObject({ externalId: "re_old", provider: "stripe" })
+  })
+})
+
 describe("refunds and chargebacks through Polar", () => {
   it("shows a refund on the owner's billing screen", async () => {
     vi.useFakeTimers()

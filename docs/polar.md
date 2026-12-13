@@ -38,7 +38,7 @@ In Polar: **Settings → Webhooks → Add endpoint**.
 - **URL:** `https://<your-convex-deployment>.convex.site/polar/webhook`
   (the same host as the other integrations; find it in the Convex dashboard)
 - **Format:** Raw / Standard Webhooks
-- **Events:** everything beginning `subscription.`, plus `refund.created`, `refund.updated`, `order.refunded`, `dispute.created` and `dispute.updated` so refunds and chargebacks show on the owner's billing screen — created, active, updated, canceled, revoked,
+- **Events:** everything beginning `subscription.`, plus `refund.created`, `refund.updated`, `dispute.created` and `dispute.updated` so refunds and chargebacks show on the owner's billing screen — created, active, updated, canceled, revoked,
   uncanceled. Orders are acknowledged and ignored; the subscription is what decides a workspace's plan.
 - Copy the signing secret into `POLAR_WEBHOOK_SECRET`.
 

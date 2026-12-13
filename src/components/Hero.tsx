@@ -203,7 +203,7 @@ const Hero = () => {
             </a>
           </div>
           <p className="h-fade mt-4 text-[13px] text-white/55">
-            <Say t={"Dispatch and fleet teams run on it. Routelane says shift handovers went from 35–45 minutes to 10–15."} p={"Delivery and fleet teams use it. Routelane says shift handovers went from 35–45 minutes down to 10–15."} />
+            <Say t={"Built and used daily by North Foundry's own engineering team. They say turning calls into tracked tasks dropped from 45–60 minutes a week to 10–15."} p={"Used every day by the software team that builds it. They say turning calls into to-dos dropped from 45–60 minutes a week to 10–15."} />
           </p>
           <p className="h-fade mt-3 text-sm text-white/60"><Say t={"One flat price for the whole team, not per seat. Free for up to 10 people, full history, no card needed."} p={"One monthly price for the whole team, not for each person. Free for up to 10 people, keeps every old message, no bank card needed."} /></p>
         </div>

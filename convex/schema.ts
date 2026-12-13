@@ -175,7 +175,10 @@ const schema = defineSchema({
         kind: v.union(v.literal("refund"), v.literal("dispute")),
         // the provider's own id for it, and which provider: both can take payments
         provider: v.optional(v.union(v.literal("stripe"), v.literal("polar"))),
-        externalId: v.string(),
+        // externalId replaced stripeId. Rows written before the rename still carry stripeId only, so both stay
+        // optional until `billing.backfillAdjustmentIds` has run; readers use externalId ?? stripeId.
+        externalId: v.optional(v.string()),
+        stripeId: v.optional(v.string()),
         chargeId: v.string(),
         amount: v.number(),
         currency: v.string(),

@@ -7,7 +7,7 @@ import { CASE_STUDIES } from "@/lib/marketing-content";
 
 // Social proof in the customers' own words. Static, no client JS. Every line here comes from the team named,
 // so nothing is added, sharpened or invented: if a claim is not in their write-up, it is not on this page.
-const SHOWN = ["routelane", "arvex-fleet-solutions", "h2o-logistics"];
+const SHOWN = ["north-foundry", "routelane", "arvex-fleet-solutions"];
 const studies = SHOWN.map((slug) => CASE_STUDIES.find((c) => c.slug === slug)).filter((c) => c !== undefined);
 
 export default function Results() {
@@ -18,12 +18,12 @@ export default function Results() {
         <Reveal>
           <Label><Say t={"Teams already running on it"} p={"Teams already using it"} /></Label>
           <Heading className="mt-5 max-w-3xl">
-            <Say t={"Dispatch, fleet and delivery teams stopped chasing updates."} p={"Real teams stopped chasing people for updates."} />
+            <Say t={"Teams that stopped chasing updates."} p={"Real teams stopped chasing people for updates."} />
           </Heading>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-[#1b1017]/75">
             <Say
-              t={"These are operations teams where a missed detail costs money. Each one moved the conversation, the to-do and the document into the same workspace."}
-              p={"These are busy teams where a missed detail costs money. Each one put the chat, the to-do and the file in the same place."}
+              t={"The studio that builds WebflowX runs on it every day, and so do dispatch and fleet teams where a missed detail costs money. Each one moved the conversation, the to-do and the document into the same workspace."}
+              p={"The software team that builds WebflowX uses it every day, and so do delivery teams where a missed detail costs money. Each one put the chat, the to-do and the file in the same place."}
             />
           </p>
         </Reveal>
@@ -51,8 +51,8 @@ export default function Results() {
           <Link href="/auth?mode=signup" className="inline-flex items-center gap-2 rounded-lg bg-[#ff5018] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#e8430f]">
             <Say t={"Start free for your team"} p={"Start free for your team"} /> <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
-          <Link href="/use-cases/logistics-and-dispatch" className="text-sm font-semibold text-[#1b1017]/75 underline-offset-4 hover:underline">
-            <Say t={"For dispatch and logistics teams"} p={"For delivery and dispatch teams"} />
+          <Link href="/use-cases/software-teams" className="text-sm font-semibold text-[#1b1017]/75 underline-offset-4 hover:underline">
+            <Say t={"For software and product teams"} p={"For software teams"} />
           </Link>
           <Link href="/case-studies" className="text-sm font-semibold text-[#1b1017]/75 underline-offset-4 hover:underline">
             <Say t={"All customer stories"} p={"All customer stories"} />

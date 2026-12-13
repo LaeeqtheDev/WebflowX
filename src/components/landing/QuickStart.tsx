@@ -18,7 +18,7 @@ export default function QuickStart() {
           </p>
         </Reveal>
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {TEMPLATES.map((p) => (
+          {[...TEMPLATES].sort((a, b) => Number(b.key === "software") - Number(a.key === "software")).map((p) => (
             <li key={p.key} className="flex flex-col rounded-2xl border border-[#381d2a]/10 bg-white p-6 shadow-[0_1px_0_rgba(56,29,42,.04)]">
               <h3 className="text-[17px] font-semibold text-[#1b1017]">{p.name}</h3>
               <p className="mt-2 flex-1 text-[15px] leading-relaxed text-[#1b1017]/70">{p.description}</p>

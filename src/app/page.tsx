@@ -44,7 +44,7 @@ const jsonLd = {
       // Where we actually sell and support. No street address here: that belongs in a verified
       // Google Business Profile, and a made-up one does more harm than good.
       areaServed: [{ '@type': 'Country', name: 'United States' }, { '@type': 'Country', name: 'Pakistan' }, { '@type': 'Place', name: 'Worldwide, remote' }],
-      knowsAbout: ['team collaboration software', 'truck dispatch operations', 'fleet maintenance coordination', 'logistics coordination', 'AI meeting summaries'],
+      knowsAbout: ['team collaboration software', 'software team workflow', 'engineering team communication', 'AI meeting summaries', 'task management'],
     },
     {
       '@type': 'WebSite',
