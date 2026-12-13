@@ -2,42 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
-import { LiveKitRoom, RoomAudioRenderer, useLocalParticipant, useParticipants } from "@livekit/components-react"
-import { Headphones, Loader, Mic, MicOff, PhoneOff } from "lucide-react"
+import dynamic from "next/dynamic"
+import { Headphones, Loader, PhoneOff } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { useLimitHandler } from "@/hooks/use-limit-handler"
-import { cn } from "@/lib/utils"
 import { api } from "../../../convex/_generated/api"
 import { Id } from "../../../convex/_generated/dataModel"
 
 const BEAT_MS = 25_000
 
-// Mute button and speaking dots, shown only while connected (needs the LiveKit room around it).
-const InCall = ({ people }: { people: { memberId: string; name: string }[] }) => {
-    const { localParticipant, isMicrophoneEnabled } = useLocalParticipant()
-    const speaking = new Set(useParticipants().filter((p) => p.isSpeaking).map((p) => p.identity))
-    return (
-        <>
-            <RoomAudioRenderer />
-            <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                {people.map((p) => (
-                    <li key={p.memberId} className="flex items-center gap-1.5 text-xs font-medium text-ink/80">
-                        <span aria-hidden className={cn("size-2 rounded-full", speaking.has(p.memberId) ? "bg-emerald-500" : "bg-ink/25")} />
-                        <span className="truncate">{p.name}</span>
-                        {speaking.has(p.memberId) && <span className="sr-only">is speaking</span>}
-                    </li>
-                ))}
-            </ul>
-            <Button type="button" size="sm" variant="outline" className="h-9 gap-1.5 rounded-lg"
-                aria-pressed={!isMicrophoneEnabled}
-                onClick={() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => toast.error("Couldn't reach your microphone. Check the browser's permission."))}>
-                {isMicrophoneEnabled ? <Mic className="size-4" /> : <MicOff className="size-4 text-red-600" />}
-                {isMicrophoneEnabled ? "Mute" : "Unmute"}
-            </Button>
-        </>
-    )
-}
+// Loaded only once someone joins, so opening a channel never downloads the call code.
+const VoiceCall = dynamic(() => import("./voice-call").then((m) => m.VoiceCall), {
+    ssr: false,
+    loading: () => <Loader aria-label="Connecting" className="size-4 animate-spin text-brand" />,
+})
 
 export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
     const info = useQuery(api.voice.who, { channelId })
@@ -107,12 +86,7 @@ export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                 <p className="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink"><Headphones aria-hidden className="size-4 text-brand" />Voice room</p>
                 {inCall ? (
-                    <LiveKitRoom token={conn.token} serverUrl={conn.url} connect audio video={false}
-                        onDisconnected={() => { if (live.current) void hangUp() }}
-                        onMediaDeviceFailure={() => toast.error("Couldn't reach your microphone. Check the browser's permission.")}
-                        className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <InCall people={people} />
-                    </LiveKitRoom>
+                    <VoiceCall conn={conn} people={people} onDisconnected={() => { if (live.current) void hangUp() }} />
                 ) : (
                     <ul className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs font-medium text-ink/80">
                         {people.map((p) => <li key={p.memberId} className="truncate">{p.name}</li>)}

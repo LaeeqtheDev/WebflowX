@@ -18,7 +18,7 @@ const timed = async (name: string, run: () => Promise<unknown>): Promise<Check> 
         await Promise.race([run(), new Promise((_, no) => setTimeout(() => no(new Error("timed out")), TIMEOUT_MS))])
         return { name, ok: true, ms: Date.now() - started }
     } catch (e) {
-        return { name, ok: false, ms: Date.now() - started, note: e instanceof Error ? e.message : "failed" }
+        return { name, ok: false, ms: Date.now() - started, note: e instanceof Error && e.message === "timed out" ? "timed out" : "unreachable" }
     }
 }
 
