@@ -195,7 +195,7 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
   const tabs: { id: Tab; label: string; hint: string; icon: typeof Settings2; show: boolean }[] = [
     { id: "general", label: "General", hint: "Name, photo, security and data", icon: Settings2, show: true },
     { id: "members", label: "Members", hint: `${members ? members.length : "…"} ${members?.length === 1 ? "person" : "people"} in this workspace`, icon: Users, show: true },
-    { id: "roles", label: "Roles & permissions", hint: "Choose what each role is allowed to do", icon: KeyRound, show: perms.isAdmin },
+    { id: "roles", label: "Roles & permissions", hint: "Choose what each role is allowed to do", icon: KeyRound, show: perms.isOwner },
     { id: "integrations", label: "Integrations", hint: "API keys, webhooks and GitHub", icon: Plug, show: perms.isAdmin },
     { id: "audit", label: "Audit log", hint: "The latest 500 admin actions, searchable and exportable", icon: ScrollText, show: perms.isAdmin },
     { id: "import", label: "Import", hint: "Bring in channels from Slack or Discord, or pages from Notion", icon: Upload, show: perms.isAdmin },

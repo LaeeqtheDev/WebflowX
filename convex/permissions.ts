@@ -170,7 +170,8 @@ export const setRolePermissions = mutation({
     },
     handler: async (ctx, args) => {
         const { member, workspace } = await requireActor(ctx, args.workspaceId)
-        if (!isAdminLike(workspace, member)) throw new ConvexError("Only the owner or an admin can change permissions")
+        // Roles decide what everyone else can do, so only the person who owns the workspace writes them.
+        if (!isOwner(workspace, member)) throw new ConvexError("Only the workspace owner can change what a role is allowed to do")
 
         const next = Array.from(new Set(clean(args.permissions)))
         const legacy = workspace.permsVersion !== 2
@@ -219,7 +220,7 @@ export const saveCustomRole = mutation({
     },
     handler: async (ctx, args) => {
         const { member, workspace } = await requireActor(ctx, args.workspaceId)
-        if (!isAdminLike(workspace, member)) throw new ConvexError("Only the owner or an admin can manage roles")
+        if (!isOwner(workspace, member)) throw new ConvexError("Only the workspace owner can create or change roles")
         const name = args.name.trim().replace(/\s+/g, " ")
         if (name.length < 2 || name.length > 30) throw new ConvexError("Role names must be 2 to 30 characters")
         if (["owner", "admin", "moderator", "member"].includes(name.toLowerCase())) throw new ConvexError("That name is reserved")
@@ -246,7 +247,7 @@ export const deleteCustomRole = mutation({
     args: { workspaceId: v.id("workspaces"), id: v.string() },
     handler: async (ctx, args) => {
         const { member, workspace } = await requireActor(ctx, args.workspaceId)
-        if (!isAdminLike(workspace, member)) throw new ConvexError("Only the owner or an admin can manage roles")
+        if (!isOwner(workspace, member)) throw new ConvexError("Only the workspace owner can create or change roles")
         const role = workspace.customRoles?.find((r) => r.id === args.id)
         if (!role) throw new ConvexError("Role not found")
         await ctx.db.patch(args.workspaceId, { customRoles: (workspace.customRoles ?? []).filter((r) => r.id !== args.id) })

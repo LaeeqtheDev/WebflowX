@@ -3,7 +3,9 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { forgetLocation, rememberLocation } from "@/lib/last-location";
+import { forgetLocation, rememberLocation } from "@/lib/last-location"
+import { useQuery } from "convex/react"
+import { api } from "../../../../../../../convex/_generated/api";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
 import { useGetChannels } from "@/features/channels/api/use-get-channels";
 import { recallMessages, rememberMessages } from "@/lib/message-cache";
@@ -37,12 +39,13 @@ const ChannelView = ({ channelId }: { channelId: Id<"channels"> }) => {
     const firstPage = status === "LoadingFirstPage"
     const results = firstPage ? recallMessages<typeof live[number]>(channelId) ?? [] : live
     useEffect(() => { if (!firstPage) rememberMessages(channelId, live) }, [firstPage, live, channelId])
+    const me = useQuery(api.users.current)
     const found = !!channel
     useEffect(() => {
         if (channelLoading) return
-        if (found) rememberLocation(pathname)
+        if (found) rememberLocation(pathname, me?._id)
         else forgetLocation()
-    }, [found, channelLoading, pathname])
+    }, [found, channelLoading, pathname, me?._id])
 
     if(channelLoading) 
     return(
