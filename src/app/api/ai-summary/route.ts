@@ -89,7 +89,7 @@ Write a 2-3 sentence overview of the meeting's purpose and outcome.`
             shortened = true
             reply = await ask(`${transcript.slice(0, SHORT_TRANSCRIPT / 2)}\n\n[... middle of the meeting left out ...]\n\n${transcript.slice(-SHORT_TRANSCRIPT / 2)}`)
         }
-        await recordAiUsage(authToken, reply)
+        await recordAiUsage(authToken, reply, { meetingId })
 
         const text = reply.message.content
         if (!text) {

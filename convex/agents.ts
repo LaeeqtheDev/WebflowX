@@ -13,6 +13,7 @@ import { notify } from "./notifications"
 import { emit, plainToDelta } from "./integrations"
 import { MAX, deltaToText, snippetOf } from "./validate"
 import { noteReplyAdded } from "./messageHelpers"
+import { addSpend, monthOf } from "./aiSpend"
 import { addUsage } from "./aiBudget"
 
 // AI agents that work inside a workspace. They act for the admin who switched them on, and in "suggest" mode
@@ -423,11 +424,10 @@ export const overview = query({
             },
             usage: {
                 used: month.filter((r) => !r.sample).length, limit, plan,
-                // what the AI cost this month (admins only): an estimate from the tokens each run used
-                ...(admin ? {
-                    costUsd: Math.round(month.reduce((sum, r) => sum + (r.costUsd ?? 0), 0) * 100) / 100,
-                    tokens: month.reduce((sum, r) => sum + (r.tokensIn ?? 0) + (r.tokensOut ?? 0), 0),
-                } : {}),
+                // What this workspace's AI cost us this month (admins only). It comes from the aiSpend ledger
+                // rather than from the runs, so it counts the writing assistant, meeting summaries, decision
+                // extraction and the weekly digest too, not only the agent runs listed below.
+                ...(admin ? await workspaceSpend(ctx, args.workspaceId) : {}),
             },
             runs: await Promise.all(runs.map((r) => describeRun(ctx, r))),
         }
@@ -1170,12 +1170,24 @@ export const finishRun = internalMutation({
     },
 })
 
+// This month's AI cost and tokens for one workspace, from the ledger every AI path writes to.
+const workspaceSpend = async (ctx: QueryCtx, workspaceId: Id<"workspaces">) => {
+    const row = await ctx.db
+        .query("aiSpend")
+        .withIndex("by_workspace_month", (q) => q.eq("workspaceId", workspaceId).eq("month", monthOf()))
+        .unique()
+        .catch(() => null)
+    return { costUsd: Math.round((row?.costUsd ?? 0) * 100) / 100, tokens: row?.tokens ?? 0 }
+}
+
 export const recordUsage = internalMutation({
     args: { runId: v.id("agentRuns"), model: v.string(), tokensIn: v.number(), tokensOut: v.number(), costUsd: v.number() },
     handler: async (ctx, args) => {
         await addUsage(ctx, args.model, args.tokensIn + args.tokensOut)
         const run = await ctx.db.get(args.runId)
         if (!run) return null
+        // and against this workspace's own month, so we can tell which customer our AI bill belongs to
+        await addSpend(ctx, run.workspaceId, args.tokensIn + args.tokensOut, args.costUsd)
         await ctx.db.patch(run._id, {
             model: args.model,
             tokensIn: (run.tokensIn ?? 0) + args.tokensIn,

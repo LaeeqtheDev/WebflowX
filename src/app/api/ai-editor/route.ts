@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
             requireComplete: true,
             timeoutMs: 25_000,
         })
-        await recordAiUsage(authToken, reply)
+        await recordAiUsage(authToken, reply, { workspaceId: workspaceId as Id<"workspaces"> })
 
         return NextResponse.json({ result: reply.message.content ?? "" })
     } catch (e) {
