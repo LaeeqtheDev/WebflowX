@@ -79,9 +79,9 @@ const PLANS: {
         key: "enterprise",
         label: "Enterprise",
         price: 399,
-        tagline: "For organisations with no ceiling.",
+        tagline: "For whole companies.",
         icon: Building20Regular,
-        features: ["Unlimited workspaces", "Unlimited members", "Unlimited channels", "Unlimited pages and database rows", "200 meetings / month", "150 AI summaries / month", "Unlimited notes", "Unlimited guests + integrations", "Email support"],
+        features: ["25 workspaces", "500 members", "200 channels", "2,000 pages", "250,000 database rows", "200 meetings / month", "150 AI summaries / month", "250 GB of storage", "100 guests + integrations", "Email support"],
     },
 ]
 

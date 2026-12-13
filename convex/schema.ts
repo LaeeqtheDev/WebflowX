@@ -99,7 +99,9 @@ const schema = defineSchema({
                 v.literal("free"),
                 v.literal("startup"),
                 v.literal("growth"),
-                v.literal("enterprise")
+                v.literal("enterprise"),
+                // agreed by hand with the owner, never sold through checkout
+                v.literal("custom")
             )
         ),
         // team apps switched on from the Apps page (ids like "ideas", "kudos", "pulse")

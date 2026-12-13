@@ -1,7 +1,7 @@
 import { QueryCtx } from "./_generated/server"
 import { Id } from "./_generated/dataModel"
 
-export type Plan = "free" | "startup" | "growth" | "enterprise"
+export type Plan = "free" | "startup" | "growth" | "enterprise" | "custom"
 
 export const PLANS = {
     free: {
@@ -88,6 +88,38 @@ export const PLANS = {
     enterprise: {
         name: "Enterprise",
         price: 399,
+        // Nothing here is unlimited any more. A 400-seat company on $399 would cost more to serve than it pays,
+        // so the big buyers go to Custom, where the price is agreed before the limits are.
+        workspaces: 25,
+        members: 500,
+        guests: 100,
+        channels: 200,
+        personalNotes: 2_000,
+        workspaceNotes: 2_000,
+        docs: 2_000,
+        dbRows: 250_000,
+        meetings: 200,   // meetings and AI summaries cost real money per use, so even Enterprise has a (generous) cap
+        aiSummaries: 150,
+        agentRuns: 1_000,
+        apiKeys: 50,
+        incomingHooks: 100,
+        outgoingHooks: 50,
+        githubHooks: 25,
+        storageMb: 250_000, // 250 GB
+        voiceMinutes: 50_000,
+        transcriptMinutes: 10_000,
+        meetingMinutes: 300,
+        meetingPeople: 100,
+        aiEdits: 5_000,
+        recurring: 200,
+        rules: 200,
+    },
+    // Not for sale on the site: an owner sets this by hand after agreeing a price, so the cost is covered by the
+    // contract rather than by a cap. The metered services still have a ceiling high enough never to be met by a
+    // real team, so a mistyped plan can't run up a bill with no top.
+    custom: {
+        name: "Custom",
+        price: -1, // "let's talk"
         workspaces: -1,
         members: -1,
         guests: -1,
@@ -96,19 +128,19 @@ export const PLANS = {
         workspaceNotes: -1,
         docs: -1,
         dbRows: -1,
-        meetings: 200,   // meetings and AI summaries cost real money per use, so even Enterprise has a (generous) cap
-        aiSummaries: 150,
-        agentRuns: 1_000,
+        meetings: 2_000,
+        aiSummaries: 1_500,
+        agentRuns: 10_000,
         apiKeys: -1,
         incomingHooks: -1,
         outgoingHooks: -1,
         githubHooks: -1,
-        storageMb: 1_000_000, // 1 TB fair use
-        voiceMinutes: 50_000,
-        transcriptMinutes: 10_000,
-        meetingMinutes: 300,
-        meetingPeople: 100,
-        aiEdits: 5_000,
+        storageMb: 2_000_000, // 2 TB fair use
+        voiceMinutes: 500_000,
+        transcriptMinutes: 100_000,
+        meetingMinutes: 1_440,
+        meetingPeople: 300,
+        aiEdits: 50_000,
         recurring: -1,
         rules: -1,
     },
@@ -124,7 +156,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const historyCutoff = (_plan?: string): number | null => null
 
 export const getPlan = (plan?: string): Plan => {
-    if (plan === "startup" || plan === "growth" || plan === "enterprise") return plan
+    if (plan === "startup" || plan === "growth" || plan === "enterprise" || plan === "custom") return plan
     return "free"
 }
 
@@ -132,7 +164,7 @@ export const getPlan = (plan?: string): Plan => {
 // (guests don't count), so a full workspace doesn't hit the wall on day one. Enterprise has plenty already.
 // Free stays a flat allowance however many people join: every run costs us money, and a 50-person free
 // workspace would otherwise run up a bill before anyone has paid anything.
-export const RUNS_PER_PERSON: Record<Plan, number> = { free: 0, startup: 2, growth: 4, enterprise: 0 }
+export const RUNS_PER_PERSON: Record<Plan, number> = { free: 0, startup: 2, growth: 4, enterprise: 0, custom: 0 }
 
 // A new free workspace gets a bigger allowance for its first two weeks. Five runs a month is the right
 // long-run price for us, but it is the wrong number for someone deciding whether this is worth paying for:

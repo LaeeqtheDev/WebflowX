@@ -23,7 +23,8 @@ export const PLANS = [
   { name: "Free", price: "0", blurb: "Up to 10 members and 5 channels, full message history." },
   { name: "Startup", price: "49", blurb: "Per workspace per month. API keys, incoming webhooks and 5 guests." },
   { name: "Growth", price: "129", blurb: "Per workspace per month. Outgoing webhooks, GitHub connection, required two-step verification." },
-  { name: "Enterprise", price: "399", blurb: "Per workspace per month. No limit on members, workspaces, channels, pages or database rows." },
+  { name: "Enterprise", price: "399", blurb: "Per workspace per month. Up to 500 members across 25 workspaces, 250 GB of storage." },
+  { name: "Custom", price: "", blurb: "For more than 500 people, or limits of your own. We agree the price and the limits with you." },
 ] as const
 
 export const FEATURES: Page[] = [
@@ -71,7 +72,7 @@ export const FEATURES: Page[] = [
     lead: "Write and edit pages, spreadsheets and databases with your team in real time, next to the chat and tasks that refer to them.",
     sections: [
       { title: "Edit together", body: "Collaborative pages and spreadsheets update live for everyone who has them open, so there is one current version.", points: ["Real-time collaborative pages", "Spreadsheets and databases", "Personal notes that stay private"] },
-      { title: "Limits are per workspace", body: "Plans set limits on notes, pages and database rows per workspace. Enterprise has no limit on pages or database rows." },
+      { title: "Limits are per workspace", body: "Plans set limits on notes, pages and database rows per workspace. Enterprise allows 2,000 pages and 250,000 database rows; Custom lifts them by agreement." },
     ],
     faqs: [
       { q: "Are personal notes visible to admins?", a: "Workspace exports leave out other people's personal notes, direct messages and channels the exporter cannot open." },
@@ -326,7 +327,7 @@ export const COMPARISONS: Compare[] = [
 ]
 
 export const SITE_FAQS: Faq[] = [
-  { q: "How much does WebflowX cost?", a: "There are four plans per workspace per month: Free ($0), Startup ($49), Growth ($129) and Enterprise ($399)." },
+  { q: "How much does WebflowX cost?", a: "There are four plans per workspace per month: Free ($0), Startup ($49), Growth ($129) and Enterprise ($399). Above 500 people there is a Custom plan, priced with you." },
   { q: "Is pricing per seat?", a: "No. Plans are priced per workspace, with member limits that rise with the plan." },
   { q: "Is there a WebflowX mobile app?", a: "Not in the app stores yet. WebflowX works in a phone's browser and can be installed to the home screen as an app with push notifications." },
   { q: "Where is WebflowX data stored?", a: "In one deployment in the United States (US East). Choosing a region isn't available yet." },
@@ -340,6 +341,15 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-20",
+    title: "Enterprise now has real numbers, and a new Custom plan above it",
+    points: [
+      "Enterprise is no longer unlimited: up to 500 people across 25 workspaces, 200 channels, 2,000 pages, 250,000 database rows and 250 GB of storage.",
+      "Everything metered stays as it was on Enterprise: 200 meetings, 150 AI summaries, 1,000 agent runs, 50,000 voice minutes and 10,000 caption minutes a month.",
+      "A Custom plan sits above it for teams bigger than 500 people, or anyone who needs limits of their own. It is not sold through checkout: we agree the limits and the price with you.",
+    ],
+  },
   {
     date: "2026-12-19",
     title: "New prices, and better control of who can do what",
@@ -391,7 +401,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Your own automation rules and Discord import",
     points: [
       "On the Agents page, make rules like \"when a task is completed, post in #general\" or \"when a meeting ends, add a recap to-do\", or start from a ready-made one.",
-      "Every plan includes rules: 3 on Free, 15 on Startup, 50 on Growth and unlimited on Enterprise.",
+      "Every plan includes rules: 3 on Free, 15 on Startup, 50 on Growth and 200 on Enterprise.",
       "Import channel history from Discord (DiscordChatExporter JSON) next to Slack and Notion.",
     ],
   },

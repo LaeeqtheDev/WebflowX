@@ -1,6 +1,6 @@
 // Mirrors convex/limits.ts so the UI can describe plans without importing server code.
 // Keep in sync with PLANS there (and the cards in more-modal.tsx).
-export type PlanKey = "free" | "startup" | "growth" | "enterprise"
+export type PlanKey = "free" | "startup" | "growth" | "enterprise" | "custom"
 
 export type LimitFeature =
     | "workspaces" | "members" | "channels" | "personalNotes" | "workspaceNotes"
@@ -39,14 +39,20 @@ type PlanLimits = {
     recurring: number
 }
 
+// The self-serve ladder, used to work out what someone's next plan is. Custom sits off it on purpose:
+// it is agreed with us, not bought, so nobody is ever told to "upgrade to Custom".
 export const PLAN_ORDER: PlanKey[] = ["free", "startup", "growth", "enterprise"]
+// Every plan in the order the pricing page shows them
+export const PLANS_SHOWN: PlanKey[] = [...PLAN_ORDER, "custom"]
 
 // -1 means unlimited
 export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
     free: { name: "Free", price: 0, workspaces: 1, members: 10, channels: 5, personalNotes: 10, workspaceNotes: 20, docs: 10, dbRows: 300, meetings: 3, aiSummaries: 1, agentRuns: 5, guests: 0, apiKeys: 0, incomingHooks: 0, outgoingHooks: 0, githubHooks: 0, storageMb: 100, voiceMinutes: 120, transcriptMinutes: 60, meetingMinutes: 40, meetingPeople: 5, aiEdits: 20, rules: 3, recurring: 2 },
     startup: { name: "Startup", price: 49, workspaces: 3, members: 75, channels: 20, personalNotes: 50, workspaceNotes: 100, docs: 100, dbRows: 5_000, meetings: 20, aiSummaries: 10, agentRuns: 50, guests: 5, apiKeys: 3, incomingHooks: 5, outgoingHooks: 0, githubHooks: 0, storageMb: 5_000, voiceMinutes: 3_000, transcriptMinutes: 600, meetingMinutes: 90, meetingPeople: 12, aiEdits: 300, rules: 15, recurring: 10 },
     growth: { name: "Growth", price: 129, workspaces: 10, members: 150, channels: 50, personalNotes: -1, workspaceNotes: -1, docs: 500, dbRows: 50_000, meetings: 50, aiSummaries: 30, agentRuns: 200, guests: 25, apiKeys: 10, incomingHooks: 20, outgoingHooks: 10, githubHooks: 5, storageMb: 50_000, voiceMinutes: 12_000, transcriptMinutes: 2_400, meetingMinutes: 180, meetingPeople: 30, aiEdits: 1_000, rules: 50, recurring: 50 },
-    enterprise: { name: "Enterprise", price: 399, workspaces: -1, members: -1, channels: -1, personalNotes: -1, workspaceNotes: -1, docs: -1, dbRows: -1, meetings: 200, aiSummaries: 150, agentRuns: 1_000, guests: -1, apiKeys: -1, incomingHooks: -1, outgoingHooks: -1, githubHooks: -1, storageMb: 1_000_000, voiceMinutes: 50_000, transcriptMinutes: 10_000, meetingMinutes: 300, meetingPeople: 100, aiEdits: 5_000, rules: -1, recurring: -1 },
+    enterprise: { name: "Enterprise", price: 399, workspaces: 25, members: 500, channels: 200, personalNotes: 2_000, workspaceNotes: 2_000, docs: 2_000, dbRows: 250_000, meetings: 200, aiSummaries: 150, agentRuns: 1_000, guests: 100, apiKeys: 50, incomingHooks: 100, outgoingHooks: 50, githubHooks: 25, storageMb: 250_000, voiceMinutes: 50_000, transcriptMinutes: 10_000, meetingMinutes: 300, meetingPeople: 100, aiEdits: 5_000, rules: 200, recurring: 200 },
+    // price -1 means "let's talk": agreed with us, never bought through checkout
+    custom: { name: "Custom", price: -1, workspaces: -1, members: -1, channels: -1, personalNotes: -1, workspaceNotes: -1, docs: -1, dbRows: -1, meetings: 2_000, aiSummaries: 1_500, agentRuns: 10_000, guests: -1, apiKeys: -1, incomingHooks: -1, outgoingHooks: -1, githubHooks: -1, storageMb: 2_000_000, voiceMinutes: 500_000, transcriptMinutes: 100_000, meetingMinutes: 1_440, meetingPeople: 300, aiEdits: 50_000, rules: -1, recurring: -1 },
 }
 
 export type LimitInfo = {
@@ -79,7 +85,7 @@ export const FEATURE_META: Record<string, { noun: string; singular: string; peri
 }
 
 const toPlan = (p?: string): PlanKey | "unknown" =>
-    p === "free" || p === "startup" || p === "growth" || p === "enterprise" ? p : "unknown"
+    p === "free" || p === "startup" || p === "growth" || p === "enterprise" || p === "custom" ? p : "unknown"
 
 export const parseLimitError = (message: string): LimitInfo | null => {
     const at = message.indexOf("LIMIT_REACHED:")
