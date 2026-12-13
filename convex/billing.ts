@@ -35,8 +35,13 @@ export const get = query({
         if (!w) return null
         // Polar first: it is the one that can actually take money, because Stripe does not support
         // businesses based in Pakistan. Stripe stays wired up for the day that changes.
-        const viaPolar = polarConfigured()
-        const configured = viaPolar || (!!process.env.STRIPE_SECRET_KEY && PAID.every((p) => !!priceEnv(p, "month")))
+        // Which provider this workspace pays through. A workspace already on Stripe keeps using Stripe
+        // even once Polar is configured, or its owner could not reach the portal to cancel: the Polar
+        // portal needs a Polar customer, which a Stripe workspace has never had.
+        const existing = w.billingProvider ?? (w.stripeSubscriptionId ? "stripe" : w.polarSubscriptionId ? "polar" : null)
+        const viaPolar = existing ? existing === "polar" : polarConfigured()
+        const stripeReady = !!process.env.STRIPE_SECRET_KEY && PAID.every((p) => !!priceEnv(p, "month"))
+        const configured = viaPolar ? polarConfigured() : stripeReady
         // refunds and disputes are shown to the owner only
         const adjustments = w.userId !== userId ? [] : await ctx.db
             .query("billingAdjustments")
@@ -123,7 +128,9 @@ export const applySubscription = internalMutation({
         if (!w) return "no-workspace"
 
         const live = ["active", "trialing", "past_due"].includes(args.status)
-        const ended = ["canceled", "unpaid", "incomplete_expired", "paused"].includes(args.status)
+        // trial_ended is Polar's: a trial that ran out without a card. It leaves no paid subscription
+        // behind, so treating it as anything but ended would hand out a paid plan for nothing.
+        const ended = ["canceled", "unpaid", "incomplete_expired", "paused", "trial_ended", "revoked", "expired"].includes(args.status)
         // a different, older subscription ending must not downgrade a workspace that has moved to a new one
         const currentSubscription = polar ? w.polarSubscriptionId : w.stripeSubscriptionId
         if (ended && currentSubscription && currentSubscription !== args.subscriptionId) {
