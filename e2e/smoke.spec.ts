@@ -103,9 +103,13 @@ test("sitemap, robots, llms.txt and health respond", async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text()
   for (const bot of ["OAI-SearchBot", "GPTBot", "ClaudeBot", "PerplexityBot"]) expect(robots).toContain(bot)
   expect(await (await request.get("/llms.txt")).text()).toContain("# WebflowX")
+  // 200 when every dependency answers, 503 when one does not, which is what an uptime monitor watches.
+  // In CI the backend is a placeholder, so only the shape is checked here.
   const health = await request.get("/api/health")
-  expect(health.status()).toBe(200)
-  expect((await health.json()).ok).toBe(true)
+  expect([200, 503]).toContain(health.status())
+  const body = await health.json()
+  expect(body.service).toBe("webflowx-web")
+  expect(body.checks.map((c: { name: string }) => c.name)).toContain("database")
 })
 
 test("sign-in page loads under the strict nonce CSP and is not indexable", async ({ page }) => {

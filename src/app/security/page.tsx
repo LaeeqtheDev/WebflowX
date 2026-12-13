@@ -23,7 +23,7 @@ const done = [
 
 const notYet = [
   "SOC 2 or ISO 27001 certification. We have not been audited against either.",
-  "A contractual uptime SLA, or a public status page with uptime history.",
+  "A contractual uptime SLA, or uptime history. There is a live status page at /status, but it shows only how things are right now.",
   "SAML single sign-on and SCIM provisioning. Google and GitHub sign-in are available today.",
   "Choice of data region. Workspace data is stored in one US deployment (see Trust).",
   "Customer-managed encryption keys.",

@@ -351,6 +351,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    date: "2026-12-21",
+    title: "A status page, and repeating tasks that keep their hour",
+    points: [
+      "There is a status page at /status that checks, as you open it, whether the app and the database behind it are working.",
+      "Repeating tasks now remember the timezone they were set in, so \"every Monday at 9\" stays at 9 when the clocks change. Rules saved before this keep working as they did.",
+    ],
+  },
+  {
     date: "2026-12-19",
     title: "New prices, and better control of who can do what",
     points: [

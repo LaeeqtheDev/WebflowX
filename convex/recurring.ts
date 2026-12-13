@@ -17,7 +17,8 @@ export const MAX_CHECKLIST = 30
 
 type Every = "day" | "week" | "month"
 
-// The next time after `after` that matches the schedule (all in UTC; the screen converts from local time).
+// The next time after `after` that matches the schedule, in UTC. Kept for rules saved before we
+// recorded a timezone, where the hour was converted to UTC once and then drifted with the clocks.
 export const nextRun = (every: Every, hourUTC: number, weekday: number | undefined, dayOfMonth: number | undefined, after: number) => {
     const d = new Date(after)
     d.setUTCMinutes(0, 0, 0)
@@ -32,6 +33,64 @@ export const nextRun = (every: Every, hourUTC: number, weekday: number | undefin
     }
     return after + 7 * DAY
 }
+
+// --- Schedules that keep their hour when the clocks change -------------------------------------
+//
+// A rule saved as "9am UTC" is 9am in London in winter and 10am in summer. Storing the person's
+// timezone and the hour they picked means we work out the instant afresh each time, so "every
+// Monday at 9" stays 9 all year, wherever they are.
+
+const zoned = (t: number, tz: string) => {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz, hour12: false,
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }).formatToParts(new Date(t))
+    const at = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+    return { y: at("year"), m: at("month"), d: at("day"), hour: at("hour") % 24, minute: at("minute"), second: at("second") }
+}
+
+/** How far ahead of UTC the zone is at that instant, in milliseconds. */
+const offsetAt = (t: number, tz: string) => {
+    const p = zoned(t, tz)
+    return Date.UTC(p.y, p.m - 1, p.d, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000
+}
+
+/** The instant when the clock in `tz` reads this date at this hour. Two passes settle a clock change. */
+const instantOf = (y: number, m: number, d: number, hour: number, tz: string) => {
+    const wall = Date.UTC(y, m - 1, d, hour)
+    let t = wall
+    for (let i = 0; i < 2; i++) t = wall - offsetAt(t, tz)
+    return t
+}
+
+export const nextRunIn = (every: Every, hour: number, weekday: number | undefined, dayOfMonth: number | undefined, tz: string, after: number) => {
+    try {
+        const here = zoned(after, tz)
+        const calendar = Date.UTC(here.y, here.m - 1, here.d)
+        for (let i = 0; i < 400; i++) {
+            const day = new Date(calendar + i * DAY)
+            const t = instantOf(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), hour, tz)
+            if (t <= after) continue
+            if (every === "day") return t
+            if (every === "week" && day.getUTCDay() === (weekday ?? 1)) return t
+            if (every === "month" && day.getUTCDate() === (dayOfMonth ?? 1)) return t
+        }
+        return after + 7 * DAY
+    } catch {
+        // an unknown zone name, or a runtime without the timezone data: fall back to the old behaviour
+        return nextRun(every, hour, weekday, dayOfMonth, after)
+    }
+}
+
+/** Works out when a rule next fires, using its timezone when it has one. */
+type Schedule = {
+    every: Every; hourUTC: number; weekday?: number; dayOfMonth?: number
+    timeZone?: string; localHour?: number; localWeekday?: number; localDayOfMonth?: number
+}
+export const nextRunOf = (r: Schedule, after: number) =>
+    r.timeZone
+        ? nextRunIn(r.every, r.localHour ?? r.hourUTC, r.localWeekday ?? r.weekday, r.localDayOfMonth ?? r.dayOfMonth, r.timeZone, after)
+        : nextRun(r.every, r.hourUTC, r.weekday, r.dayOfMonth, after)
 
 export const cleanChecklist = (items: string[] | undefined) => {
     const out = (items ?? []).map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean)
@@ -49,7 +108,7 @@ export const list = query({
         const rules = await Promise.all(rows.map(async (r) => {
             const m = r.assigneeId ? await ctx.db.get(r.assigneeId) : null
             const u = m ? await ctx.db.get(m.userId) : null
-            return { _id: r._id, title: r.title, every: r.every, weekday: r.weekday ?? null, dayOfMonth: r.dayOfMonth ?? null, hourUTC: r.hourUTC, priority: r.priority, assigneeId: r.assigneeId ?? null, assigneeName: u?.name ?? null, checklist: r.checklist ?? [], nextRunAt: r.nextRunAt, enabled: r.enabled }
+            return { _id: r._id, title: r.title, every: r.every, weekday: r.weekday ?? null, dayOfMonth: r.dayOfMonth ?? null, hourUTC: r.hourUTC, timeZone: r.timeZone ?? null, localHour: r.localHour ?? null, localWeekday: r.localWeekday ?? null, localDayOfMonth: r.localDayOfMonth ?? null, priority: r.priority, assigneeId: r.assigneeId ?? null, assigneeName: u?.name ?? null, checklist: r.checklist ?? [], nextRunAt: r.nextRunAt, enabled: r.enabled }
         }))
         const { limit } = await checkLimit(ctx, args.workspaceId, "recurring", rows.length)
         return { canManage: hasPermission(a.workspace, a.member, "manageContent"), rules, limit }
@@ -60,6 +119,8 @@ export const save = mutation({
     args: {
         workspaceId: v.id("workspaces"), id: v.optional(v.id("recurringTasks")),
         title: v.string(), every: everyV, hourUTC: v.number(), weekday: v.optional(v.number()), dayOfMonth: v.optional(v.number()),
+        // what the person picked on their own clock, and where that clock is: keeps the hour through a clock change
+        timeZone: v.optional(v.string()), localHour: v.optional(v.number()), localWeekday: v.optional(v.number()), localDayOfMonth: v.optional(v.number()),
         priority: priorityV, assigneeId: v.optional(v.id("members")), checklist: v.optional(v.array(v.string())), enabled: v.boolean(),
     },
     handler: async (ctx, args) => {
@@ -73,22 +134,29 @@ export const save = mutation({
             const m = await ctx.db.get(args.assigneeId)
             if (!m || m.workspaceId !== args.workspaceId || m.role === "guest") throw new ConvexError("Assignee is not in this workspace")
         }
+        const localHour = args.localHour
+        if (localHour !== undefined && (!Number.isInteger(localHour) || localHour < 0 || localHour > 23)) throw new ConvexError("Pick a time of day")
+        const timeZone = text(args.timeZone ?? "", 64, "Time zone", { collapse: true }) || undefined
         const fields = {
             title, every: args.every, hourUTC: args.hourUTC,
             weekday: args.every === "week" ? args.weekday : undefined, dayOfMonth: args.every === "month" ? args.dayOfMonth : undefined,
+            timeZone,
+            localHour: timeZone ? localHour ?? args.hourUTC : undefined,
+            localWeekday: timeZone && args.every === "week" ? args.localWeekday ?? args.weekday : undefined,
+            localDayOfMonth: timeZone && args.every === "month" ? args.localDayOfMonth ?? args.dayOfMonth : undefined,
             priority: args.priority, assigneeId: args.assigneeId, checklist: cleanChecklist(args.checklist), enabled: args.enabled,
-            nextRunAt: nextRun(args.every, args.hourUTC, args.weekday, args.dayOfMonth, Date.now()),
         }
+        const withNext = { ...fields, nextRunAt: nextRunOf(fields, Date.now()) }
         if (args.id) {
             const row = await ctx.db.get(args.id)
             if (!row || row.workspaceId !== args.workspaceId) throw new ConvexError("Not found")
-            await ctx.db.patch(args.id, fields)
+            await ctx.db.patch(args.id, withNext)
             return args.id
         }
         const count = (await ctx.db.query("recurringTasks").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).take(500)).length
         const { allowed, limit, plan } = await checkLimit(ctx, args.workspaceId, "recurring", count)
         if (!allowed) throw new ConvexError(`LIMIT_REACHED:recurring:${limit}:${plan}`)
-        return await ctx.db.insert("recurringTasks", { workspaceId: args.workspaceId, createdBy: member._id, ...fields })
+        return await ctx.db.insert("recurringTasks", { workspaceId: args.workspaceId, createdBy: member._id, ...withNext })
     },
 })
 
@@ -100,7 +168,7 @@ export const setEnabled = mutation({
         const { member, workspace } = await requireActor(ctx, row.workspaceId)
         if (!hasPermission(workspace, member, "manageContent")) throw new ConvexError("Only the owner and admins can change repeating tasks")
         // turning it back on starts from now, so it doesn't fire for a time that passed while it was off
-        await ctx.db.patch(row._id, { enabled: args.enabled, nextRunAt: nextRun(row.every, row.hourUTC, row.weekday, row.dayOfMonth, Date.now()) })
+        await ctx.db.patch(row._id, { enabled: args.enabled, nextRunAt: nextRunOf(row, Date.now()) })
         return null
     },
 })
@@ -124,7 +192,7 @@ export const tick = internalMutation({
         const now = Date.now()
         const due = await ctx.db.query("recurringTasks").withIndex("by_next_run", (q) => q.lte("nextRunAt", now)).take(200)
         for (const r of due) {
-            const next = nextRun(r.every, r.hourUTC, r.weekday, r.dayOfMonth, now)
+            const next = nextRunOf(r, now)
             if (!r.enabled) { await ctx.db.patch(r._id, { nextRunAt: next }); continue }
             const author = await ctx.db.get(r.createdBy)
             if (!author || author.workspaceId !== r.workspaceId) { await ctx.db.patch(r._id, { enabled: false, nextRunAt: next }); continue }
