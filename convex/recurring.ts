@@ -56,29 +56,59 @@ const offsetAt = (t: number, tz: string) => {
 }
 
 /** The instant when the clock in `tz` reads this date at this hour. Two passes settle a clock change. */
-const instantOf = (y: number, m: number, d: number, hour: number, tz: string) => {
+const rawInstantOf = (y: number, m: number, d: number, hour: number, tz: string) => {
     const wall = Date.UTC(y, m - 1, d, hour)
     let t = wall
     for (let i = 0; i < 2; i++) t = wall - offsetAt(t, tz)
     return t
 }
 
-export const nextRunIn = (every: Every, hour: number, weekday: number | undefined, dayOfMonth: number | undefined, tz: string, after: number) => {
+/**
+ * The same, but honest about the hour that does not exist.
+ *
+ * On the morning the clocks go forward, 02:00 never happens in New York: the clock jumps 01:59 to
+ * 03:00. Asking for it would otherwise settle on 01:00, an hour EARLY, which is the one direction a
+ * reminder must never go. When the hour we asked for is not the hour the clock reads, we take the
+ * first hour that day which does exist, so the task runs at 03:00 instead. Returns null if the day
+ * has no such hour at all, which no real zone does.
+ */
+const instantOf = (y: number, m: number, d: number, hour: number, tz: string): number | null => {
+    const first = rawInstantOf(y, m, d, hour, tz)
+    const reads = zoned(first, tz)
+    if (reads.hour === hour && reads.d === d) return first
+    for (let h = hour + 1; h < 24; h++) {
+        const alt = rawInstantOf(y, m, d, h, tz)
+        const r = zoned(alt, tz)
+        if (r.hour === h && r.d === d) return alt
+    }
+    return null
+}
+
+/**
+ * The next run in a real timezone, or null when the zone cannot be used at all - an unknown name, or
+ * a runtime without timezone data. Null means "fall back", and the caller falls back using the hour
+ * that was stored in UTC, never this local hour, which would otherwise fire hours out.
+ */
+export const nextRunIn = (every: Every, hour: number, weekday: number | undefined, dayOfMonth: number | undefined, tz: string, after: number): number | null => {
     try {
+        // a stored day out of range would never match, leaving the rule firing every seven days at the
+        // tick time instead of on its day, so fall back to the same defaults the UTC path uses
+        const onDay = weekday !== undefined && weekday >= 0 && weekday <= 6 ? weekday : 1
+        const onDate = dayOfMonth !== undefined && dayOfMonth >= 1 && dayOfMonth <= 31 ? dayOfMonth : 1
         const here = zoned(after, tz)
+        if (!here.y) return null
         const calendar = Date.UTC(here.y, here.m - 1, here.d)
         for (let i = 0; i < 400; i++) {
             const day = new Date(calendar + i * DAY)
             const t = instantOf(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), hour, tz)
-            if (t <= after) continue
+            if (t === null || t <= after) continue
             if (every === "day") return t
-            if (every === "week" && day.getUTCDay() === (weekday ?? 1)) return t
-            if (every === "month" && day.getUTCDate() === (dayOfMonth ?? 1)) return t
+            if (every === "week" && day.getUTCDay() === onDay) return t
+            if (every === "month" && day.getUTCDate() === onDate) return t
         }
         return after + 7 * DAY
     } catch {
-        // an unknown zone name, or a runtime without the timezone data: fall back to the old behaviour
-        return nextRun(every, hour, weekday, dayOfMonth, after)
+        return null
     }
 }
 
@@ -87,10 +117,14 @@ type Schedule = {
     every: Every; hourUTC: number; weekday?: number; dayOfMonth?: number
     timeZone?: string; localHour?: number; localWeekday?: number; localDayOfMonth?: number
 }
-export const nextRunOf = (r: Schedule, after: number) =>
-    r.timeZone
-        ? nextRunIn(r.every, r.localHour ?? r.hourUTC, r.localWeekday ?? r.weekday, r.localDayOfMonth ?? r.dayOfMonth, r.timeZone, after)
-        : nextRun(r.every, r.hourUTC, r.weekday, r.dayOfMonth, after)
+export const nextRunOf = (r: Schedule, after: number) => {
+    if (r.timeZone) {
+        const t = nextRunIn(r.every, r.localHour ?? r.hourUTC, r.localWeekday ?? r.weekday, r.localDayOfMonth ?? r.dayOfMonth, r.timeZone, after)
+        if (t !== null) return t
+    }
+    // No usable timezone: the UTC hour it was saved with is the only figure that still means anything.
+    return nextRun(r.every, r.hourUTC, r.weekday, r.dayOfMonth, after)
+}
 
 export const cleanChecklist = (items: string[] | undefined) => {
     const out = (items ?? []).map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean)
@@ -136,6 +170,8 @@ export const save = mutation({
         }
         const localHour = args.localHour
         if (localHour !== undefined && (!Number.isInteger(localHour) || localHour < 0 || localHour > 23)) throw new ConvexError("Pick a time of day")
+        if (args.localWeekday !== undefined && (!Number.isInteger(args.localWeekday) || args.localWeekday < 0 || args.localWeekday > 6)) throw new ConvexError("Pick a day of the week")
+        if (args.localDayOfMonth !== undefined && (!Number.isInteger(args.localDayOfMonth) || args.localDayOfMonth < 1 || args.localDayOfMonth > 31)) throw new ConvexError("Pick a day of the month")
         const timeZone = text(args.timeZone ?? "", 64, "Time zone", { collapse: true }) || undefined
         const fields = {
             title, every: args.every, hourUTC: args.hourUTC,

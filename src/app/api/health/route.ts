@@ -32,8 +32,10 @@ export async function GET() {
         await new ConvexHttpClient(url).query(api.push.config, {})
     }))
 
-    // Configuration, not a live call: meetings and voice cannot start without these.
-    checks.push({ name: "meetings", ok: !!process.env.NEXT_PUBLIC_LIVEKIT_URL, ms: 0, note: process.env.NEXT_PUBLIC_LIVEKIT_URL ? undefined : "not configured" })
+    // Configuration, not a live call: meetings and voice cannot start without it. Read the same way the
+    // meeting routes read it, or a deployment that sets only LIVEKIT_URL would be reported as broken.
+    const livekit = process.env.LIVEKIT_URL ?? process.env.NEXT_PUBLIC_LIVEKIT_URL
+    checks.push({ name: "meetings", ok: !!livekit, ms: 0, note: livekit ? undefined : "not configured" })
 
     const ok = checks.every((c) => c.ok)
     return Response.json(
