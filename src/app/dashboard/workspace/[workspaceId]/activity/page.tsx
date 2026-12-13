@@ -1,6 +1,7 @@
 "use client"
 
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
+import { plainTextOf } from "@/lib/delta-text"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -101,15 +102,7 @@ const TYPE_CONFIG = {
 }
 
 // Plain text of a Quill message body (so previews show what was written, including @mentions)
-const plainText = (body: string) => {
-    try {
-        const parsed = JSON.parse(body)
-        const ops: { insert?: unknown }[] = Array.isArray(parsed) ? parsed : (parsed?.ops ?? [])
-        return ops.map((o) => (typeof o.insert === "string" ? o.insert : "")).join("").replace(/\s+/g, " ").trim()
-    } catch {
-        return ""
-    }
-}
+const plainText = plainTextOf
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 

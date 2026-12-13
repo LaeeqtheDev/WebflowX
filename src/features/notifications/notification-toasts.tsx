@@ -6,6 +6,7 @@ import { useQuery } from "convex/react"
 import { toast } from "sonner"
 import { api } from "../../../convex/_generated/api"
 import { useWorkspaceId } from "@/hooks/use-workspace-id"
+import { plainTextOf } from "@/lib/delta-text"
 
 // What each kind of notification says in the corner. Short: the toast is a nudge, the Activity page is the record.
 const LINE: Record<string, (who: string) => string> = {
@@ -34,24 +35,26 @@ export const NotificationToasts = () => {
     const notifications = useQuery(api.notifications.get, on ? { workspaceId } : "skip")
     const router = useRouter()
 
-    const since = useRef<number | null>(null)
+    // Everything in the first result is treated as already seen. After that, anything new gets a toast.
+    // Deliberately no timestamps: server time and the browser clock disagree, and a browser running
+    // ahead would silently swallow the next few toasts.
+    const seeded = useRef(false)
     const shown = useRef(new Set<string>())
 
     useEffect(() => {
         if (!on || !notifications) return
-        // the first result after loading sets the line in the sand; nothing older than it is ever toasted
-        if (since.current === null) {
-            since.current = Date.now()
+        if (!seeded.current) {
+            seeded.current = true
             for (const n of notifications) shown.current.add(n._id)
             return
         }
         for (const n of [...notifications].reverse()) {
-            if (shown.current.has(n._id) || n._creationTime < since.current || n.read) continue
+            if (shown.current.has(n._id) || n.read) continue
             shown.current.add(n._id)
             const who = n.sender?.user?.name ?? "Someone"
             const line = (LINE[n.type] ?? ((w: string) => `${w} sent you something`))(who)
             toast(line, {
-                description: n.body ? n.body.slice(0, 120) : undefined,
+                description: n.body ? plainTextOf(n.body).slice(0, 120) || undefined : undefined,
                 action: { label: "Open", onClick: () => router.push(`/dashboard/workspace/${workspaceId}/activity`) },
             })
         }
