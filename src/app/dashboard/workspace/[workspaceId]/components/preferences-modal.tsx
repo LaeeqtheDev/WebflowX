@@ -364,7 +364,9 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                           <p className="text-xs text-ink/65 truncate">{m.user.title || m.user.email}</p>
                         </div>
                       </button>
-                      {m.isOwner || !perms.isAdmin ? (
+                      {/* Only the owner may make or unmake an admin, and nobody can remove someone of equal rank,
+                          so an admin looking at another admin gets the plain label rather than controls that fail. */}
+                      {m.isOwner || !perms.isAdmin || (m.role === "admin" && !perms.isOwner) ? (
                         <span className="flex items-center gap-1 text-xs font-semibold capitalize text-ink/70">
                           <RoleIcon role={m.role} isOwner={m.isOwner} />
                           {m.isOwner ? "Owner" : rolePerms?.customRoles.find((r) => r.id === m.customRoleId)?.name ?? m.role}
@@ -376,7 +378,7 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                             value={m.customRoleId ?? m.role}
                             onChange={(e) => void changeRank(m, e.target.value)}
                             className="h-9 rounded-lg border border-plum/15 bg-surface px-2 text-xs font-medium text-ink">
-                            <option value="admin">Admin</option>
+                            {perms.isOwner && <option value="admin">Admin</option>}
                             <option value="moderator">Moderator</option>
                             <option value="member">Member</option>
                             <option value="guest">Guest</option>
@@ -404,7 +406,13 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                   ))}
                   {members && shownMembers.length === 0 && <p className="text-sm text-ink/65 text-center py-6">No one matches that search.</p>}
                 </div>
-                {perms.isAdmin && <p className="text-xs text-ink/65">Only the owner can make or unmake an admin. Removing someone takes their access away at once; their messages stay.</p>}
+                {perms.isAdmin && (
+                  <p className="text-xs text-ink/65">
+                    {perms.isOwner
+                      ? "You own this workspace, so you can change anyone's rank. Removing someone takes their access away at once; their messages stay."
+                      : "Only the owner can make or unmake an admin, so admins are shown here without controls. Removing someone takes their access away at once; their messages stay."}
+                  </p>
+                )}
               </div>
             )}
 
