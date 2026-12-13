@@ -94,9 +94,13 @@ describe("stripe webhook", () => {
     await post(t, "customer.subscription.created", "sub_1")
     expect((await post(t, "invoice.payment_failed", "in_1")).status).toBe(200)
     expect(await workspace(t, ws)).toMatchObject({ plan: "growth", billingStatus: "active" })
+    vi.useFakeTimers()
     stripeState.sub_1 = { ...stripeState.sub_1, status: "past_due" }
     await post(t, "customer.subscription.updated", "sub_1")
     expect(await workspace(t, ws)).toMatchObject({ plan: "growth", billingStatus: "past_due", stripeSubscriptionId: "sub_1" })
+    // a failed card now schedules an email to the owner; let it finish inside the test rather than
+    // after it, where the fake database has already closed its transaction
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
   })
 
   it("subscription canceled: back to Free, subscription cleared", async () => {
