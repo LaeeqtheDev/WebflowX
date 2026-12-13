@@ -8,6 +8,7 @@ import { useQuery } from "convex/react"
 import { api } from "../../../../../../../convex/_generated/api";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
 import { useGetChannels } from "@/features/channels/api/use-get-channels";
+import { useGetWorkspace } from "@/features/workspaces/api/use-get-workspace";
 import { recallMessages, rememberMessages } from "@/lib/message-cache";
 import { useGetChannel } from "@/features/channels/api/use-get-channel";
 import { Id } from "../../../../../../../convex/_generated/dataModel";
@@ -19,6 +20,8 @@ import { Header } from "../../components/header";
 import { ChatInput } from "../../components/Chat-Input";
 import { useGetMessages } from "@/features/messages/api/use-get-messages";
 import { MessageList } from "../../components/message-list";
+import { saveSnapshot, snapshotOf } from "@/lib/offline-snapshot";
+import { plainTextOf } from "@/lib/delta-text";
 import { ChannelWelcome } from "../../components/first-run";
 import { VoiceBar } from "@/features/voice/voice-bar";
 import { ChannelActions } from "@/features/embeds/channel-actions";
@@ -30,6 +33,7 @@ const ChannelView = ({ channelId }: { channelId: Id<"channels"> }) => {
     const {data: fetched, isLoading: fetchedLoading} = useGetChannel({id: channelId})
     // The sidebar already has every channel's name: use it so the page can draw before this channel's own query returns.
     const {data: channels} = useGetChannels({workspaceId})
+    const {data: workspace} = useGetWorkspace({ id: workspaceId })
     const fromList = channels?.find((c) => c._id === channelId)
     const channel = fetched ?? fromList
     const channelLoading = fetchedLoading && !fromList
@@ -39,6 +43,21 @@ const ChannelView = ({ channelId }: { channelId: Id<"channels"> }) => {
     const firstPage = status === "LoadingFirstPage"
     const results = firstPage ? recallMessages<typeof live[number]>(channelId) ?? [] : live
     useEffect(() => { if (!firstPage) rememberMessages(channelId, live) }, [firstPage, live, channelId])
+    // and a copy on this device, so reloading with no connection still shows what they were reading
+    useEffect(() => {
+        if (firstPage || !live.length || !channel?.name) return
+        const id = setTimeout(() => {
+            void saveSnapshot(snapshotOf({
+                workspace: workspace?.name ?? "",
+                channel: channel.name,
+                path: pathname,
+                messages: live
+                    .map((m) => ({ who: m.user?.name ?? "Someone", text: plainTextOf(m.body), at: m._creationTime }))
+                    .reverse(),
+            }))
+        }, 1_500)
+        return () => clearTimeout(id)
+    }, [firstPage, live, channel?.name, workspace?.name, pathname])
     const me = useQuery(api.users.current)
     const found = !!channel
     useEffect(() => {
