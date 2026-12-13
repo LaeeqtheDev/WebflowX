@@ -53,4 +53,7 @@ for (const kind of ["message", "meeting", "task", "doc"] as const) {
     crons.interval(`agent knowledge index: ${kind}s`, { minutes: 5 }, internal.knowledge.indexTick, { kind })
 }
 
+// A weekly copy of each workspace whose owner asked for one. Only the last few are kept.
+crons.weekly("weekly workspace backups", { dayOfWeek: "sunday", hourUTC: 2, minuteUTC: 15 }, internal.reports.weeklyBackups, {})
+
 export default crons

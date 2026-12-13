@@ -69,6 +69,7 @@ import type * as push from "../push.js";
 import type * as pushSend from "../pushSend.js";
 import type * as retention from "../retention.js";
 import type * as rateLimit from "../rateLimit.js";
+import type * as reports from "../reports.js";
 import type * as reactions from "../reactions.js";
 import type * as sent from "../sent.js";
 import type * as sprints from "../sprints.js";
@@ -154,6 +155,7 @@ declare const fullApi: ApiFromModules<{
   push: typeof push;
   pushSend: typeof pushSend;
   rateLimit: typeof rateLimit;
+  reports: typeof reports;
   retention: typeof retention;
   reactions: typeof reactions;
   sent: typeof sent;
