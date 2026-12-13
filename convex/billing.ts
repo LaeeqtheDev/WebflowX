@@ -295,3 +295,18 @@ export const paymentFailedEmail = internalAction({
         return null
     },
 })
+
+
+/** One-time: give rows written before the stripeId -> externalId rename their new id. Safe to run twice. */
+export const backfillAdjustmentIds = internalMutation({
+    args: {},
+    handler: async (ctx) => {
+        let fixed = 0
+        for (const row of await ctx.db.query("billingAdjustments").collect()) {
+            if (row.externalId || !row.stripeId) continue
+            await ctx.db.patch(row._id, { externalId: row.stripeId, provider: row.provider ?? "stripe" })
+            fixed++
+        }
+        return { fixed }
+    },
+})

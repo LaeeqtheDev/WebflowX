@@ -147,6 +147,25 @@ export const USE_CASES: Page[] = [
     related: ["startups", "remote-teams"],
   },
   {
+    slug: "software-teams",
+    name: "Software teams",
+    title: "Team workspace for software and product teams",
+    description: "Chat, tasks, docs and meetings in one workspace for engineering and product teams, with AI agents that turn bug reports and calls into assigned work.",
+    h1: "One place for engineering, product and everything in between",
+    lead: "Keep the bug report, the planning call and the decision in the same workspace as the work, so nothing has to be chased twice. One flat price for the whole team, not per seat.",
+    sections: [
+      { title: "Bugs get an owner", body: "Ask in a channel and the triage agent turns a request into a task with an owner and replies in the thread. Nothing scrolls away. Agents suggest first and people approve; switch one to act on its own when you trust it." },
+      { title: "Calls become tickets", body: "Meetings can be transcribed and summarised. The follow-up agent proposes tasks with owners and due dates, instead of someone rewriting notes by hand." },
+      { title: "Decisions stay findable", body: "Specs, pages and databases sit next to the conversation. Ask @agent about a past decision and it answers and says where it found it." },
+      { title: "Connect your tools", body: "Pushes, pull requests, issues, releases and failed builds can post into a channel with the GitHub connection on Growth. API keys and webhooks are on Startup and up." },
+    ],
+    faqs: [
+      { q: "Does this replace our issue tracker?", a: "It covers tasks, boards, docs and chat for small teams. If you rely on a dedicated tracker's workflows, run WebflowX alongside it and use the GitHub connection to see activity in channels." },
+      { q: "How does the AI decide who gets a task?", a: "By default the agents suggest and a person approves; you can let one act on its own once you trust it. Direct messages are never read by agents." },
+    ],
+    related: ["startups", "remote-teams"],
+  },
+  {
     slug: "startups",
     name: "Startups",
     title: "Team chat, tasks and docs for startups",

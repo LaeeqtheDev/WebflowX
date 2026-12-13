@@ -76,6 +76,7 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
         <WorkspaceGuide />
         {/* Topbar */}
         <Toolbar onOpenMenu={() => setDrawerPath(pathname)} />
+        <BillingBanner />
         <UsageWarning />
         <ConnectionBanner />
 

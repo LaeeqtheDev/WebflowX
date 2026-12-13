@@ -13,10 +13,10 @@ const PROOF = [
 // Teams using WebflowX, as named by the WebflowX team (Nov 2026). We draw a simple monogram for each instead of
 // using anyone's real logo; swap in their logo files only with their OK.
 const TEAMS = [
+  { name: "North Foundry", what: "Software studio", mark: "NF", from: "#381d2a", to: "#7c3aed" },
   { name: "Arvex Fleet Solutions", what: "Fleet management", mark: "AF", from: "#ff5018", to: "#ff8a63" },
   { name: "Robert and Co Trucking", what: "Trucking", mark: "R&", from: "#7c3aed", to: "#a78bfa" },
   { name: "Routelane LLC", what: "Truck dispatch", mark: "RL", from: "#ff5018", to: "#7c3aed" },
-  { name: "North Foundry", what: "Digital studio", mark: "NF", from: "#381d2a", to: "#7c3aed" },
   { name: "H2O Logistics", what: "Logistics", mark: "H₂O", from: "#7c3aed", to: "#ff5018" },
 ];
 

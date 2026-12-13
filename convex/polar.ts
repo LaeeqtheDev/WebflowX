@@ -268,7 +268,10 @@ export const handleWebhook = internalAction({
 
         // Refunds and chargebacks: money going back out, which the owner needs to see on the billing
         // screen the same way it showed for Stripe.
-        if (event.type?.startsWith("refund.") || event.type === "order.refunded") return await recordRefund(ctx, event)
+        if (event.type?.startsWith("refund.")) return await recordRefund(ctx, event)
+        // order.refunded carries the Order (a cumulative refunded_amount), not the Refund; the refund.* events
+        // above already wrote the real rows, so recording this too would list the same money twice.
+        if (event.type === "order.refunded") return { ok: true, note: "order-level, covered by refund events" }
         if (event.type?.startsWith("dispute.")) return await recordDispute(ctx, event)
 
         // Everything else is a money movement Polar already records; acknowledging it stops the retries.
