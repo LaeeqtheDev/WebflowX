@@ -366,6 +366,10 @@ describe("chat triage agent", () => {
     const ops = JSON.parse(replies[0].body).ops as { insert: string; attributes?: { mention?: string } }[]
     expect(ops.map((o) => o.insert).join("")).toContain("Update the pricing page → Dev Patel")
     expect(ops.find((o) => o.attributes?.mention)).toBeTruthy()
+    // ...but only one ping for one assignment: the "task assigned" notification already went out, and
+    // both kinds can send an email and a push.
+    const pings = (await t.run((c) => c.db.query("notifications").collect())).filter((n) => n.recipientId === ids.devM)
+    expect(pings.map((n) => n.type)).toEqual(["task_assigned"])
     expect(replies[0].body).toContain("Dev Patel")
     expect((await t.run((c) => c.db.get(m2)))?.threadCount).toBe(1)
   })

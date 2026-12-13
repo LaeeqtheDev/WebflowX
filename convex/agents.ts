@@ -847,7 +847,11 @@ const apply = async (ctx: MutationCtx, run: Doc<"agentRuns">, agent: Doc<"agents
                 })
                 const reply = await ctx.db.get(replyId)
                 if (reply) await noteReplyAdded(ctx, source._id, reply)
-                await notifyMentions(ctx, { workspaceId: run.workspaceId, senderId: actorId, messageId: replyId, channelId: channel._id, body, alreadyNotified: new Set<string>() })
+                // The owner has already had a "task assigned" notification a few lines above, and both
+                // kinds can send an email and a push. One assignment, one ping: the mention is there so
+                // the name is clickable, not so they hear about it twice.
+                const alreadyNotified = new Set<string>(assigneeId && assigneeId !== actorId ? [assigneeId] : [])
+                await notifyMentions(ctx, { workspaceId: run.workspaceId, senderId: actorId, messageId: replyId, channelId: channel._id, body, alreadyNotified })
             }
             done.push({ ...a, assigneeId, taskId })
         } else {
