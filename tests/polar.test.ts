@@ -113,12 +113,13 @@ describe("the Polar webhook", () => {
     expect(await planOf(t, ws)).toMatchObject({ plan: "free" })
   })
 
-  it("applies the same state twice without doing it twice", async () => {
+  it("applies a retried delivery once", async () => {
     setEnv()
     const t = convexTest(schema, modules)
     const ws = await workspace(t)
-    await send(t, event(ws))
-    expect(await send(t, event(ws), { id: "msg_2" })).toMatchObject({ note: "duplicate" })
+    await send(t, event(ws), { id: "msg_same" })
+    // Polar retries with the same message id, which is what makes it safe to key on
+    expect(await send(t, event(ws), { id: "msg_same" })).toMatchObject({ note: "duplicate" })
   })
 
   it("puts a cancelled workspace back on Free", async () => {
@@ -138,6 +139,28 @@ describe("the Polar webhook", () => {
     const ws = await workspace(t)
     await send(t, event(ws, { product_id: "p-made-in-polar-today", product: { id: "p-made-in-polar-today", metadata: { plan: "enterprise", interval: "year" } } }))
     expect(await planOf(t, ws)).toMatchObject({ plan: "enterprise", billingInterval: "year" })
+  })
+
+  it("takes the plan away when a trial runs out without a card", async () => {
+    setEnv()
+    const t = convexTest(schema, modules)
+    const ws = await workspace(t)
+    await send(t, event(ws, { status: "trialing", trial_end: "2027-03-20T00:00:00Z" }))
+    expect(await planOf(t, ws)).toMatchObject({ plan: "growth", billingStatus: "trialing", billingTrialEnd: Date.parse("2027-03-20T00:00:00Z") })
+
+    await send(t, { type: "subscription.updated", data: { id: "sub_1", status: "trial_ended", customer_id: "cus_1", product_id: "p-growth-month", metadata: { workspaceId: ws } } }, { id: "msg_trial_over" })
+    expect(await planOf(t, ws)).toMatchObject({ plan: "free" })
+  })
+
+  it("records a change that leaves the status and dates alone", async () => {
+    setEnv()
+    const t = convexTest(schema, modules)
+    const ws = await workspace(t)
+    await send(t, event(ws))
+    // cancelling at period end changes neither the status nor the period: a key made of those two
+    // would have thrown this away as a repeat, and the workspace would never show as cancelling
+    await send(t, event(ws, { cancel_at_period_end: true }), { id: "msg_cancelling" })
+    expect(await planOf(t, ws)).toMatchObject({ plan: "growth", cancelAtPeriodEnd: true })
   })
 
   it("ignores events that are not about a subscription", async () => {

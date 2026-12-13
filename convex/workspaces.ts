@@ -194,9 +194,12 @@ export const remove = mutation({
 
         // nobody can join or open it from here on
         await ctx.db.patch(args.id, { invitesDisabled: true })
-        // a deleted workspace must not keep being charged
+        // a deleted workspace must not keep being charged, whichever provider it pays through
         if (ws.stripeSubscriptionId) {
             await ctx.scheduler.runAfter(0, internal.stripe.cancelForDeletedWorkspace, { subscriptionId: ws.stripeSubscriptionId })
+        }
+        if (ws.polarSubscriptionId) {
+            await ctx.scheduler.runAfter(0, internal.polar.cancelForDeletedWorkspace, { subscriptionId: ws.polarSubscriptionId })
         }
         // the rest of the members (if there are more than this) are removed by the purge below
         const members = await ctx.db.query("members").withIndex("byWorkspaceId", (q) => q.eq("workspaceId", args.id)).take(500)

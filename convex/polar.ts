@@ -34,7 +34,7 @@ export const planForProduct = (productId: string): { plan: PaidPlan; interval: "
 
 type Json = Record<string, unknown>
 
-const polar = async <T>(path: string, body?: Json, method: "GET" | "POST" = "POST"): Promise<T> => {
+const polar = async <T>(path: string, body?: Json, method: "GET" | "POST" | "PATCH" = "POST"): Promise<T> => {
     const token = process.env.POLAR_ACCESS_TOKEN
     if (!token) throw new ConvexError("Billing isn't set up yet. Please contact support@northfoundry.co")
     const res = await fetch(`${apiBase()}${path}`, {
@@ -103,6 +103,29 @@ export const createPortal = action({
     },
 })
 
+/**
+ * Cancels a subscription whose workspace has been deleted.
+ *
+ * Without this, deleting a Polar-paid workspace left Polar renewing it every month, charging someone
+ * for something that no longer exists, and each renewal webhook arriving for a workspace that cannot
+ * be found. Retried with a widening gap, because a failure here costs the customer money.
+ */
+export const cancelForDeletedWorkspace = internalAction({
+    args: { subscriptionId: v.string(), attempt: v.optional(v.number()) },
+    handler: async (ctx, args): Promise<void> => {
+        const attempt = args.attempt ?? 1
+        try {
+            await polar(`/v1/subscriptions/${args.subscriptionId}`, { cancel_at_period_end: false, revoke: true }, "PATCH")
+        } catch (e) {
+            if (attempt >= 6) {
+                console.error("Gave up cancelling the Polar subscription of a deleted workspace", args.subscriptionId)
+                throw e
+            }
+            await ctx.scheduler.runAfter(attempt * attempt * 60_000, internal.polar.cancelForDeletedWorkspace, { subscriptionId: args.subscriptionId, attempt: attempt + 1 })
+        }
+    },
+})
+
 // ---- webhook ----
 
 const decodeBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
@@ -148,6 +171,8 @@ type PolarSubscription = {
     product_id?: string
     current_period_end?: string | null
     ends_at?: string | null
+    trial_end?: string | null
+    trial_ends_at?: string | null
     cancel_at_period_end?: boolean
     metadata?: Record<string, unknown>
     customer?: { id?: string; email?: string }
@@ -191,9 +216,10 @@ export const handleWebhook = internalAction({
 
         const result = await ctx.runMutation(internal.billing.applySubscription, {
             provider: "polar",
-            // Polar has no event id in the body, so the subscription and its status make the key:
-            // the same state arriving twice is applied once.
-            eventId: `polar:${subscriptionId}:${sub.status ?? "?"}:${sub.current_period_end ?? ""}`,
+            // Polar's own signed message id. A composite of status and period end looked tidier but
+            // collided: cancelling at period end changes neither, so the event that records it would
+            // have been thrown away as a duplicate and the workspace would never show as cancelling.
+            eventId: `polar:${args.id}`,
             workspaceId: typeof sub.metadata?.workspaceId === "string" ? sub.metadata.workspaceId : undefined,
             customerId,
             subscriptionId,
@@ -201,6 +227,8 @@ export const handleWebhook = internalAction({
             plan: hit?.plan,
             interval: hit?.interval,
             periodEnd: ms(sub.current_period_end) ?? ms(sub.ends_at),
+            // its own field: a trial can end before the period does, and the screen says which date
+            trialEnd: ms(sub.trial_end) ?? ms(sub.trial_ends_at),
             cancelAtPeriodEnd: !!sub.cancel_at_period_end,
         })
         return { ok: true, note: result }

@@ -406,7 +406,9 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                     ? "Only the workspace owner can change the plan."
                                     : billing && !billing.configured
                                         ? "Online payments aren't switched on for this deployment yet."
-                                        : "Payments are handled securely by Stripe. Your card details never touch WebflowX."}
+                                        : viaPolar
+                                            ? "Payments are handled securely by Polar, our merchant of record. Your card details never touch WebflowX."
+                                            : "Payments are handled securely by Stripe. Your card details never touch WebflowX."}
                             </p>
                         </div>
                     )}
