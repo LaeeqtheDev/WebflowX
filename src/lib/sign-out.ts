@@ -1,4 +1,5 @@
 import { clearAllDrafts } from "@/lib/network"
+import { clearSnapshot } from "@/lib/offline-snapshot"
 import { forgetLocation } from "@/lib/last-location"
 import { translate, type Locale } from "@/lib/i18n"
 
@@ -30,6 +31,8 @@ export const signOutAndLeave = async (signOut: () => Promise<unknown>) => {
     document.body.appendChild(cover)
   }
   clearAllDrafts()
+  // the copy of the last channel must not outlive the session on a shared computer
+  void clearSnapshot()
   forgetLocation()
   try { await Promise.race([signOut(), new Promise((r) => setTimeout(r, 4000))]) } catch { /* leave anyway */ }
   window.location.assign("/auth")

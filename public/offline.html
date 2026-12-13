@@ -7,16 +7,29 @@
 <title>You're offline | WebflowX</title>
 <style>
   :root { color-scheme: light dark; }
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fbf9f7; color: #1b1017; text-align: center; }
-  main { max-width: 420px; }
-  .tag { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #c2370d; }
+  body { margin: 0; min-height: 100vh; padding: 32px 24px; box-sizing: border-box; background: #faf7f5; color: #1b1017; font: 16px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; }
+  .tag { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #c2370d; margin: 0; }
   h1 { margin: 12px 0 8px; font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
   p { margin: 0 0 8px; line-height: 1.55; color: rgba(27,16,23,.7); }
-  a { display: inline-block; margin-top: 20px; padding: 11px 22px; border-radius: 12px; background: #c2370d; color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
+  a.btn { display: inline-block; margin-top: 20px; padding: 11px 22px; border-radius: 12px; background: #c2370d; color: #fff; text-decoration: none; font-weight: 600; }
+  section { margin-top: 32px; border: 1px solid rgba(56,29,42,.12); border-radius: 16px; background: #fff; overflow: hidden; }
+  section h2 { margin: 0; padding: 14px 18px; font-size: 14px; border-bottom: 1px solid rgba(56,29,42,.1); }
+  section h2 small { display: block; font-weight: 400; color: rgba(27,16,23,.6); margin-top: 2px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 12px 18px; border-top: 1px solid rgba(56,29,42,.07); }
+  li:first-child { border-top: 0; }
+  .who { font-weight: 600; font-size: 14px; }
+  .when { font-weight: 400; color: rgba(27,16,23,.5); font-size: 12px; margin-left: 6px; }
+  .text { margin: 2px 0 0; font-size: 14.5px; color: rgba(27,16,23,.85); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .note { margin-top: 14px; font-size: 13px; color: rgba(27,16,23,.6); }
   @media (prefers-color-scheme: dark) {
     body { background: #1a0f15; color: #f4ece7; }
-    p { color: rgba(244,236,231,.72); }
+    p, .text { color: rgba(244,236,231,.78); }
     .tag { color: #ff8a63; }
+    section { background: #241620; border-color: rgba(244,236,231,.12); }
+    section h2 small, .when, .note { color: rgba(244,236,231,.6); }
+    li, section h2 { border-color: rgba(244,236,231,.1); }
   }
 </style>
 </head>
@@ -24,9 +37,43 @@
 <main>
   <p class="tag">Offline</p>
   <h1>You're not connected right now</h1>
-  <p>WebflowX needs a connection to load your workspace. Anything you were typing is saved on this device and will be there when you're back.</p>
+  <p>Anything you were typing is saved on this device and will be there when you're back. New messages and changes can't load until you reconnect.</p>
   <p>Check your Wi-Fi or mobile data, then try again.</p>
-  <a href="/dashboard">Try again</a>
+  <a class="btn" id="retry" href="/dashboard">Try again</a>
+  <div id="saved"></div>
 </main>
+<script>
+// Shows the copy of the last channel the app saved on this device, so there is something to read.
+// It is read-only: nothing here can be replied to, and it may be out of date.
+(function () {
+  var box = document.getElementById("saved")
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] }) }
+  var when = function (t) {
+    try { return new Date(t).toLocaleString(undefined, { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) } catch (e) { return "" }
+  }
+  try {
+    var req = indexedDB.open("wfx-offline", 1)
+    req.onupgradeneeded = function () { try { req.result.createObjectStore("snapshot") } catch (e) {} }
+    req.onsuccess = function () {
+      var db = req.result
+      if (!db.objectStoreNames.contains("snapshot")) return
+      var get = db.transaction("snapshot", "readonly").objectStore("snapshot").get("last")
+      get.onsuccess = function () {
+        var s = get.result
+        if (!s || !s.messages || !s.messages.length) return
+        if (s.path) document.getElementById("retry").setAttribute("href", s.path)
+        var items = s.messages.map(function (m) {
+          return '<li><span class="who">' + esc(m.who) + '</span><span class="when">' + esc(when(m.at)) + '</span><p class="text">' + esc(m.text) + "</p></li>"
+        }).join("")
+        box.innerHTML =
+          '<section><h2>' + esc(s.channel ? "#" + s.channel : "Last channel you had open") +
+          "<small>Saved on this device " + esc(when(s.savedAt)) + ". Read-only, and may be out of date.</small></h2>" +
+          "<ul>" + items + "</ul></section>" +
+          '<p class="note">This copy is kept only on this device and is cleared when you sign out.</p>'
+      }
+    }
+  } catch (e) { /* no stored copy: the page still explains itself above */ }
+})()
+</script>
 </body>
 </html>

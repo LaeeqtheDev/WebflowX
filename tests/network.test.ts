@@ -174,9 +174,26 @@ describe("service worker", () => {
     expect(await run(() => Promise.reject(new Error("x")), undefined, { mode: "cors", method: "GET" })).toBeUndefined()
     expect(await run(() => Promise.reject(new Error("x")), undefined, { mode: "navigate", method: "POST" })).toBeUndefined()
   })
-  it("the offline page is self-contained and has no script", () => {
+  // It is shown when the network is gone, so it must need nothing from the network, and it must still
+  // say what has happened with scripting off. Its one inline script only reads the copy of the last
+  // channel already stored on the device.
+  it("the offline page needs nothing from the network", () => {
     const html = readFileSync("public/offline.html", "utf8")
-    expect(html).not.toMatch(/<script/i)
     expect(html).not.toMatch(/src=|href="https?:/i)
+    for (const call of [/\bfetch\s*\(/, /XMLHttpRequest/, /importScripts/, /\bimport\s*\(/]) expect(html).not.toMatch(call)
+  })
+
+  it("the offline page explains itself with no scripting at all", () => {
+    const html = readFileSync("public/offline.html", "utf8")
+    const withoutScript = html.replace(/<script[\s\S]*?<\/script>/gi, "")
+    expect(withoutScript).toMatch(/not connected/i)
+    expect(withoutScript).toMatch(/Try again/i)
+  })
+
+  it("the offline page escapes the stored copy before showing it", () => {
+    const html = readFileSync("public/offline.html", "utf8")
+    // a message is someone else's text: it is put on the page through esc(), never raw
+    expect(html).toMatch(/function \(s\) \{ return String\(s\)\.replace/)
+    expect(html).not.toMatch(/innerHTML\s*=\s*[^;]*\bm\.text\b(?![^;]*esc\()/)
   })
 })
