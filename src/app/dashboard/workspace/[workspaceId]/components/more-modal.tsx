@@ -267,7 +267,7 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                     )}
                                     <span className="flex items-center gap-1.5 text-xs text-plum/60">
                                         <ShieldCheckmark20Regular className="size-4 text-brand" />
-                                        {billing?.canTrial && billing.trialDays > 0 && !hasSub ? `${billing.trialDays}-day free trial, no card needed` : "Secure payments by Stripe"}
+                                        {billing?.canTrial && billing.trialDays > 0 && !hasSub ? `${billing.trialDays}-day free trial, no card needed` : billing === undefined ? "Secure payments" : viaPolar ? "Secure payments by Polar" : "Secure payments by Stripe"}
                                     </span>
                                 </div>
                             </div>

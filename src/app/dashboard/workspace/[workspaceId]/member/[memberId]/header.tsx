@@ -50,6 +50,8 @@ export const Header = ({
             </span>
             <FaChevronDown className="size-2.5 ml-2 text-brand"/>
             </Button>
+            {/* one group on the right: the pin and the call button each pushed right on their own, which put the pin in the middle */}
+            <div className="ml-auto flex items-center gap-1">
             {conversationId && <PinnedMessages conversationId={conversationId} memberId={otherMemberId} />}
             {onCall && (
                 <Button
@@ -59,12 +61,13 @@ export const Header = ({
                     disabled={calling}
                     aria-label={`Call ${memberName}`}
                     title="Call (up to 15 minutes)"
-                    className="ml-auto h-8 gap-1.5 px-2.5 text-xs font-semibold text-ink/80 hover:text-brand"
+                    className="h-8 gap-1.5 px-2.5 text-xs font-semibold text-ink/80 hover:text-brand"
                 >
                     {calling ? <Loader className="size-4 animate-spin" /> : <Phone className="size-4" />}
                     <span className="max-sm:hidden">Call</span>
                 </Button>
             )}
+            </div>
         </div>
     )
 }
