@@ -2,14 +2,16 @@
 
 import { useState } from "react"
 import { useMutation, useQuery } from "convex/react"
-import { AlertTriangle, Check, Clock, Download, HardDriveDownload, Loader, ShieldCheck, Users } from "lucide-react"
+import { AlertTriangle, Check, ChevronDown, Clock, Download, HardDriveDownload, Loader, Search, Users } from "lucide-react"
 import { toast } from "sonner"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/features/agents/agents-panel"
+import { Avatar } from "@/features/team-apps/ui"
 import { friendlyError } from "@/hooks/use-limit-handler"
 import { cn } from "@/lib/utils"
+import { permissionLabel, summarisePermissions } from "@/lib/permission-info"
 
 const when = (t: number | null) => {
     if (!t) return "Never"
@@ -30,6 +32,16 @@ const Panel = ({ title, line, children }: { title: string; line?: string; childr
     </section>
 )
 
+const FILTERS: { key: "all" | "admins" | "quiet" | "noTwoStep" | "guests"; label: string }[] = [
+    { key: "all", label: "Everyone" },
+    { key: "admins", label: "Owner and admins" },
+    { key: "quiet", label: "Quiet 30 days" },
+    { key: "noTwoStep", label: "No two-step" },
+    { key: "guests", label: "Guests" },
+]
+const MONTH = 30 * 24 * 60 * 60_000
+const isQuiet = (lastSeen: number | null) => !lastSeen || Date.now() - lastSeen > MONTH
+
 const Stat = ({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) => (
     <div className={cn("rounded-xl px-3 py-2", warn ? "bg-amber-500/12" : "bg-cream-deep2")}>
         <p className={cn("text-lg font-semibold tabular-nums", warn ? "text-amber-700 dark:text-amber-300" : "text-ink")}>{value}</p>
@@ -40,6 +52,9 @@ const Stat = ({ label, value, warn }: { label: string; value: number | string; w
 export const ReportsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces"> }) => {
     const accessReport = useQuery(api.reports.access, { workspaceId })
     const [days, setDays] = useState(30)
+    const [find, setFind] = useState("")
+    const [only, setOnly] = useState<"all" | "admins" | "quiet" | "noTwoStep" | "guests">("all")
+    const [openRow, setOpenRow] = useState<string | null>(null)
     const activity = useQuery(api.reports.activity, { workspaceId, days })
     const backups = useQuery(api.reports.backups, { workspaceId })
     const setAuto = useMutation(api.reports.setAutoBackup)
@@ -49,12 +64,22 @@ export const ReportsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces"> })
     if (accessReport === undefined) return <Loader aria-label="Loading" className="mx-auto my-10 size-5 animate-spin text-brand" />
     if (accessReport === null) return <p className="text-sm text-ink/70">Only the owner and admins can see reports.</p>
 
+    const q = find.trim().toLowerCase()
+    const shown = accessReport.rows.filter((r) => {
+        if (q && !(r.name.toLowerCase().includes(q) || (r.email ?? "").toLowerCase().includes(q))) return false
+        if (only === "admins") return r.role === "owner" || r.role === "admin"
+        if (only === "guests") return r.role === "guest"
+        if (only === "quiet") return isQuiet(r.lastSeen)
+        if (only === "noTwoStep") return !r.twoFactor
+        return true
+    })
+
     const downloadAccess = () => {
         const head = ["Name", "Email", "Role", "Custom role", "Two-step on", "Joined", "Last seen", "Can do"]
         const lines = accessReport.rows.map((r) => [
             r.name, r.email ?? "", r.role, r.customRole ?? "", r.twoFactor ? "yes" : "no",
             new Date(r.joined).toISOString().slice(0, 10), r.lastSeen ? new Date(r.lastSeen).toISOString().slice(0, 10) : "never",
-            r.permissions.join(" "),
+            r.permissions.map(permissionLabel).join("; "),
         ].map((c) => csvCell(String(c))).join(","))
         const blob = new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" })
         const a = document.createElement("a")
@@ -80,37 +105,66 @@ export const ReportsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces"> })
                         {accessReport.summary.dormant} {accessReport.summary.dormant === 1 ? "person has" : "people have"} access but haven&apos;t opened the app in a month. Worth removing anyone who has left.
                     </p>
                 )}
-                <div className="mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[34rem] text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-plum/10 text-xs font-medium text-ink/70">
-                                <th scope="col" className="py-2 pr-3">Person</th>
-                                <th scope="col" className="py-2 pr-3">Role</th>
-                                <th scope="col" className="py-2 pr-3">Two-step</th>
-                                <th scope="col" className="py-2 pr-3">Last seen</th>
-                                <th scope="col" className="py-2">Can do</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-plum/8">
-                            {accessReport.rows.map((r) => (
-                                <tr key={r.memberId}>
-                                    <td className="py-2 pr-3">
-                                        <span className="font-medium text-ink">{r.name}</span>
-                                        {r.email && <span className="block text-xs text-ink/65">{r.email}</span>}
-                                    </td>
-                                    <td className="py-2 pr-3 capitalize text-ink/85">{r.customRole ?? r.role}</td>
-                                    <td className="py-2 pr-3">
-                                        {r.twoFactor
-                                            ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><ShieldCheck aria-hidden className="size-3.5" />On</span>
-                                            : <span className="text-xs text-ink/65">Off</span>}
-                                    </td>
-                                    <td className="py-2 pr-3 text-xs text-ink/75">{when(r.lastSeen)}</td>
-                                    <td className="py-2 text-xs text-ink/70">{r.role === "owner" || r.role === "admin" ? "Everything" : `${r.permissions.length} things`}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                        <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink/60" />
+                        <input type="search" aria-label="Search people" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search by name or email"
+                            className="h-9 w-56 rounded-lg border border-plum/15 bg-surface pl-8 pr-3 text-sm text-ink placeholder:text-ink/60 focus:border-brand focus:outline-none" />
+                    </div>
+                    {FILTERS.map((f) => (
+                        <button key={f.key} type="button" aria-pressed={only === f.key} onClick={() => setOnly(f.key)}
+                            className={cn("rounded-full px-3 py-1.5 text-xs font-medium transition", only === f.key ? "bg-ink text-cream-soft" : "bg-cream-deep2 text-ink/75 hover:bg-cream-deep")}>
+                            {f.label}
+                        </button>
+                    ))}
                 </div>
+
+                <ul className="mt-3 divide-y divide-plum/8">
+                    {shown.length === 0 && <li className="py-6 text-center text-sm text-ink/70">Nobody matches that.</li>}
+                    {shown.map((r) => {
+                        const everything = r.role === "owner" || r.role === "admin"
+                        const open = openRow === r.memberId
+                        return (
+                            <li key={r.memberId} className="py-2.5">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <Avatar name={r.name} />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-medium text-ink">{r.name}</p>
+                                        {r.email && <p className="truncate text-xs text-ink/65">{r.email}</p>}
+                                    </div>
+                                    <span className="rounded-full bg-cream-deep2 px-2.5 py-0.5 text-xs font-medium capitalize text-ink/80">{r.customRole ?? r.role}</span>
+                                    {!r.twoFactor && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">No two-step</span>}
+                                    <span className="text-xs text-ink/70">{when(r.lastSeen)}</span>
+                                    <button type="button" aria-expanded={open} onClick={() => setOpenRow(open ? null : r.memberId)}
+                                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-ink/75 hover:bg-cream-deep2">
+                                        {everything ? "Everything" : summarisePermissions(r.permissions)}
+                                        <ChevronDown aria-hidden className={cn("size-3.5 transition", open && "rotate-180")} />
+                                    </button>
+                                </div>
+                                {open && (
+                                    <div className="mt-2 rounded-xl bg-cream-deep2/60 p-3">
+                                        <p className="text-xs font-semibold text-ink/75">What {r.name.split(" ")[0]} can do</p>
+                                        {everything ? (
+                                            <p className="mt-1.5 text-sm text-ink/80">Everything in this workspace. {r.role === "owner" ? "They own it." : "Admins hold every permission."}</p>
+                                        ) : r.permissions.length === 0 ? (
+                                            <p className="mt-1.5 text-sm text-ink/80">Read and reply in the channels they are in, and nothing else.</p>
+                                        ) : (
+                                            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                                                {r.permissions.map((perm) => (
+                                                    <li key={perm} className="rounded-full bg-surface px-2.5 py-1 text-xs text-ink/80">{permissionLabel(perm)}</li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        <p className="mt-2.5 text-xs text-ink/65">
+                                            Joined {new Date(r.joined).toLocaleDateString()} · {r.twoFactor ? "Two-step is on" : "Two-step is off"} · Last seen {when(r.lastSeen).toLowerCase()}
+                                        </p>
+                                        <p className="mt-1.5 text-xs text-ink/65">Change their role or remove them in Settings &rsaquo; Members.</p>
+                                    </div>
+                                )}
+                            </li>
+                        )
+                    })}
+                </ul>
                 <Button type="button" variant="outline" size="sm" className="mt-4 h-9 gap-1.5" onClick={downloadAccess}>
                     <Download aria-hidden className="size-4" />Download as a spreadsheet
                 </Button>

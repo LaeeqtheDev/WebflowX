@@ -4,8 +4,10 @@ import { useMutation, useQuery } from "convex/react"
 import { useRouter } from "next/navigation"
 import { Camera, Loader, TrashIcon, Trash2, Crown, Shield, ShieldCheck, Download, Plus, Pencil, Settings2, Users, KeyRound, Plug, ScrollText, Upload, FileBarChart } from "lucide-react"
 import { ReportsPanel } from "@/features/reports/reports-panel"
+import { PERMISSION_INFO, byGroup } from "@/lib/permission-info"
 import { toast } from "sonner"
 import { api } from "../../../../../../convex/_generated/api"
+import type { Id } from "../../../../../../convex/_generated/dataModel"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -34,22 +36,6 @@ interface PreferencesModalProps {
 
 type Tab = "general" | "members" | "roles" | "reports" | "integrations" | "audit" | "import"
 
-const PERMISSION_INFO: { key: PermissionKey; label: string; hint: string }[] = [
-  { key: "createChannels", label: "Create channels", hint: "Start new public or locked channels" },
-  { key: "manageChannels", label: "Manage channels", hint: "Rename, lock/unlock, add people to and delete channels" },
-  { key: "viewPrivateChannels", label: "See all locked channels", hint: "Open locked channels without being added" },
-  { key: "deleteMessages", label: "Delete others' messages", hint: "Moderate chat in channels" },
-  { key: "manageMembers", label: "Remove members", hint: "Remove people ranked below them" },
-  { key: "invite", label: "Invite people", hint: "See the join code, reset it, pause invites" },
-  { key: "editWorkspace", label: "Edit workspace", hint: "Name, photo and description" },
-  { key: "moderateMeetings", label: "Moderate meetings", hint: "Mute, remove people and end calls for everyone" },
-  { key: "manageContent", label: "Manage shared content", hint: "Edit or delete others' tasks, notes, sprints and docs" },
-  { key: "postInReadOnly", label: "Post in read-only channels", hint: "Write in announcement channels" },
-  { key: "mentionEveryone", label: "Use @everyone", hint: "Notify everyone who can see a channel" },
-  { key: "uploadFiles", label: "Upload files and images", hint: "Attach files and pictures to messages and docs" },
-  { key: "startMeetings", label: "Start and schedule meetings", hint: "Workspace meetings. Everyone can still start a 15 minute one-to-one call" },
-  { key: "createDocs", label: "Create documents", hint: "Start new docs" },
-]
 
 // Spreadsheet formulas can start with = + - @, so those cells are prefixed with a quote when the CSV is opened in Excel or Sheets.
 const csvCell = (v: string) => {
@@ -129,6 +115,11 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
   const setRolePermissions = useMutation(api.permissions.setRolePermissions)
   const saveCustomRole = useMutation(api.permissions.saveCustomRole)
   const deleteCustomRole = useMutation(api.permissions.deleteCustomRole)
+  const updateMemberRole = useMutation(api.members.update)
+  const setMemberCustomRole = useMutation(api.members.setCustomRole)
+  const removeMember = useMutation(api.members.remove)
+  const [memberFilter, setMemberFilter] = useState<"all" | "admins" | "guests">("all")
+  const [workingOn, setWorkingOn] = useState<string | null>(null)
   const { exportWorkspace, busy: exporting, progress } = useDataExport()
   const [roleDraft, setRoleDraft] = useState<{ id?: string; name: string; baseRole: "moderator" | "member"; permissions: string[] } | null>(null)
   const { mutate: removeWorkspace, isPending: isRemoving } = useRemoveWorkspace()
@@ -204,7 +195,28 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
   ]
   const current = tabs.find((t) => t.id === tab) ?? tabs[0]
 
-  const shownMembers = (members ?? []).filter((m) => (m.user.name ?? "").toLowerCase().includes(filter.toLowerCase()))
+  const shownMembers = (members ?? [])
+    .filter((m) => `${m.user.name ?? ""} ${m.user.email ?? ""}`.toLowerCase().includes(filter.toLowerCase()))
+    .filter((m) => memberFilter === "all" || (memberFilter === "admins" ? m.isOwner || m.role === "admin" : m.role === "guest"))
+
+  // Changing a rank is one call either way: a custom rank also sets the rank it sits at.
+  const changeRank = async (m: { _id: string; role: string; isOwner: boolean }, value: string) => {
+    setWorkingOn(m._id)
+    try {
+      const custom = rolePerms?.customRoles.find((r) => r.id === value)
+      if (custom) {
+        if (m.role !== custom.baseRole) await updateMemberRole({ id: m._id as Id<"members">, role: custom.baseRole })
+        await setMemberCustomRole({ id: m._id as Id<"members">, customRoleId: custom.id })
+      } else {
+        await updateMemberRole({ id: m._id as Id<"members">, role: value as "admin" | "moderator" | "member" | "guest" })
+      }
+      toast.success("Role changed")
+    } catch (e) {
+      toast.error(errMsg(e, "Couldn't change that role"))
+    } finally {
+      setWorkingOn(null)
+    }
+  }
   const order = (m: { isOwner: boolean; role: string }) => (m.isOwner ? 0 : m.role === "admin" ? 1 : m.role === "moderator" ? 2 : m.role === "guest" ? 4 : 3)
 
   return (
@@ -328,28 +340,71 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
 
             {tab === "members" && (
               <div className="flex flex-col gap-3">
-                <Input aria-label="Search members" placeholder="Search members" value={filter} onChange={(e) => setFilter(e.target.value)} className="bg-surface" />
+                <Input aria-label="Search members" placeholder="Search by name or email" value={filter} onChange={(e) => setFilter(e.target.value)} className="h-9" />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {([["all", "Everyone"], ["admins", "Owner and admins"], ["guests", "Guests"]] as const).map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={memberFilter === key} onClick={() => setMemberFilter(key)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${memberFilter === key ? "bg-ink text-cream-soft" : "bg-cream-deep2 text-ink/75 hover:bg-cream-deep"}`}>
+                      {label}
+                    </button>
+                  ))}
+                  <span className="ml-auto text-xs text-ink/65">{shownMembers.length} of {members?.length ?? 0}</span>
+                </div>
                 <div className="flex flex-col gap-1.5">
                   {!members && <Loader className="size-5 animate-spin text-brand mx-auto my-6" />}
                   {[...shownMembers].sort((a, b) => order(a) - order(b)).map((m) => (
-                    <button key={m._id} onClick={() => { onOpenProfile(m._id); setOpen(false) }}
-                      className="flex items-center gap-3 bg-surface rounded-xl border border-plum/10 px-3 py-2.5 text-left hover:bg-cream-soft">
-                      <Avatar className="size-9 rounded-lg">
-                        <AvatarImage className="rounded-lg" src={m.user.image} />
-                        <AvatarFallback className="rounded-lg bg-avatar text-white font-semibold">{(m.user.name ?? "?").charAt(0).toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-ink truncate">{m.user.name}</p>
-                        <p className="text-xs text-ink/65 truncate">{m.user.title || m.user.email}</p>
-                      </div>
-                      <span className="flex items-center gap-1 text-xs font-semibold capitalize text-ink/70">
-                        <RoleIcon role={m.role} isOwner={m.isOwner} />
-                        {m.isOwner ? "Owner" : rolePerms?.customRoles.find((r) => r.id === m.customRoleId)?.name ?? m.role}
-                      </span>
-                    </button>
+                    <div key={m._id} className="flex flex-wrap items-center gap-3 bg-surface rounded-xl border border-plum/10 px-3 py-2.5">
+                      <button type="button" onClick={() => { onOpenProfile(m._id); setOpen(false) }} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                        <Avatar className="size-9 rounded-lg">
+                          <AvatarImage className="rounded-lg" src={m.user.image} />
+                          <AvatarFallback className="rounded-lg bg-avatar text-white font-semibold">{(m.user.name ?? "?").charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-ink truncate">{m.user.name}</p>
+                          <p className="text-xs text-ink/65 truncate">{m.user.title || m.user.email}</p>
+                        </div>
+                      </button>
+                      {m.isOwner || !perms.isAdmin ? (
+                        <span className="flex items-center gap-1 text-xs font-semibold capitalize text-ink/70">
+                          <RoleIcon role={m.role} isOwner={m.isOwner} />
+                          {m.isOwner ? "Owner" : rolePerms?.customRoles.find((r) => r.id === m.customRoleId)?.name ?? m.role}
+                        </span>
+                      ) : (
+                        <>
+                          <label className="sr-only" htmlFor={`rank-${m._id}`}>Role for {m.user.name}</label>
+                          <select id={`rank-${m._id}`} disabled={workingOn === m._id}
+                            value={m.customRoleId ?? m.role}
+                            onChange={(e) => void changeRank(m, e.target.value)}
+                            className="h-9 rounded-lg border border-plum/15 bg-surface px-2 text-xs font-medium text-ink">
+                            <option value="admin">Admin</option>
+                            <option value="moderator">Moderator</option>
+                            <option value="member">Member</option>
+                            <option value="guest">Guest</option>
+                            {(rolePerms?.customRoles ?? []).length > 0 && (
+                              <optgroup label="Your ranks">
+                                {rolePerms?.customRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                              </optgroup>
+                            )}
+                          </select>
+                          <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${m.user.name}`} disabled={workingOn === m._id}
+                            className="text-rose-600 dark:text-rose-400"
+                            onClick={() => {
+                              if (!window.confirm(`Remove ${m.user.name} from this workspace? They lose access straight away.`)) return
+                              setWorkingOn(m._id)
+                              removeMember({ id: m._id as Id<"members"> })
+                                .then(() => toast.success(`${m.user.name} removed`))
+                                .catch((e) => toast.error(errMsg(e, "Couldn't remove them")))
+                                .finally(() => setWorkingOn(null))
+                            }}>
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   ))}
                   {members && shownMembers.length === 0 && <p className="text-sm text-ink/65 text-center py-6">No one matches that search.</p>}
                 </div>
+                {perms.isAdmin && <p className="text-xs text-ink/65">Only the owner can make or unmake an admin. Removing someone takes their access away at once; their messages stay.</p>}
               </div>
             )}
 
@@ -361,7 +416,10 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                   <div className="grid grid-cols-[1fr_88px_88px] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink/65 border-b">
                     <span>Permission</span><span className="text-center">Moderator</span><span className="text-center">Member</span>
                   </div>
-                  {PERMISSION_INFO.map((p) => (
+                  {byGroup.map(({ group, items }) => (
+                    <div key={group}>
+                      <p className="bg-cream-deep2/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink/65">{group}</p>
+                      {items.map((p) => (
                     <div key={p.key} className="grid grid-cols-[1fr_88px_88px] items-center px-4 py-3 border-b last:border-b-0">
                       <div className="pr-3">
                         <p className="text-sm font-semibold text-ink">{p.label}</p>
@@ -375,13 +433,15 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                         </div>
                       ))}
                     </div>
+                      ))}
+                    </div>
                   ))}
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
                   <div>
                     <p className="text-sm font-semibold text-ink">Custom roles</p>
-                    <p className="text-xs text-ink/65">Name a role, pick a rank and exactly what it can do. Assign it from a member&apos;s profile.</p>
+                    <p className="text-xs text-ink/65">Ranks of your own: name one, say whether it sits at member or moderator level, and tick exactly what it can do. Give it to someone from the Members tab or their profile.</p>
                   </div>
                   <Button size="sm" variant="outline" className="rounded-lg" disabled={(rolePerms?.customRoles.length ?? 0) >= 10}
                     onClick={() => setRoleDraft({ name: "", baseRole: "member", permissions: [] })}>
@@ -427,14 +487,36 @@ export const PreferencesModal = ({ open, setOpen, initialValue, startTab = "gene
                         </select>
                       </div>
                     </div>
-                    <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-                      {PERMISSION_INFO.map((p) => (
-                        <label key={p.key} className="flex items-start gap-2 text-sm cursor-pointer">
-                          <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={roleDraft.permissions.includes(p.key)}
-                            onChange={(e) => setRoleDraft({ ...roleDraft, permissions: e.target.checked ? [...roleDraft.permissions, p.key] : roleDraft.permissions.filter((k) => k !== p.key) })} />
-                          <span>{p.label}</span>
-                        </label>
-                      ))}
+                    <div className="flex flex-col gap-3">
+                      {byGroup.map(({ group, items }) => {
+                        const all = items.every((i) => roleDraft.permissions.includes(i.key))
+                        return (
+                          <div key={group}>
+                            <div className="flex items-baseline justify-between gap-2">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink/65">{group}</p>
+                              <button type="button" className="text-xs font-medium text-orange-ink underline-offset-4 hover:underline"
+                                onClick={() => setRoleDraft({
+                                  ...roleDraft,
+                                  permissions: all
+                                    ? roleDraft.permissions.filter((k) => !items.some((i) => i.key === k))
+                                    : [...new Set([...roleDraft.permissions, ...items.map((i) => i.key)])],
+                                })}>
+                                {all ? "None" : "All"}
+                              </button>
+                            </div>
+                            <div className="mt-1.5 grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                              {items.map((p) => (
+                                <label key={p.key} className="flex items-start gap-2 text-sm cursor-pointer">
+                                  <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={roleDraft.permissions.includes(p.key)}
+                                    onChange={(e) => setRoleDraft({ ...roleDraft, permissions: e.target.checked ? [...roleDraft.permissions, p.key] : roleDraft.permissions.filter((k) => k !== p.key) })} />
+                                  <span>{p.label}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })}
+                      <p className="text-xs text-ink/65">{roleDraft.permissions.length} of {PERMISSION_INFO.length} chosen.</p>
                     </div>
                     <div className="flex justify-end gap-2">
                       <Button type="button" variant="outline" onClick={() => setRoleDraft(null)}>Cancel</Button>
