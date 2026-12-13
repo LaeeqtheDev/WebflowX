@@ -362,7 +362,11 @@ describe("chat triage agent", () => {
     const replies = await t.run((c) => c.db.query("messages").withIndex("by_parent_message_id", (q) => q.eq("parentMessagesId", m2)).collect())
     expect(replies).toHaveLength(1)
     expect(replies[0]).toMatchObject({ integrationName: "Triage agent", agent: true, channelId: ids.general })
-    expect(replies[0].body).toContain("Update the pricing page → Dev Patel")
+    // the owner's name is a real mention now, so they are actually told the task is theirs
+    const ops = JSON.parse(replies[0].body).ops as { insert: string; attributes?: { mention?: string } }[]
+    expect(ops.map((o) => o.insert).join("")).toContain("Update the pricing page → Dev Patel")
+    expect(ops.find((o) => o.attributes?.mention)).toBeTruthy()
+    expect(replies[0].body).toContain("Dev Patel")
     expect((await t.run((c) => c.db.get(m2)))?.threadCount).toBe(1)
   })
 

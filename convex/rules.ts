@@ -4,6 +4,7 @@
 import { v, ConvexError } from "convex/values"
 import { internalMutation, mutation, query, MutationCtx, QueryCtx } from "./_generated/server"
 import { internal } from "./_generated/api"
+import { notifyMentions } from "./messageHelpers"
 import { Id } from "./_generated/dataModel"
 import { isAdmin, signedInMember } from "./agents"
 import { checkLimit } from "./limits"
@@ -149,9 +150,21 @@ export const run = internalMutation({
             if (rule.action === "post" && rule.channelId) {
                 const channel = await ctx.db.get(rule.channelId)
                 if (!channel || channel.workspaceId !== rule.workspaceId) continue
-                await ctx.db.insert("messages", {
-                    memberId: author._id, body: fillDelta(rule.text.slice(0, 2_000), args.vars), workspaceId: rule.workspaceId, channelId: rule.channelId,
+                const body = fillDelta(rule.text.slice(0, 2_000), args.vars)
+                const messageId = await ctx.db.insert("messages", {
+                    memberId: author._id, body, workspaceId: rule.workspaceId, channelId: rule.channelId,
                     integrationName: `Automation: ${rule.name}`.slice(0, 100), agent: true,
+                })
+                // A rule writes its message straight into the table, which skipped the step that turns an
+                // @mention into a notification. So the welcome rule greeted someone by name and they
+                // never heard about it.
+                await notifyMentions(ctx, {
+                    workspaceId: rule.workspaceId,
+                    senderId: author._id,
+                    messageId,
+                    channelId: rule.channelId,
+                    body,
+                    alreadyNotified: new Set<string>(),
                 })
             } else if (rule.action === "task") {
                 await ctx.db.insert("tasks", {
