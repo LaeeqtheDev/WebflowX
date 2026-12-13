@@ -103,7 +103,7 @@ export const getAll = query({
             }
         }
 
-        return await Promise.all(myConversations.map(async (conv) => {
+        const withDetail = await Promise.all(myConversations.map(async (conv) => {
             // Get the other member
             const otherMemberId = conv.memberOneId === member._id
                 ? conv.memberTwoId
@@ -128,5 +128,11 @@ export const getAll = query({
                 unreadCount: unreadByConversation.get(conv._id) ?? 0,
             }
         }))
+
+        // Most recently spoken in first. Without this the list came back in the order the
+        // conversations happened to be created, so a chat from this morning sat below one from August.
+        // A conversation nobody has written in yet sorts by when it was started.
+        return withDetail.sort((a, b) =>
+            (b.lastMessage?._creationTime ?? b._creationTime) - (a.lastMessage?._creationTime ?? a._creationTime))
     }
 })

@@ -9,7 +9,7 @@ import type { Id } from "../../convex/_generated/dataModel"
 export const recordAiUsage = async (token: string, reply: AiReply, where?: { workspaceId?: Id<"workspaces">; meetingId?: Id<"meetings"> }) => {
     try {
         const proof = await usageProof()
-        if (proof) await fetchMutation(api.aiBudget.report, { proof, model: reply.model, tokens: reply.tokensIn + reply.tokensOut, ...where }, { token })
+        if (proof) await fetchMutation(api.aiBudget.report, { proof, model: reply.model, tokens: reply.tokensIn + reply.tokensOut, tokensIn: reply.tokensIn, tokensOut: reply.tokensOut, ...where }, { token })
     } catch (e) {
         console.error("couldn't record AI usage", e)
     }

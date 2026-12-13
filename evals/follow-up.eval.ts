@@ -61,16 +61,26 @@ const propose = async (f: Fixture): Promise<Task[]> => {
     return out
 }
 
+/** Words that reverse the meaning of a title, so it cannot count as the action that was agreed. */
+const NEGATIONS = ["don't", "do not", "dont", "cancel", "stop", "no longer", "avoid", "hold off", "postpone", "skip", "defer", "wait on", "not to"]
+
 const grade = (f: Fixture, proposed: Task[]): Result => {
     const used = new Set<Task>()
     const found = f.expected.map((e) => {
-        const task = proposed.find((t) => !used.has(t) && e.match.every((w) => t.title.toLowerCase().includes(w))) ?? null
+        const no = [...NEGATIONS, ...(e.notMatch ?? [])]
+        const task = proposed.find((t) => {
+            const title = t.title.toLowerCase()
+            return !used.has(t) && e.match.every((w) => title.includes(w)) && !no.some((w) => title.includes(w))
+        }) ?? null
         if (task) used.add(task)
         return { ...e, task }
     })
-    const invented = proposed.filter(
-        (t) => !used.has(t) && f.mustNotPropose.some((w) => t.title.toLowerCase().includes(w)),
-    )
+    // anything left over that names parked work, or reverses something that was agreed
+    const invented = proposed.filter((t) => {
+        if (used.has(t)) return false
+        const title = t.title.toLowerCase()
+        return f.mustNotPropose.some((w) => title.includes(w)) || NEGATIONS.some((w) => title.includes(w))
+    })
     return { fixture: f.name, proposed, found, invented }
 }
 

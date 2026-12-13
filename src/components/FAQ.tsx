@@ -29,7 +29,7 @@ const faqData = [
   {
     id: "pricing",
     question: "Is it really one price for the whole team?",
-    answer: "Yes. Each plan is a flat monthly price for the workspace, not per person: Free for up to 10 people, Startup $49 for up to 75, Growth $129 for up to 150 and Enterprise $399 for up to 500. Above that there is a Custom plan we price with you. Every limit is listed under Pricing.",
+    answer: "Yes. Each plan is a flat monthly price for the workspace, not per person: Free for up to 10 people, Startup $49 for up to 75, Growth $129 for up to 150 and Enterprise $399 for up to 500 per workspace. Above that there is a Custom plan we price with you. Every limit is listed under Pricing.",
   },
   {
     id: "file-sharing",

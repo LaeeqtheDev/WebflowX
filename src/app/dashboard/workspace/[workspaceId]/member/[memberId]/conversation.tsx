@@ -46,6 +46,16 @@ export const Conversation = ({id}: ConversationProps) => {
     const results = firstPage ? recallMessages<typeof live[number]>(id) ?? [] : live
     useEffect(() => { if (!firstPage) rememberMessages(id, live) }, [firstPage, live, id])
 
+    // Reading it is what marks it read. Before this the badge stayed until the person cleared every
+    // notification at once, which also wiped mentions and replies they had not looked at.
+    const markConversationRead = useMutation(api.notifications.markConversationRead)
+    const newest = live[0]?._id
+    useEffect(() => {
+        if (firstPage) return
+        void markConversationRead({ workspaceId, conversationId: id }).catch(() => { /* the badge can wait */ })
+        // runs again when a new message lands while the conversation is open
+    }, [firstPage, newest, id, workspaceId, markConversationRead])
+
     if(memberLoading){
         return(
            <div className="h-full flex items-center justify-center">

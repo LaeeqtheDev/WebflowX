@@ -33,6 +33,8 @@ const schema = defineSchema({
         pushNotifications: v.optional(v.boolean()),
         // a small toast in the corner when something arrives while the app is open (on unless turned off)
         toastNotifications: v.optional(v.boolean()),
+        // a short chime when something arrives while they are looking at another tab
+        notificationSound: v.optional(v.boolean()),
     })
         .index("email", ["email"])
         .index("phone", ["phone"]),

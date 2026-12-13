@@ -42,6 +42,9 @@ export const add = internalMutation({
 export const report = mutation({
     args: {
         proof: v.string(), model: v.string(), tokens: v.number(),
+        // sent separately where the caller has them: input and output are priced very differently,
+        // and charging the whole lot at the output rate overstates what a workspace cost us
+        tokensIn: v.optional(v.number()), tokensOut: v.optional(v.number()),
         workspaceId: v.optional(v.id("workspaces")),
         meetingId: v.optional(v.id("meetings")),
     },
@@ -63,7 +66,10 @@ export const report = mutation({
                 .withIndex("byWorkspaceId_user_id", (q) => q.eq("workspaceId", workspaceId!).eq("userId", userId))
                 .unique()
                 .catch(() => null)
-            if (member) await addSpend(ctx, workspaceId, tokens, costOf(args.model, 0, tokens))
+            const split = Number.isFinite(args.tokensIn) && Number.isFinite(args.tokensOut)
+                ? { in: Math.max(0, Math.round(args.tokensIn!)), out: Math.max(0, Math.round(args.tokensOut!)) }
+                : { in: 0, out: tokens } // no split given: price it all at the dearer rate rather than guess low
+            if (member) await addSpend(ctx, workspaceId, tokens, costOf(args.model, split.in, split.out))
         }
         return true
     },

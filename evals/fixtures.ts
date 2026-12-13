@@ -7,6 +7,12 @@
 export type Expected = {
     /** every word must appear in the task title (lowercased) for it to count as this item */
     match: string[]
+    /**
+     * Words that turn the task into the opposite of what was agreed. "Don't file the Riverton claim"
+     * contains every word we matched on, so without this a model proposing the reverse of an agreed
+     * action would score as correct. Defaults cover the usual negations; add any the fixture needs.
+     */
+    notMatch?: string[]
     /** member id that must own it, or null for deliberately unassigned */
     owner: string | null
     /** ISO date it must be due, or null for no due date */

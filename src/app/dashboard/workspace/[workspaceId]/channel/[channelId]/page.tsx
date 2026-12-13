@@ -45,7 +45,9 @@ const ChannelView = ({ channelId }: { channelId: Id<"channels"> }) => {
     useEffect(() => { if (!firstPage) rememberMessages(channelId, live) }, [firstPage, live, channelId])
     // and a copy on this device, so reloading with no connection still shows what they were reading
     useEffect(() => {
-        if (firstPage || !live.length || !channel?.name) return
+        // An empty channel still replaces the copy: leaving the last one there would show another
+        // channel's messages offline, and send "Try again" to a channel they are no longer in.
+        if (firstPage || !channel?.name) return
         const id = setTimeout(() => {
             void saveSnapshot(snapshotOf({
                 workspace: workspace?.name ?? "",

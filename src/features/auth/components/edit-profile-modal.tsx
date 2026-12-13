@@ -33,6 +33,7 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
   const [removePhoto, setRemovePhoto] = useState(false)
   const [emailNotifs, setEmailNotifs] = useState(user.emailNotifications !== false)
   const [toastNotifs, setToastNotifs] = useState(user.toastNotifications !== false)
+  const [sound, setSound] = useState(user.notificationSound !== false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
     setName(user.name ?? ""); setTitle(user.title ?? ""); setBio(user.bio ?? ""); setPhoto(null); setRemovePhoto(false)
     setEmailNotifs(user.emailNotifications !== false)
     setToastNotifs(user.toastNotifications !== false)
+    setSound(user.notificationSound !== false)
   }, [open, user.name, user.title, user.bio, user.emailNotifications, user.toastNotifications])
 
   const shownImage = removePhoto ? undefined : photo?.preview ?? user.image
@@ -64,6 +66,7 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
         name, title, bio,
         emailNotifications: emailNotifs,
         toastNotifications: toastNotifs,
+        notificationSound: sound,
         ...(photo ? { imageStorageId: photo.storageId as never } : {}),
         ...(removePhoto && !photo ? { removeImage: true } : {}),
       })
@@ -145,6 +148,21 @@ export const EditProfileModal = ({ open, setOpen, user }: Props) => {
             <span className="flex flex-col">
               <span className="text-sm font-medium text-ink">Pop-ups while I&apos;m working</span>
               <span className="text-xs text-ink/65">A small note in the corner when something arrives and you have WebflowX open. Turn it off for quiet; everything still appears in Activity.</span>
+            </span>
+          </label>
+
+          <label htmlFor="pf-notif-sound" className="flex items-start gap-3 rounded-xl border border-ink/10 bg-surface px-4 py-3 cursor-pointer">
+            <input
+              id="pf-notif-sound"
+              type="checkbox"
+              checked={sound}
+              onChange={(e) => setSound(e.target.checked)}
+              disabled={saving}
+              className="mt-1 size-4 accent-brand"
+            />
+            <span className="flex flex-col">
+              <span className="text-sm font-medium text-ink">A sound when I&apos;m on another tab</span>
+              <span className="text-xs text-ink/65">A short chime when something arrives and WebflowX is not the tab you are looking at. Never while you are here.</span>
             </span>
           </label>
 

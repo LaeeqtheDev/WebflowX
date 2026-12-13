@@ -68,6 +68,17 @@ export const snapshotOf = (
     tasks: (o.tasks ?? []).slice(0, 15).map((t) => ({ title: t.title.slice(0, 140), due: t.due })),
 })
 
-export const saveSnapshot = async (s: Snapshot) => { await run("readwrite", (store) => store.put(s, KEY)) }
+// Once sign-out has started, nothing may write again: a save already in flight would otherwise put the
+// previous person's messages back on a shared computer moments after we cleared them.
+let closed = false
+
+export const saveSnapshot = async (s: Snapshot) => {
+    if (closed) return
+    await run("readwrite", (store) => store.put(s, KEY))
+    if (closed) await run("readwrite", (store) => store.delete(KEY)) // it signed out while we were writing
+}
 export const readSnapshot = async (): Promise<Snapshot | null> => await run<Snapshot>("readonly", (store) => store.get(KEY))
-export const clearSnapshot = async () => { await run("readwrite", (store) => store.delete(KEY)) }
+export const clearSnapshot = async () => {
+    closed = true
+    await run("readwrite", (store) => store.delete(KEY))
+}
