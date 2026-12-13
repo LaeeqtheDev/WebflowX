@@ -198,6 +198,8 @@ const schema = defineSchema({
         createdAt: v.number(),
     })
         .index("by_external_id", ["externalId"])
+        // finds a row written before the rename by its old id, however many rows the workspace has
+        .index("by_stripe_id", ["stripeId"])
         .index("by_workspace", ["workspaceId", "createdAt"]),
 
     members: defineTable({
