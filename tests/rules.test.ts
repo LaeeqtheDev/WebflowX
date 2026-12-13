@@ -78,6 +78,21 @@ describe("automation rules", () => {
     await expect(asUser(t, ids.owner).mutation(api.rules.save, rule(ids.ws))).rejects.toThrow(/Pick a channel/)
   })
 
+  // Two rules with the same name both fire, so the channel gets the message twice.
+  it("refuses a second rule with the same name, however it is capitalised or spaced", async () => {
+    const { t, ids } = await setup()
+    const id = await asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: "Welcome new people" }), channelId: ids.general })
+    await expect(asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: "  welcome NEW people " }), channelId: ids.general }))
+      .rejects.toThrow(/already have a rule called "Welcome new people"/)
+    expect((await asUser(t, ids.owner).query(api.rules.list, { workspaceId: ids.ws }))?.rules).toHaveLength(1)
+
+    // editing the rule that owns the name is still fine
+    await asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: "Welcome new people" }), id, channelId: ids.general, text: "Hello {member}" })
+    const after = await asUser(t, ids.owner).query(api.rules.list, { workspaceId: ids.ws })
+    expect(after?.rules).toHaveLength(1)
+    expect(after?.rules[0]).toMatchObject({ text: "Hello {member}" })
+  })
+
   it("stops at the plan's rule limit", async () => {
     const { t, ids } = await setup("free")
     for (let i = 0; i < 3; i++) await asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: `R${i}` }), channelId: ids.general })
