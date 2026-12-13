@@ -79,6 +79,8 @@ export const OnboardingWizard = ({ firstName }: { firstName?: string }) => {
     const step = setupId ? Math.max(urlStep, 3) : Math.min(urlStep, 2)
 
     const [uses, setUses] = useState<UseCase[]>(["chat"])
+    const makeDemo = useMutation(api.demoWorkspace.create)
+    const [demoBusy, setDemoBusy] = useState(false)
     // chosen in step 1 (or arrives from the /templates page); kept in the URL so a refresh keeps it
     const [tplKey, setTplKey] = useState<string | null>(() => getTemplate(params.get("template") ?? params.get("tpl"))?.key ?? null)
     const template = getTemplate(tplKey)
@@ -233,6 +235,22 @@ export const OnboardingWizard = ({ firstName }: { firstName?: string }) => {
                     </div>
                     {template && <p className="mt-2 text-xs text-ink/60">{t("wiz.tpl.hint")} {template.channels.map((c) => `#${c}`).join(" ")}</p>}
                     <Button className={`${primary} mt-8`} size="lg" onClick={() => go(2)}>{t("wiz.continue")}</Button>
+                    <div className="mt-6 rounded-xl border border-ink/12 bg-ink/[0.03] p-4">
+                        <p className="text-sm font-semibold text-ink">Not sure yet?</p>
+                        <p className="mt-1 text-xs leading-relaxed text-ink/70">
+                            Open a filled-in example instead, matched to the template you picked: the channels, a call that turned itself into tasks, and the board that came out of it. Nothing to set up, and you can delete it in one click.
+                        </p>
+                        <Button type="button" variant="outline" size="sm" disabled={demoBusy} className="mt-3 h-9 gap-1.5"
+                            onClick={() => {
+                                setDemoBusy(true)
+                                makeDemo({ template: tplKey ?? undefined })
+                                    .then((id) => router.push(`/dashboard/workspace/${id}`))
+                                    .catch((e) => toast.error(errorMessage(e) || "Couldn't open the example"))
+                                    .finally(() => setDemoBusy(false))
+                            }}>
+                            <Sparkles className="size-4" />{demoBusy ? "Opening the example..." : "Look around an example"}
+                        </Button>
+                    </div>
                 </>
             )}
 

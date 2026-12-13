@@ -74,6 +74,14 @@ const schema = defineSchema({
         .index("by_workspace_kind", ["workspaceId", "kind"])
         .index("by_token_hash", ["tokenHash"]),
 
+    // Weekly copies of a workspace, newest first; only the last few are kept (see convex/reports.ts).
+    backups: defineTable({
+        workspaceId: v.id("workspaces"),
+        storageId: v.id("_storage"),
+        bytes: v.number(),
+        partial: v.boolean(),
+        counts: v.object({ members: v.number(), channels: v.number(), tasks: v.number(), messages: v.number() }),
+    }).index("by_workspace_id", ["workspaceId"]),
     auditLog: defineTable({
         workspaceId: v.id("workspaces"),
         actorId: v.id("members"),
@@ -101,6 +109,11 @@ const schema = defineSchema({
         openInviteLink: v.optional(v.boolean()),
         // when on, members must have two-step verification switched on to use the workspace (Growth and up)
         require2fa: v.optional(v.boolean()),
+        autoBackup: v.optional(v.boolean()),
+        // a filled-in example someone can look around before building their own; never counts toward plan limits
+        isDemo: v.optional(v.boolean()),
+        // when the example clears itself up, set once they have a workspace of their own
+        demoEndsAt: v.optional(v.number()),
         // workspace profile
         image: v.optional(v.id("_storage")),
         description: v.optional(v.string()),

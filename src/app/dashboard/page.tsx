@@ -28,9 +28,9 @@ function Home() {
   // Go straight back to where they were while the workspace list loads (skipped after a stale link: ?fresh=1).
   useEffect(() => {
     if (params.get("fresh") || params.get("setup") || recentlyStartedSetup()) return
-    const last = lastLocation()
+    const last = lastLocation(me?._id)
     if (last) router.replace(last)
-  }, [params, router])
+  }, [params, router, me?._id])
 
   const workSpaceId = useMemo(() => data?.[0]?._id, [data])
 

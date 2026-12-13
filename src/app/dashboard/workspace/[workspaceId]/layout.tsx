@@ -19,6 +19,7 @@ import { useVisibleHeight } from "@/hooks/use-visible-height"
 import { Id } from "../../../../../convex/_generated/dataModel"
 import dynamic from "next/dynamic"
 import { UsageWarning } from "./components/usage-warning"
+import { DemoBanner } from "./components/demo-banner"
 import { ConnectionBanner } from "@/components/connection-banner"
 import { QuickSwitcher } from "./components/quick-switcher"
 import { BillingReturn } from "./components/billing-return"
@@ -29,6 +30,8 @@ import { RequireTwoFactor } from "@/features/security/two-factor-gate"
 import { WorkspaceGuide } from "@/features/onboarding/workspace-guide"
 import { preloadWorkspaceChunks } from "@/lib/preload"
 import { PanelActionsProvider } from "@/hooks/panel-actions"
+import { useCurrentMember } from "@/features/members/api/use-current-member"
+import { WorkspaceNoAccess } from "@/features/workspaces/components/no-access"
 
 const Thread = dynamic(() => import("./components/threads").then((m) => m.Thread), { ssr: false })
 const Profile = dynamic(() => import("@/features/members/components/profile").then((m) => m.Profile), { ssr: false })
@@ -112,6 +115,7 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
         <WorkspaceGuide />
     {/* Topbar */}
     <Toolbar />
+    <DemoBanner />
     <UsageWarning />
         <ConnectionBanner />
 
@@ -155,6 +159,9 @@ const WorkspaceShell = ({ children }: WorkspaceIdLayoutProps) => {
 const WorkspaceLayout = ({ children }: WorkspaceIdLayoutProps) => {
   const workspaceId = useWorkspaceId()
   const { data: workspace } = useGetWorkspace({ id: workspaceId })
+  // Membership decides whether the shell is drawn at all. Rendering it for someone who is not in the
+  // workspace left every panel failing on its own, which looks like a broken app rather than a wrong link.
+  const { data: member, isLoading: memberLoading } = useCurrentMember({ workspaceId })
   useEffect(() => { preloadWorkspaceChunks() }, [])
   const shell = (
     <PresenceProvider workspaceId={workspaceId}>
@@ -164,6 +171,15 @@ const WorkspaceLayout = ({ children }: WorkspaceIdLayoutProps) => {
       </PanelActionsProvider>
     </PresenceProvider>
   )
+  if (memberLoading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-cream-soft">
+        <Loader aria-label="Loading" className="size-6 animate-spin text-brand" />
+      </div>
+    )
+  }
+  if (!member) return <WorkspaceNoAccess workspaceId={workspaceId} />
+
   // owners and admins can require everyone to use two-step verification (Growth plan and up)
   return workspace?.require2fa ? <RequireTwoFactor workspaceName={workspace.name}>{shell}</RequireTwoFactor> : shell
 }

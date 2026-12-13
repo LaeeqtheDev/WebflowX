@@ -53,4 +53,10 @@ for (const kind of ["message", "meeting", "task", "doc"] as const) {
     crons.interval(`agent knowledge index: ${kind}s`, { minutes: 5 }, internal.knowledge.indexTick, { kind })
 }
 
+// A monthly copy of each workspace whose owner asked for one. Only the last three are kept.
+crons.monthly("monthly workspace backups", { day: 1, hourUTC: 2, minuteUTC: 15 }, internal.reports.monthlyBackups, {})
+
+// Example workspaces clear themselves up a week after the person made one of their own.
+crons.interval("remove finished example workspaces", { hours: 24 }, internal.demoWorkspace.pruneExpired, {})
+
 export default crons

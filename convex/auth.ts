@@ -42,6 +42,21 @@ type Ctx = { auth: Auth; db?: GenericDatabaseReader<DataModel> }
 // passed the code step yet, they count as signed out, so a stolen password alone can't read or change anything.
 export const auth = {
   ...base.auth,
+  /**
+   * True when someone is signed in but has not finished the second step. `getUserId` deliberately
+   * returns null for them, so without this every screen would say "please sign in", which is wrong
+   * and sends people round the sign-in loop again.
+   */
+  needsSecondStep: async (ctx: Ctx) => {
+    const userId = await base.auth.getUserId(ctx)
+    if (!userId || !ctx.db) return false
+    const tf = await ctx.db.query("twoFactor").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique()
+    if (!tf?.enabled) return false
+    const sessionId = await getAuthSessionId(ctx)
+    if (!sessionId) return true
+    const passed = await ctx.db.query("twoFactorSessions").withIndex("by_session_id", (q) => q.eq("sessionId", sessionId)).first()
+    return !passed
+  },
   getUserId: async (ctx: Ctx) => {
     const userId = await base.auth.getUserId(ctx)
     if (!userId || !ctx.db) return userId
