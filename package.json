@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "e2e": "playwright test",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "eval:agents": "vitest run --config vitest.evals.config.mts"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
