@@ -28,11 +28,15 @@ export const LimitModalHost = () => {
     const usage = useQuery(api.usage.get, info?.plan === "unknown" && workspaceId ? { workspaceId } : "skip")
 
     // Picked a paid plan on the pricing page before signing up: open the plans screen once the first workspace is open.
+    // Not while the code screen is up: someone who owes a two-step code has not got into the app yet, and a
+    // pricing pop-up over "enter your code" reads as a mistake. Wait until they are through (or have no two-step).
+    const twoFactor = useQuery(api.twoFactor.status, urlWorkspaceId ? {} : "skip")
+    const throughTwoStep = twoFactor !== undefined && !(twoFactor?.enabled && !twoFactor.verified)
     useEffect(() => {
-        if (!urlWorkspaceId) return
+        if (!urlWorkspaceId || !throughTwoStep) return
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handoff from localStorage
         if (takePlanIntent()) setPlansOpen(true)
-    }, [urlWorkspaceId])
+    }, [urlWorkspaceId, throughTwoStep])
 
     return (
         <>
