@@ -19,7 +19,7 @@ const JUST_AFTER_CREATION = BASE + 1_000
 // This sweep deletes people's workspaces, so what it must NOT touch matters more than what it does.
 async function make(t: ReturnType<typeof convexTest>, o: {
   plan?: "free" | "startup"; members?: number; messages?: number; createdAt?: number; touchedAt?: number
-  isDemo?: boolean; warnedAt?: number
+  isDemo?: boolean; warnedAt?: number; task?: boolean; doc?: boolean; note?: boolean; seenAt?: number
 }) {
   return await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { name: "Owner", email: "owner@example.com" })
@@ -37,6 +37,10 @@ async function make(t: ReturnType<typeof convexTest>, o: {
     for (let i = 0; i < (o.messages ?? 0); i++) {
       await ctx.db.insert("messages", { body: `m${i}`, memberId: mems[0], workspaceId: ws, channelId: channel })
     }
+    if (o.task) await ctx.db.insert("tasks", { workspaceId: ws, title: "Pay the insurance", status: "todo", priority: "medium", createdBy: mems[0] })
+    if (o.doc) await ctx.db.insert("docs", { workspaceId: ws, title: "Notes from the call", createdBy: mems[0], type: "document", liveblocksRoomId: `r-${ws}` })
+    if (o.note) await ctx.db.insert("notes", { workspaceId: ws, title: "Scratch", body: "", authorId: mems[0], type: "workspace" })
+    if (o.seenAt) await ctx.db.insert("presence", { userId: owner, lastSeen: o.seenAt })
     return ws
   })
 }
@@ -118,6 +122,61 @@ describe("closing free workspaces nobody ever used", () => {
     await sweep(t)
     expect(await alive(t, ws)).toBe(true)
     expect(await t.run(async (ctx) => (await ctx.db.get(ws))?.dormantNoticeAt)).toBeFalsy()
+  })
+
+  it("never touches one holding a task, a page or a note, however old", async () => {
+    for (const kind of ["task", "doc", "note"] as const) {
+      start()
+      const t = convexTest(schema, modules)
+      const ws = await make(t, { [kind]: true, warnedAt: JUST_AFTER_CREATION })
+      daysLater(WARN_AFTER_DAYS + DELETE_AFTER_WARNING_DAYS + 1)
+      await sweep(t)
+      expect(await alive(t, ws), `a workspace with a ${kind} was deleted`).toBe(true)
+    }
+  })
+
+  it("keeps one whose owner has been seen since we wrote to them", async () => {
+    start()
+    const t = convexTest(schema, modules)
+    // opening the workspace leaves no record of its own, so presence is what tells us they came back
+    const ws = await make(t, { warnedAt: JUST_AFTER_CREATION, seenAt: BASE + 3 * DAY })
+    daysLater(WARN_AFTER_DAYS + DELETE_AFTER_WARNING_DAYS + 1)
+    await sweep(t)
+    expect(await alive(t, ws)).toBe(true)
+    expect(await t.run(async (ctx) => (await ctx.db.get(ws))?.dormantNoticeAt)).toBeFalsy()
+  })
+
+  it("will not delete one that someone joined between deciding and doing", async () => {
+    start()
+    const t = convexTest(schema, modules)
+    const ws = await make(t, { warnedAt: JUST_AFTER_CREATION })
+    daysLater(WARN_AFTER_DAYS + DELETE_AFTER_WARNING_DAYS + 1)
+    // the sweep has already decided; someone joins before the delete runs
+    await t.run(async (ctx) => {
+      const u = await ctx.db.insert("users", { name: "Latecomer" })
+      await ctx.db.insert("members", { userId: u, workspaceId: ws, role: "member" })
+    })
+    await t.mutation(internal.dormant.drop, { id: ws })
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await alive(t, ws)).toBe(true)
+  })
+
+  it("gets through more workspaces than one pass holds", async () => {
+    start()
+    const t = convexTest(schema, modules)
+    const made: Id<"workspaces">[] = []
+    for (let i = 0; i < 3; i++) made.push(await make(t, { warnedAt: JUST_AFTER_CREATION }))
+    daysLater(WARN_AFTER_DAYS + DELETE_AFTER_WARNING_DAYS + 1)
+    // a page at a time, following the cursor, reaches every one of them
+    let cursor: string | null | undefined = null
+    for (let i = 0; i < 5; i++) {
+      const r: { cursor: string | null } = await t.query(internal.dormant.candidates, { cursor })
+      cursor = r.cursor
+      if (!cursor) break
+    }
+    expect(cursor).toBeNull()
+    await sweep(t)
+    for (const ws of made) expect(await alive(t, ws)).toBe(false)
   })
 
   it("leaves a young workspace alone", async () => {

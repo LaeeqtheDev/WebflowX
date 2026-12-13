@@ -60,8 +60,10 @@
       var get = db.transaction("snapshot", "readonly").objectStore("snapshot").get("last")
       get.onsuccess = function () {
         var s = get.result
-        if (!s || !s.messages || !s.messages.length) return
+        if (!s) return
+        // send them back where they were, even if that channel had nothing in it
         if (s.path) document.getElementById("retry").setAttribute("href", s.path)
+        if (!s.messages || !s.messages.length) return
         var items = s.messages.map(function (m) {
           return '<li><span class="who">' + esc(m.who) + '</span><span class="when">' + esc(when(m.at)) + '</span><p class="text">' + esc(m.text) + "</p></li>"
         }).join("")

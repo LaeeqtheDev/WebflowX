@@ -23,7 +23,7 @@ export const PLANS = [
   { name: "Free", price: "0", blurb: "Up to 10 members and 5 channels, full message history." },
   { name: "Startup", price: "49", blurb: "Per workspace per month. API keys, incoming webhooks and 5 guests." },
   { name: "Growth", price: "129", blurb: "Per workspace per month. Outgoing webhooks, GitHub connection, required two-step verification." },
-  { name: "Enterprise", price: "399", blurb: "Per workspace per month. Up to 500 members across 25 workspaces, 250 GB of storage." },
+  { name: "Enterprise", price: "399", blurb: "Per workspace per month. Up to 500 members in a workspace, 25 workspaces, 250 GB of storage." },
   { name: "Custom", price: "", blurb: "For more than 500 people, or limits of your own. We agree the price and the limits with you." },
 ] as const
 
@@ -345,7 +345,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-20",
     title: "Enterprise now has real numbers, and a new Custom plan above it",
     points: [
-      "Enterprise is no longer unlimited: up to 500 people across 25 workspaces, 200 channels, 2,000 pages, 250,000 database rows and 250 GB of storage.",
+      "Enterprise is no longer unlimited: up to 500 people per workspace and 25 workspaces, 200 channels, 2,000 pages, 250,000 database rows and 250 GB of storage.",
       "Everything metered stays as it was on Enterprise: 200 meetings, 150 AI summaries, 1,000 agent runs, 50,000 voice minutes and 10,000 caption minutes a month.",
       "A Custom plan sits above it for teams bigger than 500 people, or anyone who needs limits of their own. It is not sold through checkout: we agree the limits and the price with you.",
     ],

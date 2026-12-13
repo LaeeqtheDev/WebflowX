@@ -39,7 +39,8 @@ interface MoreModalProps {
 }
 
 type IconLike = ComponentType<{ className?: string }>
-type PlanKey = "free" | "startup" | "growth" | "enterprise"
+// mirrors the plan keys in src/lib/plans.ts, Custom included
+type PlanKey = "free" | "startup" | "growth" | "enterprise" | "custom"
 
 const PLANS: {
     key: PlanKey
@@ -82,6 +83,15 @@ const PLANS: {
         tagline: "For whole companies.",
         icon: Building20Regular,
         features: ["25 workspaces", "500 members", "200 channels", "2,000 pages", "250,000 database rows", "200 meetings / month", "150 AI summaries / month", "250 GB of storage", "100 guests + integrations", "Email support"],
+    },
+    {
+        key: "custom",
+        label: "Custom",
+        // agreed with us rather than bought, so this card never offers checkout
+        price: -1,
+        tagline: "Agreed with us, for teams past Enterprise.",
+        icon: Building20Regular,
+        features: ["Unlimited workspaces, members and channels", "Unlimited pages and database rows", "Meetings, voice and AI by agreement", "2 TB of storage", "Everything in Enterprise"],
     },
 ]
 
@@ -278,7 +288,7 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                 </div>
                             )}
 
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                                 {PLANS.map((plan) => {
                                     const isCurrent = currentPlan === plan.key
                                     const Icon = plan.icon
@@ -309,7 +319,7 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
 
                                             <p className="mt-4 text-sm font-semibold">{plan.label}</p>
                                             <p className="mt-1 flex items-baseline gap-1">
-                                                <span className="text-3xl font-semibold tracking-tight">${interval === "year" ? plan.price * 10 : plan.price}</span>
+                                                <span className="text-3xl font-semibold tracking-tight">{plan.price < 0 ? "Let's talk" : `$${interval === "year" ? plan.price * 10 : plan.price}`}</span>
                                                 <span className={cn("text-xs", plan.popular ? "text-white/60" : "text-plum/50")}>{interval === "year" && plan.price > 0 ? "/ year" : "/ month"}</span>
                                             </p>
                                             <p className={cn("mt-2 min-h-8 text-xs leading-relaxed", plan.popular ? "text-white/65" : "text-plum/60")}>{plan.tagline}</p>
@@ -332,6 +342,14 @@ export const MoreModal = ({ open, onClose, workspaceId: workspaceIdProp, initial
                                                         <button onClick={handlePortal} disabled={busy !== null || !canManage} className={cn(base, tone)}>
                                                             {busy === "portal" ? spin : "Manage billing"}
                                                         </button>
+                                                    )
+                                                }
+                                                if (plan.key === "custom") {
+                                                    // nothing to buy here: this plan is arranged with us
+                                                    return (
+                                                        <a href="mailto:sales@northfoundry.co?subject=WebflowX%20Custom%20plan" className={cn(base, plan.popular ? "bg-white/15 text-white hover:bg-white/25" : "border border-plum/15 text-ink hover:bg-cream-soft")}>
+                                                            Talk to us
+                                                        </a>
                                                     )
                                                 }
                                                 if (plan.key === "free") {

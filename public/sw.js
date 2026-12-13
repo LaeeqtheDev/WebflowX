@@ -1,7 +1,9 @@
 // WebflowX service worker. It handles push notifications, makes the app installable, and shows a plain
 // "you're offline" page when a page can't be reached. The offline page is the only thing it stores: no app code
 // or data is cached, so a deploy is never stuck behind a stale copy.
-const OFFLINE_CACHE = "wfx-offline-v1"
+// Bump this whenever offline.html changes: an installed worker keeps serving the copy it cached,
+// so without a new name people would keep the old page for ever.
+const OFFLINE_CACHE = "wfx-offline-v2"
 const OFFLINE_URL = "/offline.html"
 
 self.addEventListener("install", (event) => {
