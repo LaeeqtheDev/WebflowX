@@ -41,11 +41,13 @@ const CopyBtn = ({ value, label = "Copy" }: { value: string; label?: string }) =
   )
 }
 
-const Secret = ({ label, value }: { label: string; value: string }) => (
+// `hide` is the part of the value that must never be drawn on screen (the backend address). The copy button still
+// copies the real value, so the person can paste it into the other tool without it being shown to anyone watching.
+const Secret = ({ label, value, hide }: { label: string; value: string; hide?: string }) => (
   <div className="flex flex-col gap-1.5">
     <p className="text-xs font-semibold text-ink/70">{label}</p>
     <div className="flex items-stretch gap-2">
-      <code className="min-w-0 flex-1 break-all rounded-lg border border-plum/10 bg-surface px-3 py-2 text-xs leading-relaxed text-ink">{value}</code>
+      <code className="min-w-0 flex-1 break-all rounded-lg border border-plum/10 bg-surface px-3 py-2 text-xs leading-relaxed text-ink">{hide ? value.split(hide).join("YOUR_API_ADDRESS") : value}</code>
       <CopyBtn value={value} />
     </div>
   </div>
@@ -135,7 +137,7 @@ export const IntegrationsPanel = ({ workspaceId }: { workspaceId: Id<"workspaces
             <Button size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => setReveal(null)}>Done</Button>
           </div>
           {reveal.kind === "apiKey" && reveal.token && <Secret label="API key" value={reveal.token} />}
-          {(reveal.kind === "incoming" || reveal.kind === "github") && reveal.token && <Secret label="Webhook address" value={hookUrl(reveal.kind, reveal.token)} />}
+          {(reveal.kind === "incoming" || reveal.kind === "github") && reveal.token && <Secret label="Webhook address" value={hookUrl(reveal.kind, reveal.token)} hide={site} />}
           {reveal.kind === "github" && reveal.secret && (
             <>
               <Secret label="Secret" value={reveal.secret} />
