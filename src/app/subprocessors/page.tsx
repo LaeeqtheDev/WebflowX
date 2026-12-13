@@ -18,7 +18,8 @@ const rows: [string, string, string, string][] = [
   ["Cloudflare", "Backup AI provider (Workers AI) for the same features", "The same as Groq, when a request is handled by Cloudflare", "Set by Cloudflare"],
   ["Liveblocks", "Real-time document collaboration", "Document content and cursor presence", "Set by Liveblocks"],
   ["Resend", "Transactional and newsletter email", "Recipient email address, message content", "Set by Resend"],
-  ["Stripe", "Payments for paid plans", "Billing contact and payment details (held by Stripe, not by us)", "Set by Stripe"],
+  ["Polar", "Payments for paid plans, as merchant of record", "Billing contact and payment details (held by Polar, not by us)", "Set by Polar"],
+  ["Stripe", "Payouts to us, through Polar", "Billing contact and payment details (held by Stripe, not by us)", "Set by Stripe"],
   ["Google, GitHub, Microsoft", "Sign-in, only if you choose it", "Name, email and profile photo from your account", "Set by each provider"],
 ]
 

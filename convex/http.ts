@@ -249,4 +249,23 @@ http.route({
   }),
 })
 
+// Polar tells us the same, signed with the Standard Webhooks scheme. Nothing is read until the
+// signature checks out, and a request older than five minutes is refused whatever it says.
+http.route({
+  path: "/polar/webhook",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const body = await request.text()
+    const result = await ctx.runAction(internal.polar.handleWebhook, {
+      body,
+      id: request.headers.get("webhook-id") ?? "",
+      timestamp: request.headers.get("webhook-timestamp") ?? "",
+      signature: request.headers.get("webhook-signature") ?? "",
+    })
+    // 200 so Polar stops retrying something we have dealt with; 403 is the only honest answer to a
+    // request we could not verify.
+    return new Response(result.ok ? "ok" : (result.note ?? "rejected"), { status: result.ok ? 200 : 403 })
+  }),
+})
+
 export default http;
