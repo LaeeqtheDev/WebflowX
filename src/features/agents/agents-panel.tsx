@@ -349,13 +349,17 @@ export const AgentsPanelView = ({ data, channels, onSave, onPostStandup, onTrySa
             </div>
 
             <div>
-                <p className="mb-2 text-xs font-semibold text-ink/70">Recent work</p>
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                    <p className="text-xs font-semibold text-ink/70">Recent work</p>
+                    {data.runs.length > 0 && <p className="text-[11px] text-ink/60">Last {data.runs.length}</p>}
+                </div>
                 {data.runs.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-plum/15 px-4 py-6 text-center text-sm text-ink/60">
                         {followUp.enabled || triage.enabled || standup.enabled || assistant.enabled ? "Nothing yet. Their work shows up here." : "Turn an agent on to see its work here."}
                     </p>
                 ) : (
-                    <ul className="flex flex-col gap-2">
+                    // the list is long and the page is not, so it scrolls inside its own box
+                    <ul className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1">
                         {data.runs.map((r) => (
                             <li key={r._id} className="rounded-xl border border-plum/12 bg-surface">
                                 <button type="button" onClick={() => setOpen(open === r._id ? null : r._id)} aria-haspopup="dialog"

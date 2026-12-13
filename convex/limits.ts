@@ -33,7 +33,7 @@ export const PLANS = {
     },
     startup: {
         name: "Startup",
-        price: 39,
+        price: 49,
         workspaces: 3,
         members: 75,
         guests: 5,
@@ -60,7 +60,7 @@ export const PLANS = {
     },
     growth: {
         name: "Growth",
-        price: 99,
+        price: 129,
         workspaces: 10,
         members: 150,
         guests: 25,
@@ -87,7 +87,7 @@ export const PLANS = {
     },
     enterprise: {
         name: "Enterprise",
-        price: 299,
+        price: 399,
         workspaces: -1,
         members: -1,
         guests: -1,
