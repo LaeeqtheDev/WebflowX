@@ -227,8 +227,15 @@ export const applyAdjustments = internalMutation({
         if (!w) return "no-workspace"
 
         for (const item of args.items) {
-            const known = await ctx.db.query("billingAdjustments").withIndex("by_external_id", (q) => q.eq("externalId", item.externalId)).first()
-            if (known) await ctx.db.patch(known._id, { amount: item.amount, status: item.status, reason: item.reason })
+            let known = await ctx.db.query("billingAdjustments").withIndex("by_external_id", (q) => q.eq("externalId", item.externalId)).first()
+            // A row written before the stripeId -> externalId rename has only the old id. Find it by that, so an update
+            // to an old refund or dispute changes the row it belongs to instead of adding a second one, whether or not
+            // the one-time backfill has been run.
+            if (!known) {
+                const mine = await ctx.db.query("billingAdjustments").withIndex("by_workspace", (q) => q.eq("workspaceId", w._id)).take(500)
+                known = mine.find((r) => !r.externalId && r.stripeId === item.externalId) ?? null
+            }
+            if (known) await ctx.db.patch(known._id, { amount: item.amount, status: item.status, reason: item.reason, externalId: item.externalId, provider: known.provider ?? args.provider ?? "stripe" })
             else await ctx.db.insert("billingAdjustments", { workspaceId: w._id, provider: args.provider ?? "stripe", ...item })
         }
         if (eventId) await ctx.db.insert("stripeEvents", { eventId })
