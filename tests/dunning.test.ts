@@ -80,6 +80,22 @@ describe("rows written before the stripeId rename", () => {
   })
 })
 
+describe("an update to a row written before the rename", () => {
+  it("changes that row instead of adding a second one, backfill or not", async () => {
+    const { t, ids } = await setup()
+    await t.run(async (ctx) => {
+      await ctx.db.insert("billingAdjustments", { workspaceId: ids.ws, kind: "dispute", stripeId: "dp_old", chargeId: "ch_1", amount: 2900, currency: "usd", status: "needs_response", createdAt: 1 })
+    })
+    await t.mutation(internal.billing.applyAdjustments, {
+      provider: "polar", customerId: "cus_1",
+      items: [{ kind: "dispute", externalId: "dp_old", chargeId: "ch_1", amount: 2900, currency: "usd", status: "lost", createdAt: 2 }],
+    })
+    const rows = await t.run(async (ctx) => await ctx.db.query("billingAdjustments").collect())
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ status: "lost", externalId: "dp_old" })
+  })
+})
+
 describe("refunds and chargebacks through Polar", () => {
   it("shows a refund on the owner's billing screen", async () => {
     vi.useFakeTimers()

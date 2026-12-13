@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { useParams } from "next/navigation"
-import { useQuery } from "convex/react"
+import { useConvexAuth, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { Id } from "../../convex/_generated/dataModel"
 import { UpgradeModal } from "@/components/upgrade-modal"
@@ -30,8 +30,11 @@ export const LimitModalHost = () => {
     // Picked a paid plan on the pricing page before signing up: open the plans screen once the first workspace is open.
     // Not while the code screen is up: someone who owes a two-step code has not got into the app yet, and a
     // pricing pop-up over "enter your code" reads as a mistake. Wait until they are through (or have no two-step).
-    const twoFactor = useQuery(api.twoFactor.status, urlWorkspaceId ? {} : "skip")
-    const throughTwoStep = twoFactor !== undefined && !(twoFactor?.enabled && !twoFactor.verified)
+    // A null answer also means "no account yet": the sign-in token is restored a moment after the page loads, and
+    // until then the status comes back null. Only an answer from a signed-in account counts as being through.
+    const { isLoading: authLoading, isAuthenticated } = useConvexAuth()
+    const twoFactor = useQuery(api.twoFactor.status, urlWorkspaceId && isAuthenticated ? {} : "skip")
+    const throughTwoStep = !authLoading && isAuthenticated && twoFactor != null && !(twoFactor.enabled && !twoFactor.verified)
     useEffect(() => {
         if (!urlWorkspaceId || !throughTwoStep) return
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handoff from localStorage
