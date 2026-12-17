@@ -117,3 +117,75 @@ describe("voice rooms", () => {
     expect((await asUser(t, ids.owner).query(api.voice.who, { channelId: ids.general }))?.full).toBe(true)
   })
 })
+
+describe("voice calls in direct messages", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-12T10:00:00Z")) })
+  afterEach(() => vi.useRealTimers())
+
+  async function withDm() {
+    const { t, ids } = await setup()
+    const extra = await t.run(async (ctx) => {
+      const third = await ctx.db.insert("users", { name: "Tess Third" })
+      const thirdM = await ctx.db.insert("members", { userId: third, workspaceId: ids.ws, role: "member" })
+      const dm = await ctx.db.insert("conversations", { workspaceId: ids.ws, memberOneId: ids.ownerM, memberTwoId: ids.devM })
+      return { third, thirdM, dm }
+    })
+    return { t, ids, ...extra }
+  }
+
+  it("lets the two people in the conversation call each other, and nobody else", async () => {
+    const { t, ids, dm, third } = await withDm()
+    const { room } = await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
+    expect(room).toBe(`voice-${dm}`)
+    await asUser(t, ids.dev).mutation(api.voice.join, { conversationId: dm })
+    const live = await asUser(t, ids.owner).query(api.voice.who, { conversationId: dm })
+    expect(live?.people.map((p) => p.name).sort()).toEqual(["Dev Patel", "Olivia Owner"])
+    expect(live?.full).toBe(true)
+    // a workspace member who is not in this conversation, a guest and an outsider all get nothing
+    await expect(asUser(t, third).mutation(api.voice.join, { conversationId: dm })).rejects.toThrow(/can't join voice/)
+    await expect(asUser(t, ids.guest).mutation(api.voice.join, { conversationId: dm })).rejects.toThrow(/can't join voice/)
+    await expect(asUser(t, ids.outsider).mutation(api.voice.join, { conversationId: dm })).rejects.toThrow(/can't join voice/)
+    expect(await asUser(t, third).query(api.voice.who, { conversationId: dm })).toBeNull()
+  })
+
+  it("needs exactly one of a channel or a conversation", async () => {
+    const { t, ids, dm } = await withDm()
+    await expect(asUser(t, ids.owner).mutation(api.voice.join, {})).rejects.toThrow(/can't join voice/)
+    await expect(asUser(t, ids.owner).mutation(api.voice.join, { channelId: ids.general, conversationId: dm })).rejects.toThrow(/can't join voice/)
+  })
+
+  it("gives a token only to someone who joined this call", async () => {
+    const { t, ids, dm, third } = await withDm()
+    const room = `voice-${dm}`
+    expect(await asUser(t, ids.owner).query(api.voice.authorizeRoom, { room })).toBeNull()
+    await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
+    expect(await asUser(t, ids.owner).query(api.voice.authorizeRoom, { room })).toMatchObject({ name: "Olivia Owner" })
+    expect(await asUser(t, ids.dev).query(api.voice.authorizeRoom, { room })).toBeNull() // hasn't joined
+    expect(await asUser(t, third).query(api.voice.authorizeRoom, { room })).toBeNull()
+  })
+
+  it("rings the other person once, and counts minutes like any room", async () => {
+    const { t, ids, dm } = await withDm()
+    await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
+    await asUser(t, ids.owner).mutation(api.voice.leave, { conversationId: dm })
+    await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm }) // starts again before they looked
+    const rings = await t.run((ctx) => ctx.db.query("notifications").collect())
+    expect(rings).toHaveLength(1)
+    expect(rings[0]).toMatchObject({ type: "voice_call", recipientId: ids.devM, senderId: ids.ownerM, conversationId: dm, read: false })
+    // joining the call yourself doesn't ring the person who is already in it
+    await asUser(t, ids.dev).mutation(api.voice.join, { conversationId: dm })
+    expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(1)
+    vi.advanceTimersByTime(25_000)
+    await asUser(t, ids.owner).mutation(api.voice.heartbeat, { conversationId: dm })
+    const used = await t.run(async (ctx) => (await ctx.db.query("voiceUsage").collect())[0])
+    expect(used.seconds).toBe(25)
+  })
+
+  it("keeps channel rooms and DM calls separate, and joining one leaves the other", async () => {
+    const { t, ids, dm } = await withDm()
+    await asUser(t, ids.owner).mutation(api.voice.join, { channelId: ids.general })
+    await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
+    expect((await asUser(t, ids.dev).query(api.voice.who, { channelId: ids.general }))?.people).toHaveLength(0)
+    expect((await asUser(t, ids.dev).query(api.voice.who, { conversationId: dm }))?.people).toHaveLength(1)
+  })
+})
