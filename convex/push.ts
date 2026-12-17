@@ -84,10 +84,12 @@ export const prepare = internalMutation({
         const workspace = await ctx.db.get(n.workspaceId)
         if (!workspace) return null
         let liveBody = n.body
+        let agentName: string | null = null
         if (n.messageId) {
             const m = await ctx.db.get(n.messageId)
             if (!m) return null
             liveBody = m.body
+            if (m.agent && m.integrationName) agentName = m.integrationName
         }
         if (n.taskId && !(await ctx.db.get(n.taskId))) return null
         const channel = n.channelId ? await ctx.db.get(n.channelId) : null
@@ -97,7 +99,7 @@ export const prepare = internalMutation({
 
         const sender = await ctx.db.get(n.senderId)
         const senderUser = sender ? await ctx.db.get(sender.userId) : null
-        const name = senderUser?.name ?? "Someone"
+        const name = agentName ?? senderUser?.name ?? "Someone"
         const where = channel ? ` in #${channel.name}` : ""
         const isMessage = n.type === "mention" || n.type === "dm_received" || n.type === "thread_reply"
         const text = clip(isMessage ? deltaToText(liveBody ?? "") : (liveBody ?? ""), 140)

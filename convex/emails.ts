@@ -27,16 +27,18 @@ export const prepare = internalMutation({
         // The thing this email is about may have been deleted during the delay. Use the live text so an
         // edited message shows its current wording, and send nothing for a deleted one.
         let liveBody = n.body
+        let agentName: string | null = null
         if (n.messageId) {
             const m = await ctx.db.get(n.messageId)
             if (!m) return null
             liveBody = m.body
+            if (m.agent && m.integrationName) agentName = m.integrationName
         }
         if (n.taskId && !(await ctx.db.get(n.taskId))) return null
 
         const sender = await ctx.db.get(n.senderId)
         const senderUser = sender ? await ctx.db.get(sender.userId) : null
-        const senderName = senderUser?.name ?? "Someone"
+        const senderName = agentName ?? senderUser?.name ?? "Someone"
 
         const channel = n.channelId ? await ctx.db.get(n.channelId) : null
         if (channel && !canAccessChannel(workspace, recipient, channel)) return null

@@ -46,7 +46,7 @@ describe("automation rules", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers)
     const msgs = await t.run((ctx) => ctx.db.query("messages").collect())
     expect(msgs).toHaveLength(1)
-    expect(msgs[0]).toMatchObject({ channelId: ids.general, memberId: ids.ownerM, agent: true, integrationName: "Automation: Celebrate" })
+    expect(msgs[0]).toMatchObject({ channelId: ids.general, memberId: ids.ownerM, agent: true, integrationName: "WebflowX Agent" })
     // the person is a real mention in the posted message, so it highlights and opens their profile
     expect(JSON.parse(msgs[0].body).ops).toEqual([
       { insert: "Dev Patel", attributes: { mention: ids.devM } },
@@ -54,6 +54,28 @@ describe("automation rules", () => {
       { insert: "Send invoices" },
       { insert: "\n" },
     ])
+  })
+
+  it("tells a new person about a welcome post as the agent, not as the admin who set the rule up", async () => {
+    const { t, ids } = await setup()
+    await asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: "Welcome new people", trigger: "member.joined", text: "Welcome, {member}!" }), channelId: ids.general })
+    await t.run(async (ctx) => {
+      const { fire } = await import("../convex/rules")
+      await fire(ctx, ids.ws, "member.joined", { member: "Dev Patel", memberId: ids.devM })
+    })
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+    const msg = (await t.run((ctx) => ctx.db.query("messages").collect()))[0]
+    expect(msg).toMatchObject({ agent: true, integrationName: "WebflowX Agent" })
+    expect(msg.integrationName).not.toMatch(/automation/i)
+    const seen = await asUser(t, ids.dev).query(api.notifications.get, { workspaceId: ids.ws })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].sender?.user?.name).toBe("WebflowX Agent")
+    expect(seen[0].sender?.user?.image).toBeUndefined()
+    // a person's own mention still shows that person
+    const ownerMsg = await t.run((ctx) => ctx.db.insert("messages", { memberId: ids.ownerM, workspaceId: ids.ws, channelId: ids.general, body: "{}" }))
+    await t.run((ctx) => ctx.db.insert("notifications", { workspaceId: ids.ws, recipientId: ids.devM, senderId: ids.ownerM, type: "mention", read: false, messageId: ownerMsg, channelId: ids.general }))
+    const all = await asUser(t, ids.dev).query(api.notifications.get, { workspaceId: ids.ws })
+    expect(all.find((n) => n.messageId === ownerMsg)?.sender?.user?.name).toBe("Olivia Owner")
   })
 
   it("creates a follow-up task when a meeting ends, and rules never trigger rules", async () => {
