@@ -361,6 +361,14 @@ export type ChangelogEntry = { date: string; title: string; points: string[] }
 /** Newest first. Only list things that shipped. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-17",
+    title: "Voice calls in direct messages",
+    points: [
+      "Every direct message now has a voice call between the two of you: audio only, nothing recorded.",
+      "Starting a call notifies the other person, and the minutes come out of the same monthly voice allowance as channel rooms.",
+    ],
+  },
+  {
     date: "2026-12-20",
     title: "Enterprise now has real numbers, and a new Custom plan above it",
     points: [

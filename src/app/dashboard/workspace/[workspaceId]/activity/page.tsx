@@ -14,7 +14,7 @@ import { api } from "../../../../../../convex/_generated/api"
 import {
     Bell, MessageSquare, Smile, CheckSquare,
     FileText, RefreshCw, Loader, BellOff,
-    CheckCheck, MessagesSquare, AtSign, Video,
+    CheckCheck, MessagesSquare, AtSign, Video, Headphones,
     Sparkles,
 } from "lucide-react"
 import { Id } from "../../../../../../convex/_generated/dataModel"
@@ -50,6 +50,12 @@ const TYPE_CONFIG = {
         color: "text-orange-ink",
         bg: "bg-brand/10",
         label: "invited you to a call"
+    },
+    voice_call: {
+        icon: Headphones,
+        color: "text-orange-ink",
+        bg: "bg-brand/10",
+        label: "started a voice call with you"
     },
     task_due: {
         icon: CheckSquare,
@@ -181,6 +187,9 @@ export default function ActivityPage() {
             case "task_due":
             case "task_comment":
                 router.push(`${base}/tasks${notification.taskId ? `?task=${notification.taskId}` : ""}`)
+                break
+            case "voice_call":
+                router.push(`${base}/member/${notification.senderId}`)
                 break
             case "meeting_invite":
                 router.push(`${base}/meeting${notification.meetingId ? `?join=${notification.meetingId}` : ""}`)

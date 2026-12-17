@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import dynamic from "next/dynamic"
 import { Headphones, Loader, PhoneOff } from "lucide-react"
@@ -18,8 +18,13 @@ const VoiceCall = dynamic(() => import("./voice-call").then((m) => m.VoiceCall),
     loading: () => <Loader aria-label="Connecting" className="size-4 animate-spin text-brand" />,
 })
 
-export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
-    const info = useQuery(api.voice.who, { channelId })
+// A channel's room, or the call inside a direct message (pass the other person's name for the wording).
+type Props = { channelId: Id<"channels">; conversationId?: undefined; name?: undefined } | { conversationId: Id<"conversations">; name?: string; channelId?: undefined }
+
+export const VoiceBar = ({ channelId, conversationId, name }: Props) => {
+    const room = useMemo(() => (channelId ? { channelId } : { conversationId: conversationId! }), [channelId, conversationId])
+    const dm = !!conversationId
+    const info = useQuery(api.voice.who, room)
     const join = useMutation(api.voice.join)
     const beat = useMutation(api.voice.heartbeat)
     const leave = useMutation(api.voice.leave)
@@ -31,20 +36,20 @@ export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
     const hangUp = useCallback(async () => {
         live.current = false
         setConn(null)
-        try { await leave({ channelId }) } catch { /* the heartbeat timing out clears it */ }
-    }, [leave, channelId])
+        try { await leave(room) } catch { /* the heartbeat timing out clears it */ }
+    }, [leave, room])
 
     const start = async () => {
         setBusy(true)
         try {
-            const { room } = await join({ channelId })
-            const res = await fetch(`/api/livekit?room=${encodeURIComponent(room)}`)
+            const joined = await join(room)
+            const res = await fetch(`/api/livekit?room=${encodeURIComponent(joined.room)}`)
             const data = await res.json().catch(() => ({}))
             if (!res.ok || !data.token) throw new Error(data.error || "Voice isn't available right now")
             live.current = true
             setConn({ token: data.token, url: data.url })
         } catch (e) {
-            await leave({ channelId }).catch(() => {})
+            await leave(room).catch(() => {})
             handleLimitError(e, "Couldn't join voice")
         } finally {
             setBusy(false)
@@ -56,19 +61,19 @@ export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
         if (!conn) return
         const t = setInterval(async () => {
             try {
-                const r = await beat({ channelId })
+                const r = await beat(room)
                 if (!r.active) {
-                    toast.message(r.reason === "limit" ? "This workspace has used its voice minutes for the month" : "You left the voice room")
+                    toast.message(r.reason === "limit" ? "This workspace has used its voice minutes for the month" : dm ? "You left the call" : "You left the voice room")
                     live.current = false
                     setConn(null)
                 }
             } catch { /* a missed beat is fine; the next one catches up */ }
         }, BEAT_MS)
         return () => clearInterval(t)
-    }, [conn, beat, channelId])
+    }, [conn, beat, room, dm])
 
-    // leaving the channel hangs up
-    useEffect(() => () => { if (live.current) void leave({ channelId }).catch(() => {}) }, [leave, channelId])
+    // leaving the channel or conversation hangs up
+    useEffect(() => () => { if (live.current) void leave(room).catch(() => {}) }, [leave, room])
 
     if (!info) return null
     const people = info.people
@@ -76,15 +81,15 @@ export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
     if (!inCall && people.length === 0 && !busy) {
         return (
             <div className="flex items-center justify-between gap-3 border-b border-plum/10 bg-cream-soft px-4 py-2">
-                <p className="flex items-center gap-2 text-xs text-ink/65"><Headphones aria-hidden className="size-4 text-brand" />Voice room is empty. Start one and others can drop in.</p>
-                <Button type="button" size="sm" onClick={start} className="h-9 gap-1.5 rounded-lg bg-brand text-white hover:bg-brand-hover"><Headphones className="size-4" />Start voice</Button>
+                <p className="flex items-center gap-2 text-xs text-ink/65"><Headphones aria-hidden className="size-4 text-brand" />{dm ? `Voice call with ${name ?? "them"}. Start it and they get a notification.` : "Voice room is empty. Start one and others can drop in."}</p>
+                <Button type="button" size="sm" onClick={start} className="h-9 gap-1.5 rounded-lg bg-brand text-white hover:bg-brand-hover"><Headphones className="size-4" />{dm ? "Start call" : "Start voice"}</Button>
             </div>
         )
     }
     return (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-plum/10 bg-cream-soft px-4 py-2" role="region" aria-label="Voice room">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-plum/10 bg-cream-soft px-4 py-2" role="region" aria-label={dm ? "Voice call" : "Voice room"}>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-                <p className="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink"><Headphones aria-hidden className="size-4 text-brand" />Voice room</p>
+                <p className="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink"><Headphones aria-hidden className="size-4 text-brand" />{dm ? "Voice call" : "Voice room"}</p>
                 {inCall ? (
                     <VoiceCall conn={conn} people={people} onDisconnected={() => { if (live.current) void hangUp() }} />
                 ) : (
@@ -99,7 +104,7 @@ export const VoiceBar = ({ channelId }: { channelId: Id<"channels"> }) => {
                     <Button type="button" size="sm" variant="outline" onClick={hangUp} className="h-9 gap-1.5 rounded-lg border-red-200 text-red-700 hover:bg-red-50"><PhoneOff className="size-4" />Leave</Button>
                 ) : (
                     <Button type="button" size="sm" onClick={start} disabled={busy || info.full} className="h-9 gap-1.5 rounded-lg bg-brand text-white hover:bg-brand-hover">
-                        {busy ? <Loader className="size-4 animate-spin" /> : <Headphones className="size-4" />}{info.full ? "Room full" : "Join voice"}
+                        {busy ? <Loader className="size-4 animate-spin" /> : <Headphones className="size-4" />}{info.full ? (dm ? "Call full" : "Room full") : dm ? "Join call" : "Join voice"}
                     </Button>
                 )}
             </div>
