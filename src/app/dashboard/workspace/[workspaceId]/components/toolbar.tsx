@@ -6,15 +6,15 @@ import { Info, Menu, Search, Sparkles } from "lucide-react"
 import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { useMountOnce } from "@/hooks/use-mount-once"
+import { useQuickSwitcher } from "@/features/workspaces/store/use-quick-switcher"
 
 const AskPanel = dynamic(() => import("@/features/ask/ask-panel").then((m) => m.AskPanel), { ssr: false })
-const ToolbarSearch = dynamic(() => import("./toolbar-search").then((m) => m.ToolbarSearch), { ssr: false })
 
 export const Toolbar = ({ onOpenMenu }: { onOpenMenu?: () => void }) => {
   const workspaceId = useWorkspaceId()
   const { data } = useGetWorkspace({ id: workspaceId })
-  const [open, setOpen] = useState(false)
-  const searchMounted = useMountOnce(open)
+  // one search for the whole workspace: this bar and Ctrl/⌘ K open the same box
+  const [, setSwitcher] = useQuickSwitcher()
   // Ask WebflowX: a private AI side panel, Ctrl/⌘+J anywhere in the workspace
   const [askOpen, setAskOpen] = useState(false)
   const askMounted = useMountOnce(askOpen)
@@ -54,7 +54,7 @@ export const Toolbar = ({ onOpenMenu }: { onOpenMenu?: () => void }) => {
       <div className="min-w-70 max-w-160.5 grow-2 shrink max-md:min-w-0 max-md:flex-1">
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => setSwitcher({ open: true, mode: "all" })}
           aria-label="Search workspace"
           className="group flex h-10 md:h-9 w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.07] px-3.5 text-left transition-all hover:border-white/20 hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
         >
@@ -62,9 +62,8 @@ export const Toolbar = ({ onOpenMenu }: { onOpenMenu?: () => void }) => {
           <span className="truncate text-[13px] font-medium tracking-tight text-white/60 group-hover:text-white/80">
             Search {data?.name}
           </span>
+          <kbd className="ml-auto shrink-0 rounded-md border border-white/15 px-1.5 py-0.5 text-[10.5px] font-medium text-white/50 max-md:hidden">Ctrl K</kbd>
         </button>
-
-        {searchMounted && <ToolbarSearch open={open} setOpen={setOpen} />}
       </div>
 
       {/* RIGHT: Ask + Help */}
