@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { mutation, query, internalMutation, MutationCtx } from "./_generated/server"
+import { mutation, query, internalMutation, MutationCtx, QueryCtx } from "./_generated/server"
 import { Doc, Id } from "./_generated/dataModel"
 import { internal } from "./_generated/api"
 import { auth } from "./auth"
@@ -26,6 +26,12 @@ export async function notify(
         await ctx.scheduler.runAfter(EMAIL_DELAY_MS, internal.emails.sendNotification, { notificationId: id })
     }
     return id
+}
+
+// The agent's name when this message was posted by an agent or automation, otherwise null.
+export async function agentNameOf(ctx: { db: MutationCtx["db"] | QueryCtx["db"] }, messageId: Id<"messages">): Promise<string | null> {
+    const m = await ctx.db.get(messageId)
+    return m?.agent && m.integrationName ? m.integrationName : null
 }
 
 const typeValidator = v.union(
@@ -78,9 +84,12 @@ export const get = query({
         return await Promise.all(visible.map(async (n) => {
             const sender = await ctx.db.get(n.senderId)
             const senderUser = sender ? await ctx.db.get(sender.userId) : null
+            // An agent or automation posts under the name of the admin who set it up. If this notification is about one of
+            // those messages, show the agent, not the admin: "WebflowX Agent mentioned you", never "Olivia welcomed you".
+            const agent = n.messageId ? await agentNameOf(ctx, n.messageId) : null
             return {
                 ...n,
-                sender: sender ? { ...sender, user: senderUser } : null
+                sender: sender ? { ...sender, user: agent && senderUser ? { ...senderUser, name: agent, image: undefined } : senderUser } : null
             }
         }))
     }
