@@ -181,6 +181,17 @@ describe("voice calls in direct messages", () => {
     expect(used.seconds).toBe(25)
   })
 
+  it("clears the call alert when the DM is opened, so the next call rings again", async () => {
+    const { t, ids, dm } = await withDm()
+    await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
+    await asUser(t, ids.owner).mutation(api.voice.leave, { conversationId: dm })
+    const cleared = await asUser(t, ids.dev).mutation(api.notifications.markConversationRead, { workspaceId: ids.ws, conversationId: dm })
+    expect(cleared).toBe(1)
+    expect((await t.run((ctx) => ctx.db.query("notifications").collect()))[0].read).toBe(true)
+    await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
+    expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(2)
+  })
+
   it("keeps channel rooms and DM calls separate, and joining one leaves the other", async () => {
     const { t, ids, dm } = await withDm()
     await asUser(t, ids.owner).mutation(api.voice.join, { channelId: ids.general })

@@ -78,6 +78,20 @@ describe("automation rules", () => {
     expect(all.find((n) => n.messageId === ownerMsg)?.sender?.user?.name).toBe("Olivia Owner")
   })
 
+  it("still shows the agent when the admin who set the automation up has been removed", async () => {
+    const { t, ids } = await setup()
+    await asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: "Welcome new people", trigger: "member.joined", text: "Welcome, {member}!" }), channelId: ids.general })
+    await t.run(async (ctx) => {
+      const { fire } = await import("../convex/rules")
+      await fire(ctx, ids.ws, "member.joined", { member: "Dev Patel", memberId: ids.devM })
+    })
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+    await t.run((ctx) => ctx.db.delete(ids.ownerM)) // what removing a member does to their member row; the post stays
+    const seen = await asUser(t, ids.dev).query(api.notifications.get, { workspaceId: ids.ws })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].sender?.user?.name).toBe("WebflowX Agent")
+  })
+
   it("creates a follow-up task when a meeting ends, and rules never trigger rules", async () => {
     const { t, ids } = await setup()
     await asUser(t, ids.owner).mutation(api.rules.save, { ...rule(ids.ws, { name: "Recap", trigger: "meeting.ended", action: "task", text: "Send recap for {meeting}" }) })

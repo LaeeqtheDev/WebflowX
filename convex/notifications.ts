@@ -90,7 +90,10 @@ export const get = query({
             const agent = n.messageId ? await agentNameOf(ctx, n.messageId) : null
             return {
                 ...n,
-                sender: sender ? { ...sender, user: agent && senderUser ? { ...senderUser, name: agent, image: undefined } : senderUser } : null
+                sender: sender
+                    ? { ...sender, user: agent && senderUser ? { ...senderUser, name: agent, image: undefined } : senderUser }
+                    // the admin who set the automation up was removed: the message stays, so show the agent, not "Someone"
+                    : agent ? ({ _id: n.senderId, workspaceId: n.workspaceId, user: { name: agent } } as unknown as Doc<"members"> & { user: Doc<"users"> | null }) : null
             }
         }))
     }
@@ -208,12 +211,13 @@ export const markConversationRead = mutation({
             .unique()
         if (!member) return 0
 
-        const unread = await ctx.db
-            .query("notifications")
-            .withIndex("by_recipient_read_type", (q) => q.eq("recipientId", member._id).eq("read", false).eq("type", "dm_received"))
-            .take(500)
+        // new messages and "started a voice call" alerts both belong to the conversation being opened
+        const [messages, calls] = await Promise.all((["dm_received", "voice_call"] as const).map((type) =>
+            ctx.db.query("notifications")
+                .withIndex("by_recipient_read_type", (q) => q.eq("recipientId", member._id).eq("read", false).eq("type", type))
+                .take(500)))
 
-        const mine = unread.filter((n) => n.conversationId === args.conversationId)
+        const mine = [...messages, ...calls].filter((n) => n.conversationId === args.conversationId)
         await Promise.all(mine.map((n) => ctx.db.patch(n._id, { read: true })))
         return mine.length
     },
