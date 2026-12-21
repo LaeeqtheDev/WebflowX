@@ -6,7 +6,7 @@ import { internalMutation, mutation, query, MutationCtx, QueryCtx } from "./_gen
 import { internal } from "./_generated/api"
 import { notifyMentions } from "./messageHelpers"
 import { Id } from "./_generated/dataModel"
-import { isAdmin, signedInMember } from "./agents"
+import { AGENT_NAMES, isAdmin, signedInMember } from "./agents"
 import { checkLimit } from "./limits"
 import { consume } from "./rateLimit"
 import { canViewChannel } from "./permissions"
@@ -153,7 +153,7 @@ export const run = internalMutation({
                 const body = fillDelta(rule.text.slice(0, 2_000), args.vars)
                 const messageId = await ctx.db.insert("messages", {
                     memberId: author._id, body, workspaceId: rule.workspaceId, channelId: rule.channelId,
-                    integrationName: `Automation: ${rule.name}`.slice(0, 100), agent: true,
+                    integrationName: AGENT_NAMES.assistant, agent: true,
                 })
                 // A rule writes its message straight into the table, which skipped the step that turns an
                 // @mention into a notification. So the welcome rule greeted someone by name and they
