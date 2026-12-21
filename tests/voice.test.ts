@@ -185,8 +185,12 @@ describe("voice calls in direct messages", () => {
     const { t, ids, dm } = await withDm()
     await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
     await asUser(t, ids.owner).mutation(api.voice.leave, { conversationId: dm })
+    // the DM is open on their screen: this count is what tells it a call has just started
+    expect(await asUser(t, ids.dev).query(api.notifications.unreadCallsIn, { workspaceId: ids.ws, conversationId: dm })).toBe(1)
+    expect(await asUser(t, ids.owner).query(api.notifications.unreadCallsIn, { workspaceId: ids.ws, conversationId: dm })).toBe(0)
     const cleared = await asUser(t, ids.dev).mutation(api.notifications.markConversationRead, { workspaceId: ids.ws, conversationId: dm })
     expect(cleared).toBe(1)
+    expect(await asUser(t, ids.dev).query(api.notifications.unreadCallsIn, { workspaceId: ids.ws, conversationId: dm })).toBe(0)
     expect((await t.run((ctx) => ctx.db.query("notifications").collect()))[0].read).toBe(true)
     await asUser(t, ids.owner).mutation(api.voice.join, { conversationId: dm })
     expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(2)

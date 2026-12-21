@@ -199,6 +199,26 @@ export const markAllRead = mutation({
  * Without this, opening a direct message left the badge sitting there: the only way to clear it was
  * "mark everything read", which also wipes mentions and replies the person has not looked at.
  */
+// How many "started a voice call" alerts are waiting for me in this conversation. An open DM watches this so a call that
+// starts while it is on screen is marked read like a new message, instead of staying unread (and silencing the next ring).
+export const unreadCallsIn = query({
+    args: { workspaceId: v.id("workspaces"), conversationId: v.id("conversations") },
+    handler: async (ctx, args) => {
+        const userId = await auth.getUserId(ctx)
+        if (!userId) return 0
+        const member = await ctx.db
+            .query("members")
+            .withIndex("byWorkspaceId_user_id", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", userId))
+            .unique()
+        if (!member) return 0
+        const waiting = await ctx.db
+            .query("notifications")
+            .withIndex("by_recipient_read_type", (q) => q.eq("recipientId", member._id).eq("read", false).eq("type", "voice_call"))
+            .take(50)
+        return waiting.filter((n) => n.conversationId === args.conversationId).length
+    },
+})
+
 export const markConversationRead = mutation({
     args: { workspaceId: v.id("workspaces"), conversationId: v.id("conversations") },
     handler: async (ctx, args) => {

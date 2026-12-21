@@ -12,7 +12,7 @@ import { usePanel } from "@/hooks/use-panel";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
 import { NotFoundState } from "@/components/states/not-found-state";
 import { useEffect, useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "../../../../../../../convex/_generated/api";
@@ -51,11 +51,13 @@ export const Conversation = ({id}: ConversationProps) => {
     // notification at once, which also wiped mentions and replies they had not looked at.
     const markConversationRead = useMutation(api.notifications.markConversationRead)
     const newest = live[0]?._id
+    // a call that starts while this conversation is open adds an alert but no message, so watch for those too
+    const callsWaiting = useQuery(api.notifications.unreadCallsIn, { workspaceId, conversationId: id }) ?? 0
     useEffect(() => {
         if (firstPage) return
         void markConversationRead({ workspaceId, conversationId: id }).catch(() => { /* the badge can wait */ })
-        // runs again when a new message lands while the conversation is open
-    }, [firstPage, newest, id, workspaceId, markConversationRead])
+        // runs again when a new message lands, or a call starts, while the conversation is open
+    }, [firstPage, newest, callsWaiting, id, workspaceId, markConversationRead])
 
     if(memberLoading){
         return(
