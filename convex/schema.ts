@@ -760,6 +760,8 @@ const schema = defineSchema({
             v.literal("meeting_invite"),
             v.literal("doc_comment"),
             v.literal("doc_mention"),
+            // someone started a voice call in a direct message with you
+            v.literal("voice_call"),
             // a reminder from an automation (overdue task, unanswered question, missing summary, meeting prep)
             v.literal("agent_nudge")
         ),
@@ -874,14 +876,16 @@ const schema = defineSchema({
         channelId: v.optional(v.id("channels")),
         updatedBy: v.id("members"),
     }).index("by_workspace_key", ["workspaceId", "key"]).index("by_key_enabled", ["key", "enabled"]),
-    // Voice rooms: people currently in a channel's drop-in audio room. Rows expire when the heartbeat stops.
+    // Voice rooms: people currently in a channel's or a direct message's drop-in audio room (exactly one of channelId /
+    // conversationId is set). Rows expire when the heartbeat stops.
     voicePresence: defineTable({
         workspaceId: v.id("workspaces"),
-        channelId: v.id("channels"),
+        channelId: v.optional(v.id("channels")),
+        conversationId: v.optional(v.id("conversations")),
         memberId: v.id("members"),
         joinedAt: v.number(),
         lastSeen: v.number(),
-    }).index("by_channel_id", ["channelId"]).index("by_member_id", ["memberId"]).index("by_last_seen", ["lastSeen"]),
+    }).index("by_channel_id", ["channelId"]).index("by_conversation_id", ["conversationId"]).index("by_member_id", ["memberId"]).index("by_last_seen", ["lastSeen"]),
     // voice minutes used per workspace per month (every person in a room counts), so the plan's allowance holds
     voiceUsage: defineTable({
         workspaceId: v.id("workspaces"),

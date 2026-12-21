@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { api } from "../../../../../../../convex/_generated/api";
 import { useCurrentMember } from "@/features/members/api/use-current-member";
 import { errorMessage } from "@/lib/error-message";
+import { VoiceBar } from "@/features/voice/voice-bar";
 
 interface ConversationProps {
     id: Id<"conversations">
@@ -107,6 +108,8 @@ export const Conversation = ({id}: ConversationProps) => {
             onCall={canCall ? startCall : undefined}
             calling={calling}
             />
+            {/* guests can't use direct messages, so the bar only shows where a call is possible */}
+            {canCall && <VoiceBar conversationId={id} name={member.user.name} />}
             <MessageList
             data={results}
             loading={firstPage && results.length === 0}

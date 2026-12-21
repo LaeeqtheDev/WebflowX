@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
             )
         }
 
-        // Voice rooms (one per channel): audio only, and only for someone who has joined through the app.
+        // Voice rooms (one per channel or direct message): audio only, and only for someone who has joined through the app.
         if (room.startsWith("voice-")) {
             const v = await fetchQuery(api.voice.authorizeRoom, { room }, { token })
             if (!v) return NextResponse.json({ error: "You can't join this voice room" }, { status: 403 })

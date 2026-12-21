@@ -20,6 +20,7 @@ const LINE: Record<string, (who: string) => string> = {
     mention: (who) => `${who} mentioned you`,
     task_due: () => "A task is due",
     meeting_invite: (who) => `${who} invited you to a meeting`,
+    voice_call: (who) => `${who} started a voice call`,
     doc_comment: (who) => `${who} commented on a document`,
     doc_mention: (who) => `${who} mentioned you in a document`,
     agent_nudge: () => "A reminder from your agents",
@@ -60,7 +61,7 @@ export const NotificationToasts = () => {
             shown.current.add(n._id)
             const who = n.sender?.user?.name ?? "Someone"
             const line = (LINE[n.type] ?? ((w: string) => `${w} sent you something`))(who)
-            const open = n.type === "dm_received" && n.sender?._id
+            const open = (n.type === "dm_received" || n.type === "voice_call") && n.sender?._id
                 ? `/dashboard/workspace/${workspaceId}/member/${n.sender._id}`
                 : `/dashboard/workspace/${workspaceId}/activity`
             toast(line, {
