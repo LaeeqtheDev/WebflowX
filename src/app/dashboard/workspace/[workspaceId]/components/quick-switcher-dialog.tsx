@@ -129,14 +129,14 @@ export const QuickSwitcherDialog = () => {
                 )}
                 {mode === "all" && (found?.length ?? 0) > 0 && (
                     <>
-                        <CommandSeparator />
-                        <CommandGroup heading="Messages">
+                        <CommandSeparator alwaysRender />
+                        <CommandGroup heading="Messages" forceMount>
                             {(found ?? []).map((m) => {
                                 const ch = m.channelId ? channelById.get(m.channelId as string) : undefined
                                 const dmWith = m.conversationId ? conversations?.find((c) => c._id === m.conversationId)?.otherMember?.user?.name : undefined
                                 const where = ch ? `${cleanChannelName(ch.name)}${m.parentMessagesId ? " · thread" : ""}` : dmWith ? `Direct message with ${dmWith}` : "Direct message"
                                 return (
-                                    // forceMount: the server already matched these to the search, so the box's own text filter must not hide them
+                                    // forceMount on the group and its items: the server already matched these to the search, so the box's own text filter must not hide them
                                     <CommandItem key={m._id} forceMount value={`message ${m._id}`} onSelect={() => openMessage(m)} className="items-start">
                                         {ch?.isPrivate ? <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> : <MessageSquare className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}
                                         <span className="flex min-w-0 flex-col">
